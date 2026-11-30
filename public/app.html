@@ -550,12 +550,12 @@ async function applyProbeJob(a,job){applying.add(job.id);let res;
     if((s.halted||[]).length)errs.push("Đã dừng gửi câu hỏi tiếp cho: "+s.halted.join(", ")+". Kiểm tra lỗi rồi chạy lại nhóm cần đo.");
     const how=job.status==="canceled"?" (việc đã được dừng giữa chừng)":job.status==="failed"?" (việc dừng do lỗi: "+(job.error||"không rõ")+")":"";
     flash.probeOk=st.saved?`Đã lưu ${st.saved} kết quả từ việc chạy nền${how}.${s.judgeFail?" "+s.judgeFail+" lô chưa được AI chấm.":""}${st.trunc?" ⚠ "+st.trunc+" kết quả có câu trả lời bị cắt do giới hạn độ dài (đã đánh dấu trong bảng kết quả); xem lại trước khi dùng.":""}`:"";
-    flash.probe=st.saved?errs.slice(0,4).join(" · "):(`Việc chạy nền không có câu trả lời nào${how}. `+errs.slice(0,3).join(" · ")).trim();
+    flash.probe=st.saved?(s.judgeFail?`${s.judgeFail} lô chấm chưa hoàn tất; các câu trong lô đang tạm tính – bấm “Chấm bù” bên dưới. `:"")+errs.filter(x=>!x.startsWith("judge:")).slice(0,4).join(" · "):(`Việc chạy nền không có câu trả lời nào${how}. `+errs.slice(0,3).join(" · ")).trim();
     api("/api/me").then(x=>{me=x;if(tab==="probe")render()}).catch(()=>{})}
   catch(e){await api("/api/probe?op=unapply",{method:"POST",body:{id:job.id}}).catch(()=>{});flash.probe="Chưa gộp được kết quả chạy nền: "+(e.message||e)}
   finally{applying.delete(job.id)}}
 /* ---------- Tác vụ AI soạn/chấm chạy nền (giai đoạn 2) ---------- */
-const GEN_FEATURE={profile:{label:"AI đọc hồ sơ và gợi ý",flash:"pfai"},lists:{label:"Gợi ý chủ đề và tình huống",flash:"profile"},comp:{label:"Gợi ý đối thủ",flash:"comp"},svar:{label:"Cách hỏi khác",flash:"svar"},paste:{label:"Chấm câu trả lời dán vào",flash:"paste"},"text-summary":{label:"Tóm tắt",flash:"summary"},"text-boiler":{label:"Bộ mô tả chuẩn",flash:"boiler"},"text-faq":{label:"Hỏi–đáp (FAQ)",flash:"faq"},score:{label:"Chấm tự động 6 lớp",flash:"score"},bp:{label:"AI Trust Blueprint",flash:"bp"},plan:{label:"Kế hoạch cải thiện",flash:"plan"},content:{label:"Phân tích nội dung",flash:"an1"},sources:{label:"Phân tích nguồn",flash:"an2"}};
+const GEN_FEATURE={rejudge:{label:"Chấm bù câu chưa được chấm",flash:"probe"},profile:{label:"AI đọc hồ sơ và gợi ý",flash:"pfai"},lists:{label:"Gợi ý chủ đề và tình huống",flash:"profile"},comp:{label:"Gợi ý đối thủ",flash:"comp"},svar:{label:"Cách hỏi khác",flash:"svar"},paste:{label:"Chấm câu trả lời dán vào",flash:"paste"},"text-summary":{label:"Tóm tắt",flash:"summary"},"text-boiler":{label:"Bộ mô tả chuẩn",flash:"boiler"},"text-faq":{label:"Hỏi–đáp (FAQ)",flash:"faq"},score:{label:"Chấm tự động 6 lớp",flash:"score"},bp:{label:"AI Trust Blueprint",flash:"bp"},plan:{label:"Kế hoạch cải thiện",flash:"plan"},content:{label:"Phân tích nội dung",flash:"an1"},sources:{label:"Phân tích nguồn",flash:"an2"}};
 const genCall=(key,prompt,maxTokens,meta,json=true)=>({key,payload:{prompt,json,model:chosenModels().judge,maxTokens,meta:meta||null}});
 async function runGen(a,feature,calls,meta){const F=GEN_FEATURE[feature],kind="gen:"+feature;
   if(activeJob(a,kind)){flash[F.flash]=`${F.label} đang chạy nền cho audit này. Đợi xong hoặc bấm Dừng.`;flash[F.flash+"Ok"]="";return keepScroll(render)}
@@ -569,6 +569,13 @@ const clean31=r=>({s31:clamp(r.s31,0,4,null),why31:String(r.why31||""),has:r.has
 /** Xử lý kết quả từng tính năng – giữ nguyên logic khi còn chạy trên trình duyệt. R[key]={ok,json,text,model,error,meta} */
 function textApply(key){return (a,R)=>{const x=R[key];if(!x||!x.ok||!x.text)return {err:x&&x.error||"AI chưa viết được nội dung. Thử lại."};a.analysis.models=a.analysis.models||{};a.analysis.models[key]=x.model||"";if(key==="summary")a.summary=x.text;else a.analysis[key]=x.text;return {changed:true,ok:"Đã soạn xong. Chuyên viên rà soát trước khi dùng."}}}
 const GEN_APPLY={
+  rejudge(a,R){let n=0;const errs=[];
+    for(const k of Object.keys(R)){const x=R[k],m=x.meta||{};if(!x.ok||!Array.isArray(x.json)){errs.push(`${m.E} nhóm ${m.g}: ${x.error||"chưa chấm được"}`);continue}
+      for(const v of x.json){const id=String(v&&v.id);if(!(m.ids||[]).includes(id))continue;const rec=a.probe[id]&&a.probe[id][m.E];if(!rec)continue;
+        const g=m.g,ment=mentioned(a,rec.a),men=ment||v.mentioned===true;const code=g==="B"?(v.knows===false?0:clamp(v.code,0,3,ment?2:0)):(men?clamp(v.code,1,3,2):0);
+        Object.assign(rec,{code,acc:g==="B"&&code>0?clamp(v.accuracy,0,4,null):null,note:String(v.note||""),confused:v.confused_with?String(v.confused_with):"",evidence:String(v.evidence||"").slice(0,300),judgeModel:x.model||""});
+        if(g!=="B")rec.brands=cleanBrands(v.brands);if(!Array.isArray(rec.runs)||rec.runs.length<=1)rec.runs=[code];n++}}
+    return {changed:n>0,ok:n?`Đã chấm bù ${n} câu trả lời.`:"",err:errs.slice(0,3).join(" · ")}},
   profile(a,R){const x=R.profile,r=x&&x.json;if(!x||!x.ok||!r)return {err:x&&x.error||"AI chưa đọc được nguồn. Thử lại."};const f=r.fields||r,out={},m=x.meta||{};
     for(const k of PF_KEYS){const v=f[k];let val=v&&typeof v==="object"&&!Array.isArray(v)?v.value:v;if(Array.isArray(val))val=val.join(["aliases","leaders"].includes(k)?"; ":"\n");
       val=String(val==null?"":val).trim();if(!val||val===String(a.profile[k]||"").trim())continue;out[k]={value:val.slice(0,4000),source:String(v&&v.source||"")}}
@@ -622,7 +629,7 @@ async function applyGenJob(a,job){applying.add(job.id);let res;
 function genJobBox(a,feature){a=a||A();const j=activeJob(a,"gen:"+feature);if(!j)return "";const queued=j.status==="queued"||!j.startedAt,F=GEN_FEATURE[feature]||{};
   const steps=[{t:"Soạn bằng AI",st:queued?"todo":"active",n:j.done||0,of:j.total,u:"lượt",state:"AI đang xử lý"},{t:"Cập nhật audit",st:"todo"}];
   return aiTask(j,{label:F.label||j.label||"Tác vụ AI",steps,pct:queued?0:Math.round((j.done||0)/Math.max(1,j.total||1)*95),unit:"lượt"})}
-const TAB_JOBS={profile:["gen:profile","gen:lists","gen:comp"],probe:["probe","gen:svar","gen:paste"],score:["gen:score","gen:content","gen:sources"],result:["gen:text-summary","gen:text-boiler","gen:text-faq"],fix:["gen:bp","gen:plan"]};
+const TAB_JOBS={profile:["gen:profile","gen:lists","gen:comp"],probe:["probe","gen:svar","gen:paste","gen:rejudge"],score:["gen:score","gen:content","gen:sources"],result:["gen:text-summary","gen:text-boiler","gen:text-faq"],fix:["gen:bp","gen:plan"]};
 function tabJob(k){const a=A();return !!(a&&(TAB_JOBS[k]||[]).some(kind=>activeJob(a,kind)))}
 /* ---------- Thẻ tiến trình AI (dùng chung cho mọi việc chạy nền) ---------- */
 const AIT_ICON={done:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
@@ -650,6 +657,16 @@ document.addEventListener("dragover",e=>{const z=e.target.closest&&e.target.clos
 document.addEventListener("dragleave",e=>{const z=e.target.closest&&e.target.closest("[data-drop=pf]");if(z)z.classList.remove("over")});
 document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-drop=pf]");if(!z)return;e.preventDefault();z.classList.remove("over");const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadPfFile(f)});
 setInterval(()=>{document.querySelectorAll(".ait [data-since]").forEach(e=>{e.textContent=fmtDur((Date.now()-Date.parse(e.dataset.since))/1000)})},1000);
+/* ---------- Chấm bù: câu trả lời chưa được AI chấm (lô chấm lỗi ở lần chạy trước) ---------- */
+function unjudged(a){const out=[];for(const p of promptList(a)){const r=a.probe&&a.probe[p.id];if(!r)continue;
+  for(const E of Object.keys(r)){const x=r[E];if(x&&!x.manual&&!x.judgeModel&&x.a&&String(x.note||"").startsWith("(Chưa được AI chấm"))out.push({p,E,x})}}return out}
+async function rejudge(){const a=A();if(!a||busy)return;const list=unjudged(a);if(!list.length)return;const by={},calls=[],judge=chosenModels().judge;
+  list.forEach(o=>{const k=o.p.g+"|"+o.E;(by[k]=by[k]||[]).push(o)});
+  for(const k in by){const arr=by[k],[g,E]=k.split("|");for(let i=0;i<arr.length;i+=4){const part=arr.slice(i,i+4);
+    calls.push({key:`${k}|${i/4}`,payload:{prompt:judgePrompt(a,g,part.map(o=>({id:o.p.id,q:o.p.q,a:o.x.a}))),json:true,model:judgeFor(E,judge),maxTokens:6000,meta:{g,E,ids:part.map(o=>o.p.id)}}})}}
+  runGen(a,"rejudge",calls)}
+function rejudgeBox(a){if(activeJob(a,"probe")||activeJob(a,"gen:rejudge"))return "";const n=unjudged(a).length;if(!n)return "";
+  return `<div class="note warnbox rejudge"><div><b>Có ${n} câu trả lời chưa được AI chấm</b><br>Điểm của các câu này đang tạm tính theo việc có nhắc tên thương hiệu hay không. Chấm bù chỉ tốn khoảng ${Math.ceil(n/4)} lượt AI, không phải hỏi lại.</div><button class="primary" data-act="rejudge" ${dis()}>Chấm bù ${n} câu</button></div>`}
 function jobBox(a){const j=activeJob(a,"probe");if(!j)return "";const s=j.summary||{},judging=j.stage==="judge",queued=j.status==="queued"||!j.startedAt;
   const steps=[{t:"Hỏi AI",st:queued?"todo":judging?"done":"active",n:j.done||0,of:j.total,u:"lượt",state:"Đang hỏi các AI"},
     {t:"Chấm điểm",st:judging?"active":"todo",n:s.judgeDone||0,of:s.judgeTotal||0,u:"lô",state:"Đang chấm câu trả lời",from:s.judgeAt||null},
@@ -1043,7 +1060,7 @@ function vProbe(a){const pl=promptList(a),ps=probeStats(a),es=engineStats(a),GN=
     <div class="run-grid">${Object.keys(GN).map(g=>`<button class="run-g" data-act="run" data-g="${g}" ${dis()} ${nE&&!activeJob(a,"probe")?"":"disabled"}><b>Nhóm ${g}</b><span>${GN[g].slice(4)}</span><small>${cnt(pl,g)} câu · ${cost(cnt(pl,g))} lượt · ${estimateLabel(pl,g)}</small></button>`).join("")}</div>
     <button class="primary run-all" data-act="run" data-g="ALL" ${dis()} ${nE&&!activeJob(a,"probe")?"":"disabled"}><span>Chạy toàn bộ ${pl.length} câu hỏi<small>${cost(pl.length)} lượt hỏi · ${estimateLabel(pl,"ALL")}</small></span><svg class="small-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></button>
     <details class="fold cost-fold"><summary><div>Chi tiết ước tính chi phí <span>– giả định và bảng theo nhóm</span></div></summary><div class="fold-body">${costPreview(pl)}</div></details></section>
-  <p class="cost">Mỗi lượt có tìm kiếm web có thể tốn thêm phí tìm kiếm của nhà cung cấp.</p>${aiOff()}${jobBox(a)}${busyBox("probe")}${fl("probe")}${fo("probe")}
+  <p class="cost">Mỗi lượt có tìm kiếm web có thể tốn thêm phí tìm kiếm của nhà cung cấp.</p>${aiOff()}${jobBox(a)}${genJobBox(null,"rejudge")}${busyBox("probe")}${fl("probe")}${fo("probe")}${rejudgeBox(a)}
   </div><div class="panel"><h2>Tổng hợp lượt đo</h2><div class="note">Kết quả sát với cách các AI trả lời người dùng thật khi bật tìm kiếm web, nhưng không giống hệt ứng dụng ChatGPT, Gemini, Claude, Grok, DeepSeek (không có cá nhân hóa và bộ nhớ). Câu trả lời thay đổi theo model và thời điểm. Chạy thử 1 lần để kiểm tra chất lượng và chi phí; chỉ lặp thêm khi cần đo độ ổn định.</div>
   <div class="kpis">${Object.keys(GN).map(g=>`<div class="kpi"><b>${ps.rate[g]==null?"—":pc(ps.rate[g])}</b><span>${GN[g]} · ${ps.n[g]} lượt${ciText(ps.k[g],ps.n[g])}</span></div>`).join("")}</div>
   <div class="tblwrap"><table><thead><tr><th>AI</th><th class="c">Hỏi tên</th><th class="c">Theo ngành</th><th class="c">Theo chủ đề</th><th class="c">Tình huống mua</th><th class="c">Lượt</th></tr></thead><tbody>${ENG.filter(e=>es[e].n).map(e=>`<tr><td><b>${e}</b></td>${["B","C","T","S"].map(g=>`<td class="c">${es[e][g]==null?"—":pc(es[e][g])}</td>`).join("")}<td class="c">${es[e].n}</td></tr>`).join("")||`<tr><td colspan="6" class="muted">Chưa có kết quả.</td></tr>`}</tbody></table></div></div>
@@ -1169,6 +1186,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
     const use=k=>{a.profile[k]=S[k].value;delete S[k]};
     if(act==="pfUse")use(b.dataset.k);else if(act==="pfSkip")delete S[b.dataset.k];else if(act==="pfFillEmpty")Object.keys(S).filter(k=>!String(a.profile[k]||"").trim()).forEach(use);else Object.keys(S).forEach(k=>delete S[k]);
     flash.pfaiOk=act==="pfClear"?"Đã bỏ các gợi ý.":act==="pfSkip"?"":"Đã điền vào hồ sơ. Kiểm tra lại các ô vừa cập nhật.";touch(a);return keepScroll(render)}
+  if(act==="rejudge")return rejudge();
   if(act==="usersReload")return loadUsers();
   if(act==="uGen"){$("#uPw").value=genPw();return}
   if(act==="uCreate"){const email=$("#uEmail").value.trim(),name=$("#uName").value.trim(),role=$("#uRole").value,method=usersState.method,password=method==="password"?$("#uPw").value:"";
