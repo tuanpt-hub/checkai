@@ -14,7 +14,8 @@ function answerFor(prompt) {
   return mention ? `NetSpace là công ty công nghệ và truyền thông tại Việt Nam, vận hành mạng lưới kênh và KOL. (trả lời giả lập)` : `Có nhiều đơn vị như Dinos, UpBase và Melive. (trả lời giả lập)`;
 }
 function judgeJSON(prompt) {
-  const ids = [...prompt.matchAll(/\[([BCTS]\d+(?:\.\d+)?)\]/g)].map((m) => m[1]);
+  let ids = [...prompt.matchAll(/\[([BCTS]\d+(?:\.\d+)?)\]/g)].map((m) => m[1]);
+  if (prompt.includes('#THIEU') && ids.length > 1) ids = ids.slice(0, -1);   // giả lập AI chấm bỏ sót câu cuối
   const isB = prompt.includes('"knows"');
   const answerOf = (id) => { const i = prompt.indexOf('[' + id + ']'); const rest = prompt.slice(i + id.length + 2); const j = rest.search(/\n\n\[[BCTS]\d/); return (j < 0 ? rest : rest.slice(0, j)).split('Trả lời:')[1] || ''; };
   return JSON.stringify(ids.map((id) => {
@@ -314,6 +315,7 @@ export async function startFakes() {
     if (req.headers['x-api-key'] !== 'test-anthropic') return send(res, 401, { error: { message: 'invalid x-api-key' } });
     const b = await readBody(req); const prompt = String(b.messages[0].content);
     // Kích hoạt lỗi/độ trễ cho kiểm thử hàng đợi: #AUTHFAIL → 401 (lỗi nghiêm trọng), #CHAM → chậm 700ms
+    if (prompt.includes('#DAI') && prompt.includes('JSON') && (prompt.match(/\[(B|C|T|S)\d+\]/g) || []).length > 2) return send(res, 200, { stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 6000 }, content: [{ type: 'text', text: '[{"id":"C1","code":2,"note":"Câu trả lời rất dài' }] });
     if (prompt.includes('#AUTHFAIL')) return send(res, 401, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } });
     if (prompt.includes('#CHAM')) await new Promise((r) => setTimeout(r, 700));
     // #TAMTHOI: lần gọi đầu của mỗi câu báo quá tải (429), lần sau thành công – kiểm tra thử lại một lần
