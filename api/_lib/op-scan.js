@@ -1,4 +1,5 @@
 import { route, ok, allowMethods, readJson } from './util.js';
+import { htmlText, pageLinks, orgFacts } from './scan.js';
 import { requireUser } from './auth.js';
 import { bump } from './usage.js';
 import { safeFetch, normalizeTarget, UA } from './safe-fetch.js';
@@ -66,3 +67,31 @@ export async function runScan(target, legal = '') {
     sitemap, llms: { found: llmsR.status === 200 && !/<html/i.test(llmsR.text || '') && (llmsR.text || '').trim().length > 20, status: llmsR.status },
   };
 }
+
+/* Đọc website để AI gợi ý hồ sơ thương hiệu: trang chủ + tối đa 4 trang quan trọng (giới thiệu, dịch vụ, đội ngũ, liên hệ). */
+const PAGE_KINDS = [
+  ['gioi_thieu', /(gioi-?thieu|ve-?chung-?toi|about|cau-?chuyen|our-?story|company)/i, /(giới thiệu|về chúng tôi|about|câu chuyện)/i],
+  ['dich_vu', /(dich-?vu|san-?pham|giai-?phap|services?|products?|solutions?)/i, /(dịch vụ|sản phẩm|giải pháp|services?|products?|solutions?)/i],
+  ['doi_ngu', /(doi-?ngu|lanh-?dao|ban-?lanh-?dao|ban-?dieu-?hanh|team|leadership|management)/i, /(đội ngũ|lãnh đạo|ban điều hành|team|leadership)/i],
+  ['lien_he', /(lien-?he|contact)/i, /(liên hệ|contact)/i],
+];
+export const read = route(async (req, res) => {
+  allowMethods(req, ['POST']);
+  const user = await requireUser(req, res);
+  const b = await readJson(req, 10_000);
+  const target = normalizeTarget(b.url);
+  await bump(user.email, 1);
+  const home = await safeFetch(target.href, { userAgent: BROWSER });
+  if (!page(home)) { ok(res, { url: target.href, ok: false, status: home.status, pages: [] }); return; }
+  const finalUrl = home.url, a = analyzeHtml(home.text, finalUrl, {}), links = pageLinks(home.text, finalUrl);
+  const pick = [];
+  for (const [kind, urlRe, textRe] of PAGE_KINDS) {
+    const l = links.find((x) => x.url !== finalUrl && !pick.some((p) => p.url === x.url) && (urlRe.test(new URL(x.url).pathname) || textRe.test(x.text)));
+    if (l) pick.push({ kind, url: l.url });
+  }
+  const more = await Promise.all(pick.map(async (p) => { try { const r = await safeFetch(p.url, { userAgent: BROWSER }); return page(r) ? { ...p, url: r.url, html: r.text } : null; } catch { return null; } }));
+  const one = (kind, url, html, max) => { const x = analyzeHtml(html, url, {}); return { kind, url, title: x.title, description: x.description, h1: x.h1, text: htmlText(html, max) }; };
+  const facts = orgFacts(home.text);
+  ok(res, { url: target.href, finalUrl, ok: true, org: facts.length ? facts : null, social: a.social && a.social.length ? a.social : null,
+    pages: [one('trang_chu', finalUrl, home.text, 9000), ...more.filter(Boolean).map((p) => one(p.kind, p.url, p.html, 7000))] });
+});
