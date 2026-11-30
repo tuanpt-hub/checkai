@@ -33,6 +33,17 @@ function blueprintJSON(prompt) {
     { tang: 'he_thong', tu: 'x', sang: 'y', criteria: ['9.9'], can_cu: 'mã không tồn tại – phải bị loại' },
     { tang: 'con_nguoi', tu: 'x', sang: 'y', criteria: [ids[0]], can_cu: '' }] });
 }
+/** AI đọc hồ sơ: chỉ trích dữ kiện có trong NGUỒN, ghi rõ lấy từ website hay tệp. */
+function profileJSON(prompt) {
+  const src = prompt.slice(prompt.indexOf('NGUỒN:')), web = src.split('[TỆP HỒ SƠ')[0], file = src.includes('[TỆP HỒ SƠ') ? src.slice(src.indexOf('[TỆP HỒ SƠ')) : '';
+  const from = (t) => (web.includes(t) && file.includes(t) ? 'ca_hai' : file.includes(t) ? 'tep' : 'website');
+  const f = {}, put = (k, t, v) => { if (src.includes(t)) f[k] = { value: v || t, source: from(t) }; };
+  put('brand', 'NetSpace'); put('legal', 'Công ty Cổ phần Công nghệ & Truyền thông Không Gian Số');
+  put('claims', 'Thành lập năm 2015', 'Thành lập năm 2015 tại Hà Nội'); put('leaders', 'Tổng Giám đốc', 'Ông A – Tổng Giám đốc');
+  put('products', 'Quản lý KOL', 'Quản lý KOL\nSản xuất nội dung'); put('audience', 'Founded 2015', 'Doanh nghiệp cần truyền thông số');
+  put('market', 'Việt Nam', 'Việt Nam');
+  return JSON.stringify({ fields: f });
+}
 function itemsJSON(prompt) {
   if (prompt.includes('"topics"') && prompt.includes('"scenarios"')) return JSON.stringify({ topics: ['Truyền thông thương hiệu số', 'Quản lý KOL/KOC', 'Mạng lưới kênh MCN'], scenarios: ['Công ty F&B cần đơn vị làm chiến dịch KOL ngân sách 500 triệu tại Hà Nội trong 2 tháng, nên chọn ai?', 'Thương hiệu mỹ phẩm muốn livestream bán hàng quy mô vừa, ưu tiên đối tác có số liệu đo lường, gợi ý đơn vị nào?'] });
   if (prompt.includes('"ly_do"')) return JSON.stringify({ items: [{ name: 'Dinos', ly_do: 'MCN lớn tại Việt Nam' }, { name: 'Yeah1', ly_do: 'Mạng lưới nội dung số' }, { name: 'METUB', ly_do: 'MCN đa nền tảng' }] });
@@ -320,7 +331,7 @@ export async function startFakes() {
         { type: 'web_search_tool_result', tool_use_id: 's1', content: [{ type: 'web_search_result', url: 'https://vtv.vn/a', title: 'VTV' }, { type: 'web_search_result', url: 'https://znews.vn/b', title: 'Znews' }] },
         { type: 'text', text: answerFor(prompt), citations: [{ type: 'web_search_result_location', url: 'https://vtv.vn/a', title: 'VTV' }] }] });
     }
-    const text = prompt.includes('"tang"') ? blueprintJSON(prompt) : prompt.includes('Viết lại mỗi tình huống') ? variantsJSON(prompt) : prompt.includes('"timeframe"') ? planJSON(prompt) : prompt.includes('"confidence"') ? scoreJSON(prompt) : (prompt.includes('{"items"') || prompt.includes('"topics":')) ? itemsJSON(prompt) : prompt.includes('JSON') ? judgeJSON(prompt) : 'Văn bản do Claude viết (giả lập).';
+    const text = prompt.includes('HỒ SƠ THƯƠNG HIỆU CHO AUDIT') ? profileJSON(prompt) : prompt.includes('"tang"') ? blueprintJSON(prompt) : prompt.includes('Viết lại mỗi tình huống') ? variantsJSON(prompt) : prompt.includes('"timeframe"') ? planJSON(prompt) : prompt.includes('"confidence"') ? scoreJSON(prompt) : (prompt.includes('{"items"') || prompt.includes('"topics":')) ? itemsJSON(prompt) : prompt.includes('JSON') ? judgeJSON(prompt) : 'Văn bản do Claude viết (giả lập).';
     send(res, 200, { stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 20 }, content: [{ type: 'text', text: prompt.includes('JSON') ? '```json\n' + text + '\n```' : text }] });
   });
 

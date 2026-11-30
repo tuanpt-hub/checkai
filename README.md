@@ -147,6 +147,15 @@ Biến môi trường mới:
 
 SQL: chạy `supabase/migrations/003_leads_health_checks.sql` một lần. Kiểm thử: `node test/hc.mjs` (trong `npm test`) và `python3 test/ui-site.py` (cần `npm run dev:fake`; landing chạy thử ở `/site/home.html`).
 
+## Hồ sơ thương hiệu: AI đọc website / tệp hồ sơ và gợi ý (không bắt buộc)
+
+Vùng **Nguồn để AI gợi ý** ở đầu trang Hồ sơ: ô Website chính thức (trường `profile.website`) và ô tải tệp hồ sơ (PDF, Word .docx, PowerPoint .pptx, TXT/MD, tối đa 40MB). Nút **AI đọc và gợi ý** chạy nền (`gen:profile`).
+
+- **Tệp đọc ngay trên trình duyệt, không tải lên máy chủ:** PDF bằng pdf.js 6.5.438 (`public/vendor/pdfjs/`, Apache-2.0, chỉ tải khi chọn PDF); docx/pptx giải nén bằng `DecompressionStream`; TXT đọc trực tiếp. Chỉ phần chữ (tối đa 60.000 ký tự) được gửi cho AI. Tệp gần như không có chữ (bản scan) bị báo và không gửi.
+- **Website:** `/api/scan?op=read` đọc trang chủ + tối đa 4 trang quan trọng cùng tên miền (giới thiệu, dịch vụ/sản phẩm, đội ngũ/lãnh đạo, liên hệ), lấy chữ (`htmlText`) và giá trị dữ liệu tổ chức JSON-LD (`orgFacts`). Dùng `safeFetch` (chặn mạng nội bộ trên Vercel).
+- **AI chỉ gợi ý, không ghi đè:** câu lệnh cấm suy đoán, ghi nguồn từng trường (website / tệp / cả hai). Kết quả nằm ở `audit.profileSuggest`; người dùng **Dùng / Thay bằng gợi ý / Bỏ qua** từng trường, hoặc **Điền các ô đang trống**.
+- **Kiểm thử:** `node test/profile-read.mjs` (trong `npm test`), `python3 test/ui-profile-ai.py` (tệp Word, PowerPoint, PDF có chữ và bản scan, TXT; website giả).
+
 ## Việc AI chạy nền (đóng tab vẫn chạy)
 
 **Giai đoạn 1: Hỏi AI.** Bấm chạy là giao việc cho máy chủ (`/api/probe?op=create`), có thể đóng tab ngay. Kết quả nằm ở bảng `ai_job_items`; khi có người mở audit, công cụ tự gộp vào audit (`op=results`, chỉ một người nhận được) – không ghi thẳng vào audit nên không xung đột với người đang sửa.

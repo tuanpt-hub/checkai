@@ -554,7 +554,7 @@ async function applyProbeJob(a,job){applying.add(job.id);let res;
   catch(e){await api("/api/probe?op=unapply",{method:"POST",body:{id:job.id}}).catch(()=>{});flash.probe="Chưa gộp được kết quả chạy nền: "+(e.message||e)}
   finally{applying.delete(job.id)}}
 /* ---------- Tác vụ AI soạn/chấm chạy nền (giai đoạn 2) ---------- */
-const GEN_FEATURE={lists:{label:"Gợi ý chủ đề và tình huống",flash:"profile"},comp:{label:"Gợi ý đối thủ",flash:"comp"},svar:{label:"Cách hỏi khác",flash:"svar"},paste:{label:"Chấm câu trả lời dán vào",flash:"paste"},"text-summary":{label:"Tóm tắt",flash:"summary"},"text-boiler":{label:"Bộ mô tả chuẩn",flash:"boiler"},"text-faq":{label:"Hỏi–đáp (FAQ)",flash:"faq"},score:{label:"Chấm tự động 6 lớp",flash:"score"},bp:{label:"AI Trust Blueprint",flash:"bp"},plan:{label:"Kế hoạch cải thiện",flash:"plan"},content:{label:"Phân tích nội dung",flash:"an1"},sources:{label:"Phân tích nguồn",flash:"an2"}};
+const GEN_FEATURE={profile:{label:"AI đọc hồ sơ và gợi ý",flash:"pfai"},lists:{label:"Gợi ý chủ đề và tình huống",flash:"profile"},comp:{label:"Gợi ý đối thủ",flash:"comp"},svar:{label:"Cách hỏi khác",flash:"svar"},paste:{label:"Chấm câu trả lời dán vào",flash:"paste"},"text-summary":{label:"Tóm tắt",flash:"summary"},"text-boiler":{label:"Bộ mô tả chuẩn",flash:"boiler"},"text-faq":{label:"Hỏi–đáp (FAQ)",flash:"faq"},score:{label:"Chấm tự động 6 lớp",flash:"score"},bp:{label:"AI Trust Blueprint",flash:"bp"},plan:{label:"Kế hoạch cải thiện",flash:"plan"},content:{label:"Phân tích nội dung",flash:"an1"},sources:{label:"Phân tích nguồn",flash:"an2"}};
 const genCall=(key,prompt,maxTokens,meta,json=true)=>({key,payload:{prompt,json,model:chosenModels().judge,maxTokens,meta:meta||null}});
 async function runGen(a,feature,calls,meta){const F=GEN_FEATURE[feature],kind="gen:"+feature;
   if(activeJob(a,kind)){flash[F.flash]=`${F.label} đang chạy nền cho audit này. Đợi xong hoặc bấm Dừng.`;flash[F.flash+"Ok"]="";return keepScroll(render)}
@@ -568,6 +568,11 @@ const clean31=r=>({s31:clamp(r.s31,0,4,null),why31:String(r.why31||""),has:r.has
 /** Xử lý kết quả từng tính năng – giữ nguyên logic khi còn chạy trên trình duyệt. R[key]={ok,json,text,model,error,meta} */
 function textApply(key){return (a,R)=>{const x=R[key];if(!x||!x.ok||!x.text)return {err:x&&x.error||"AI chưa viết được nội dung. Thử lại."};a.analysis.models=a.analysis.models||{};a.analysis.models[key]=x.model||"";if(key==="summary")a.summary=x.text;else a.analysis[key]=x.text;return {changed:true,ok:"Đã soạn xong. Chuyên viên rà soát trước khi dùng."}}}
 const GEN_APPLY={
+  profile(a,R){const x=R.profile,r=x&&x.json;if(!x||!x.ok||!r)return {err:x&&x.error||"AI chưa đọc được nguồn. Thử lại."};const f=r.fields||r,out={},m=x.meta||{};
+    for(const k of PF_KEYS){const v=f[k];let val=v&&typeof v==="object"&&!Array.isArray(v)?v.value:v;if(Array.isArray(val))val=val.join(["aliases","leaders"].includes(k)?"; ":"\n");
+      val=String(val==null?"":val).trim();if(!val||val===String(a.profile[k]||"").trim())continue;out[k]={value:val.slice(0,4000),source:String(v&&v.source||"")}}
+    a.profileSuggest={at:new Date().toISOString(),model:x.model||"",website:m.website||"",file:m.file||"",fields:out};const n=Object.keys(out).length;
+    return {changed:true,ok:n?`AI đã gợi ý ${n} trường. Xem và chọn dùng ở danh sách bên dưới.`:"AI không tìm thấy thông tin mới so với hồ sơ hiện tại."}},
   lists(a,R){const x=R.lists,r=x&&x.json;if(!x||!x.ok||!r)return {err:x&&x.error||"AI chưa soạn được bản nháp. Thử lại."};let n=0;
     if(Array.isArray(r.topics)){a.profile.topics=r.topics.slice(0,10).join("\n");n++}if(Array.isArray(r.scenarios)){a.profile.scenarios=r.scenarios.slice(0,20).join("\n");n++}
     return n?{changed:true,ok:"Đã soạn bản nháp chủ đề và tình huống mua hàng. Rà soát trước khi chạy Hỏi AI."}:{err:"AI chưa trả về chủ đề hay tình huống nào. Thử lại."}},
@@ -616,7 +621,7 @@ async function applyGenJob(a,job){applying.add(job.id);let res;
 function genJobBox(a,feature){a=a||A();const j=activeJob(a,"gen:"+feature);if(!j)return "";const queued=j.status==="queued"||!j.startedAt,F=GEN_FEATURE[feature]||{};
   const steps=[{t:"Soạn bằng AI",st:queued?"todo":"active",n:j.done||0,of:j.total,u:"lượt",state:"AI đang xử lý"},{t:"Cập nhật audit",st:"todo"}];
   return aiTask(j,{label:F.label||j.label||"Tác vụ AI",steps,pct:queued?0:Math.round((j.done||0)/Math.max(1,j.total||1)*95),unit:"lượt"})}
-const TAB_JOBS={profile:["gen:lists","gen:comp"],probe:["probe","gen:svar","gen:paste"],score:["gen:score","gen:content","gen:sources"],result:["gen:text-summary","gen:text-boiler","gen:text-faq"],fix:["gen:bp","gen:plan"]};
+const TAB_JOBS={profile:["gen:profile","gen:lists","gen:comp"],probe:["probe","gen:svar","gen:paste"],score:["gen:score","gen:content","gen:sources"],result:["gen:text-summary","gen:text-boiler","gen:text-faq"],fix:["gen:bp","gen:plan"]};
 function tabJob(k){const a=A();return !!(a&&(TAB_JOBS[k]||[]).some(kind=>activeJob(a,kind)))}
 /* ---------- Thẻ tiến trình AI (dùng chung cho mọi việc chạy nền) ---------- */
 const AIT_ICON={done:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
@@ -640,6 +645,9 @@ function aiTask(j,{label,steps,pct,unit}){
   <p class="ait-foot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Đang chạy trên máy chủ · có thể đóng tab hoặc chuyển trang, kết quả tự cập nhật vào audit khi xong${j.createdBy&&me&&j.createdBy!==me.email?" · do "+esc(j.createdBy)+" khởi chạy":""}.</p>
 </section>`}
 /* Đồng hồ "đã chạy" nhảy từng giây mà không vẽ lại cả trang */
+document.addEventListener("dragover",e=>{const z=e.target.closest&&e.target.closest("[data-drop=pf]");if(z){e.preventDefault();z.classList.add("over")}});
+document.addEventListener("dragleave",e=>{const z=e.target.closest&&e.target.closest("[data-drop=pf]");if(z)z.classList.remove("over")});
+document.addEventListener("drop",e=>{const z=e.target.closest&&e.target.closest("[data-drop=pf]");if(!z)return;e.preventDefault();z.classList.remove("over");const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadPfFile(f)});
 setInterval(()=>{document.querySelectorAll(".ait [data-since]").forEach(e=>{e.textContent=fmtDur((Date.now()-Date.parse(e.dataset.since))/1000)})},1000);
 function jobBox(a){const j=activeJob(a,"probe");if(!j)return "";const s=j.summary||{},judging=j.stage==="judge",queued=j.status==="queued"||!j.startedAt;
   const steps=[{t:"Hỏi AI",st:queued?"todo":judging?"done":"active",n:j.done||0,of:j.total,u:"lượt",state:"Đang hỏi các AI"},
@@ -907,10 +915,95 @@ function render(){chrome();const a=A(),v=$("#view");if(tab==="leads"){$("#pulse"
   if(!a&&listErr){v.innerHTML=`<div class="panel"><h2>Không đọc được danh sách audit</h2><p class="err" role="alert">${esc(listErr)}</p><p class="muted">Audit có thể vẫn còn trên máy chủ. Hãy thử lại trước khi tạo audit mới để tránh trùng lặp.</p><div class="bar"><button class="primary" data-act="retryList">Thử lại</button></div></div>`;return}if(!a){v.innerHTML=`<div class="panel"><h2>Bắt đầu audit đầu tiên</h2><p class="muted">Mỗi audit lưu hồ sơ chuẩn của một thương hiệu, kết quả hỏi AI, điểm 36 tiêu chí và kế hoạch sửa.</p><label for="nb">Tên thương hiệu cần audit</label><div class="bar"><input type="text" id="nb" style="max-width:340px" placeholder="Ví dụ: NetSpace"><button class="primary" data-act="create">Tạo audit</button></div><div class="bar" style="margin-top:14px"><button data-act="seed">Nạp audit mẫu NetSpace</button><button data-act="impPick">Nhập từ file .json</button></div></div>`;return}
   const cf=a._conflict?`<div class="note warnbox" role="alert"><b>${esc(a._conflict.by)} vừa cập nhật audit này trên máy chủ.</b> Thay đổi của bạn chưa được lưu.<div class="bar" style="margin-top:8px"><button data-act="reloadSrv">Tải bản mới (bỏ thay đổi của tôi)</button><button class="primary" data-act="overwrite">Ghi đè bằng bản của tôi</button></div></div>`:"";v.innerHTML=cf+({profile:vProfile,probe:vProbe,evidence:vEvidence,score:vScore,result:x=>reviewBanner(x)+vResult(x),fix:vFix})[tab](a)}
 function fld(k,label,hint,rows,cls){const a=A();const val=esc(a.profile[k]);return `<div class="${cls||""}"><label for="f_${k}">${label}${hint?` <span>– ${hint}</span>`:""}</label>`+(rows?`<textarea id="f_${k}" data-f="${k}" rows="${rows}">${val}</textarea>`:`<input type="text" id="f_${k}" data-f="${k}" value="${val}">`)+`</div>`}
-function vProfile(a){const nt=lines(a.profile.topics).length,ns=lines(a.profile.scenarios).length;return `<div class="profile-section"><div class="panel"><div class="section-heading"><span class="section-index">01</span><div><h2>Thông tin nhận diện</h2><p>Tên gọi và định danh thống nhất của thương hiệu.</p></div></div><div class="fgrid">${fld("brand","Tên thương hiệu")}${fld("legal","Tên pháp lý")}${fld("aliases","Tên gọi khác","Các tên đang lưu hành, cách nhau bằng dấu chấm phẩy")}${fld("website","Website chính thức","Địa chỉ website đầy đủ, bao gồm https://")}${fld("category","Ngành hoặc danh mục","Dùng trong câu hỏi tìm nhà cung cấp",2)}${fld("market","Thị trường","Ví dụ: Việt Nam hoặc khu vực phục vụ")}</div></div>
+function vProfile(a){const nt=lines(a.profile.topics).length,ns=lines(a.profile.scenarios).length;return `<div class="profile-section">${pfAiPanel(a)}<div class="panel"><div class="section-heading"><span class="section-index">01</span><div><h2>Thông tin nhận diện</h2><p>Tên gọi và định danh thống nhất của thương hiệu.</p></div></div><div class="fgrid">${fld("brand","Tên thương hiệu")}${fld("legal","Tên pháp lý")}${fld("aliases","Tên gọi khác","Các tên đang lưu hành, cách nhau bằng dấu chấm phẩy")}${fld("category","Ngành hoặc danh mục","Dùng trong câu hỏi tìm nhà cung cấp",2)}${fld("market","Thị trường","Ví dụ: Việt Nam hoặc khu vực phục vụ")}</div></div>
 <div class="panel"><div class="section-heading"><span class="section-index purple">02</span><div><h2>Định vị và dữ kiện chuẩn</h2><p>Nguồn tham chiếu để AI được đánh giá bằng dữ kiện, không phải khẩu hiệu.</p></div></div><div class="fgrid">${fld("oneliner","Câu định vị chuẩn","Nêu rõ bán gì, cho ai, ở đâu và khác biệt ở điểm nào",3,"full")}${fld("products","Sản phẩm và dịch vụ","Các nhóm sản phẩm, dịch vụ chính",3)}${fld("audience","Đối tượng khách hàng","Nhu cầu và nhóm khách hàng mục tiêu",3)}${fld("leaders","Lãnh đạo","Tên – Chức danh; cách nhau bằng dấu chấm phẩy",3)}${fld("channels","Các kênh chính thức","Mỗi dòng một URL",3)}${fld("claims","Các tuyên bố cần kiểm chứng","Mỗi dòng một dữ kiện hoặc claim quan trọng, tối đa 10",4,"full")}</div></div>
 <div class="panel"><div class="section-heading"><span class="section-index teal">03</span><div><h2>Chủ đề và tình huống mua hàng</h2><p>Danh sách này được dùng để tạo bộ câu hỏi ở trang Hỏi AI.</p></div></div><div class="assist-strip"><div><b>Cần một bản nháp để bắt đầu?</b><p>Claude đề xuất từ hồ sơ trên. Kiểm tra và duyệt trước khi chạy audit.</p></div><button data-act="suggest" ${dis()}>Nhờ AI soạn bản nháp <span aria-hidden="true">✧</span></button></div>${genJobBox(null,"lists")}${busyBox("profile")}${fl("profile")}${fo("profile")}<div class="fgrid">${fld("topics",`Chủ đề chuyên môn (${nt}/10)`,"Mỗi dòng một chủ đề thương hiệu muốn có thẩm quyền",9)}${fld("scenarios",`Tình huống mua hàng (${ns}/20)`,"Mỗi dòng một tình huống, không nhắc tên thương hiệu",9)}</div><p class="field-hint">Soạn lại bằng AI sẽ thay hai danh sách hiện tại. Hồ sơ được tự động lưu khi chỉnh sửa.</p></div>${compPanel(a)}${intakePanel(a)}</div>${aiOff()}`}
 
+/* ---------- Hồ sơ thương hiệu: AI đọc website / tệp hồ sơ và gợi ý (không bắt buộc) ---------- */
+const PF_KEYS=["brand","legal","aliases","website","category","market","oneliner","products","audience","leaders","channels","claims"];
+const PF_LABEL={brand:"Tên thương hiệu",legal:"Tên pháp lý",aliases:"Tên gọi khác",website:"Website chính thức",category:"Ngành hoặc danh mục",market:"Thị trường",oneliner:"Câu định vị chuẩn",products:"Sản phẩm và dịch vụ",audience:"Đối tượng khách hàng",leaders:"Lãnh đạo",channels:"Các kênh chính thức",claims:"Các tuyên bố cần kiểm chứng"};
+const PF_SRC={website:"website",tep:"tệp hồ sơ",ca_hai:"website và tệp"};
+let pfFile=null;   // {name,size,kind,pages,text,err,reading} – chỉ ở bộ nhớ trình duyệt, không lưu lên máy chủ
+const PF_MAX_CHARS=60000,PF_MAX_BYTES=40*1024*1024;
+const xmlText=s=>s.replace(/<\/(w:p|a:p)>/g,"\n").replace(/<(w:tab|w:br|a:br)\b[^>]*\/?>/g," ").replace(/<[^>]+>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&amp;/g,"&");
+/** Đọc tệp ZIP (docx/pptx) bằng DecompressionStream có sẵn của trình duyệt – không cần thư viện. */
+async function unzipEntries(buf,match){const dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder();let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--)if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}
+  if(eocd<0)throw new Error("Tệp không đúng định dạng Word/PowerPoint.");
+  const n=dv.getUint16(eocd+10,true);let p=dv.getUint32(eocd+16,true);const out=[];
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true),name=dec.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+    if(!match.test(name))continue;const ln=dv.getUint16(off+26,true),le=dv.getUint16(off+28,true),data=u8.subarray(off+30+ln+le,off+30+ln+le+csize);
+    let raw=null;if(method===0)raw=data;else if(method===8)raw=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    if(raw)out.push({name,xml:dec.decode(raw)})}
+  return out}
+async function readProfileFile(file){const ext=(file.name.split(".").pop()||"").toLowerCase();
+  if(file.size>PF_MAX_BYTES)throw new Error("Tệp lớn hơn 40MB. Hãy dùng bản rút gọn hoặc xuất phần chữ ra PDF nhỏ hơn.");
+  if(["txt","md"].includes(ext))return {kind:"Văn bản",text:await file.text()};
+  const buf=await file.arrayBuffer();
+  if(ext==="docx"){const e=await unzipEntries(buf,/^word\/(document|header\d*|footer\d*)\.xml$/);return {kind:"Word",text:e.sort((a,b)=>a.name==="word/document.xml"?-1:1).map(x=>xmlText(x.xml)).join("\n")}}
+  if(ext==="pptx"){const e=await unzipEntries(buf,/^ppt\/slides\/slide\d+\.xml$/);e.sort((a,b)=>parseInt(a.name.match(/\d+/))-parseInt(b.name.match(/\d+/)));return {kind:"PowerPoint",pages:e.length,text:e.map((x,i)=>`[Trang chiếu ${i+1}]\n`+xmlText(x.xml)).join("\n\n")}}
+  if(ext==="pdf"){const pdfjs=await import("/vendor/pdfjs/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="/vendor/pdfjs/pdf.worker.min.mjs";
+    const task=pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:true}),doc=await task.promise;let text="";const max=Math.min(doc.numPages,80);
+    for(let i=1;i<=max&&text.length<PF_MAX_CHARS;i++){const c=await (await doc.getPage(i)).getTextContent();text+=`\n[Trang ${i}]\n`+c.items.map(t=>t.str+(t.hasEOL?"\n":" ")).join("")}
+    const pages=doc.numPages;await task.destroy();return {kind:"PDF",pages,text}}
+  throw new Error("Chưa hỗ trợ định dạng ."+ext+". Dùng PDF, Word (.docx), PowerPoint (.pptx) hoặc TXT.")}
+async function loadPfFile(file){if(!file)return;pfFile={name:file.name,size:file.size,reading:true};flash.pfai="";keepScroll(render);
+  try{const r=await readProfileFile(file);const text=String(r.text||"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+    pfFile={name:file.name,size:file.size,kind:r.kind,pages:r.pages||null,text:text.slice(0,PF_MAX_CHARS),cut:text.length>PF_MAX_CHARS};
+    if(text.replace(/\s/g,"").length<60){pfFile.err="Tệp gần như không có chữ đọc được (có thể là ảnh chụp hoặc bản scan). Hãy dùng bản có chữ, hoặc chỉ dùng website.";pfFile.text=""}}
+  catch(e){pfFile={name:file.name,size:file.size,err:"Chưa đọc được tệp: "+(e.message||e)}}
+  keepScroll(render)}
+function profilePrompt(a,site,file){const P=a.profile,cur=PF_KEYS.map(k=>`- ${k}: ${String(P[k]||"").trim().replace(/\n/g," | ")||"(trống)"}`).join("\n");
+  let src="";
+  if(site&&site.ok){src+=`[WEBSITE: ${site.finalUrl||site.url}]\n`+(site.org?`Dữ liệu tổ chức khai báo trên trang (schema): ${JSON.stringify(site.org).slice(0,1500)}\n`:"")+(site.social?`Liên kết mạng xã hội trên trang: ${JSON.stringify(site.social).slice(0,800)}\n`:"")+
+    site.pages.map(pg=>`--- Trang ${pg.kind}: ${pg.url}\nTiêu đề: ${pg.title||""}\nMô tả: ${pg.description||""}\n${pg.text||""}`).join("\n").slice(0,30000)+"\n\n"}
+  if(file&&file.text)src+=`[TỆP HỒ SƠ: ${file.name}]\n${file.text.slice(0,50000)}\n`;
+  return `Bạn là chuyên viên NetSpace chuẩn bị HỒ SƠ THƯƠNG HIỆU CHO AUDIT AI Brand Readiness.
+Từ NGUỒN bên dưới (website chính thức và/hoặc tệp hồ sơ do thương hiệu cung cấp), trích thông tin để điền các trường.
+QUY TẮC: CHỈ dùng dữ kiện có trong nguồn. Không suy đoán, không bịa, không thêm khẩu hiệu. Không có thông tin thì để value là "". Viết tiếng Việt (giữ nguyên tên riêng, URL).
+CÁC TRƯỜNG VÀ ĐỊNH DẠNG:
+- brand: tên thương hiệu
+- legal: tên pháp lý đầy đủ (ví dụ "Công ty Cổ phần …")
+- aliases: các tên gọi khác đang lưu hành, cách nhau "; "
+- website: URL website chính thức đầy đủ, có https://
+- category: ngành hoặc danh mục, ngắn gọn, dùng được trong câu hỏi tìm nhà cung cấp
+- market: thị trường hoặc khu vực phục vụ
+- oneliner: MỘT câu định vị bằng dữ kiện: bán gì, cho ai, ở đâu, khác biệt ở điểm nào (tối đa 300 ký tự)
+- products: các nhóm sản phẩm, dịch vụ chính; mỗi dòng một nhóm
+- audience: các nhóm khách hàng mục tiêu và nhu cầu; mỗi dòng một nhóm
+- leaders: "Tên – Chức danh", cách nhau "; "
+- channels: URL các kênh chính thức (mạng xã hội, kênh video…); mỗi dòng một URL
+- claims: tối đa 10 dữ kiện quan trọng có thể kiểm chứng (năm thành lập, quy mô, số liệu, giải thưởng, chứng nhận, khách hàng tiêu biểu…); mỗi dòng một
+HỒ SƠ HIỆN TẠI (để biết ô nào đã có; chỉ đề xuất khác khi nguồn cho thông tin đầy đủ hoặc chính xác hơn):
+${cur}
+Trả về DUY NHẤT JSON dạng: {"fields":{"brand":{"value":"…","source":"website|tep|ca_hai"}, … đủ 12 trường …}}
+
+NGUỒN:
+${src}`}
+async function runProfileAI(){const a=A();if(!a||busy)return;const web=String(a.profile.website||"").trim(),hasFile=!!(pfFile&&pfFile.text);
+  if(!web&&!hasFile){flash.pfai="Nhập website hoặc chọn tệp hồ sơ trước.";flash.pfaiOk="";return keepScroll(render)}
+  let site=null,warn="";
+  if(web){busy={k:"pfai",msg:"Đang đọc website…",pct:null};flash.pfai="";flash.pfaiOk="";keepScroll(render);
+    try{site=await api("/api/scan?op=read",{method:"POST",body:{url:web}});if(!site.ok)warn=`Website trả về mã ${site.status}, không đọc được nội dung.`}
+    catch(e){warn="Chưa đọc được website: "+emsg(e)}
+    busy=null}
+  if(!(site&&site.ok)&&!hasFile){flash.pfai=warn||"Chưa đọc được nguồn nào.";return keepScroll(render)}
+  await runGen(a,"profile",[genCall("profile",profilePrompt(a,site,hasFile?pfFile:null),4000,{website:site&&site.ok?(site.finalUrl||web):"",file:hasFile?pfFile.name:""})]);
+  if(warn)flash.pfai=warn+" AI chỉ đọc tệp hồ sơ."}
+function pfAiPanel(a){const S=a.profileSuggest&&a.profileSuggest.fields||{},keys=PF_KEYS.filter(k=>S[k]),f=pfFile;
+  const kb=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+  const fileInfo=!f?`<b>Chọn hoặc kéo thả tệp vào đây</b><small>PDF, Word (.docx), PowerPoint (.pptx) hoặc TXT · tối đa 40MB</small>`
+    :f.reading?`<b>${esc(f.name)}</b><small>Đang đọc tệp…</small>`
+    :f.err?`<b>${esc(f.name)}</b><small class="pf-err">${esc(f.err)}</small>`
+    :`<b>${esc(f.name)}</b><small>${esc(f.kind)} · ${kb(f.size)}${f.pages?` · ${f.pages} trang`:""} · ${f.text.length.toLocaleString("vi-VN")} ký tự${f.cut?" (AI đọc phần đầu)":""}</small>`;
+  const ready=!!(String(a.profile.website||"").trim()||(f&&f.text));
+  const list=keys.length?`<div class="pf-sug"><div class="pf-sug-h"><div><b>${keys.length} gợi ý chờ duyệt</b><small>Từ ${[a.profileSuggest.website?"website":"",a.profileSuggest.file?"tệp “"+esc(a.profileSuggest.file)+"”":""].filter(Boolean).join(" và ")||"nguồn đã đọc"} · ${fmtDate(a.profileSuggest.at)}</small></div><div class="bar">${keys.some(k=>!String(a.profile[k]||"").trim())?`<button class="primary" data-act="pfFillEmpty">Điền các ô đang trống (${keys.filter(k=>!String(a.profile[k]||"").trim()).length})</button>`:""}<button class="ghost" data-act="pfClear">Bỏ tất cả</button></div></div>
+    ${keys.map(k=>{const s=S[k],curv=String(a.profile[k]||"").trim();return `<div class="pf-row"><div class="pf-k"><b>${PF_LABEL[k]}</b>${s.source?`<span class="pf-src-tag">${esc(PF_SRC[s.source]||s.source)}</span>`:""}</div><div class="pf-v"><div class="pf-new">${esc(s.value)}</div>${curv?`<div class="pf-cur"><small>Đang có:</small> ${esc(curv.length>160?curv.slice(0,160)+"…":curv)}</div>`:`<div class="pf-cur empty"><small>Ô này đang trống</small></div>`}</div><div class="pf-act"><button class="primary" data-act="pfUse" data-k="${k}">${curv?"Thay bằng gợi ý":"Dùng"}</button><button class="ghost" data-act="pfSkip" data-k="${k}">Bỏ qua</button></div></div>`}).join("")}</div>`:"";
+  return `<div class="panel pf-ai"><div class="section-heading"><span class="section-index ai" aria-hidden="true">✧</span><div><h2>Nguồn để AI gợi ý <span class="opt-tag">Không bắt buộc</span></h2><p>Nhập website và/hoặc tải tệp hồ sơ thương hiệu. AI đọc rồi gợi ý thông tin cho các ô bên dưới; bạn duyệt từng gợi ý trước khi dùng.</p></div></div>
+  <div class="pf-srcs">${fld("website","Website chính thức","Địa chỉ đầy đủ, bao gồm https://")}
+    <div><label for="pfFile">Tệp hồ sơ thương hiệu <span>– không bắt buộc</span></label><label class="pf-drop${f&&!f.err&&!f.reading?" has":""}${f&&f.err?" bad":""}" data-drop="pf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${fileInfo}</span><input type="file" id="pfFile" accept=".pdf,.docx,.pptx,.txt,.md" class="sr-only"></label>${f&&!f.reading?`<button class="ghost pf-x" data-act="pfFileClear">Bỏ tệp</button>`:""}</div></div>
+  <div class="pf-go"><button class="primary" data-act="pfAI" ${dis()} ${ready&&!(f&&f.reading)&&!activeJob(a,"gen:profile")?"":"disabled"}>AI đọc và gợi ý <span aria-hidden="true">✧</span></button><span class="small muted">Tệp được đọc ngay trên trình duyệt và không lưu lên máy chủ; chỉ phần chữ được gửi cho AI. Bạn vẫn có thể tự nhập mọi ô.</span></div>
+  ${genJobBox(null,"profile")}${busyBox("pfai")}${fl("pfai")}${fo("pfai")}${list}</div>`}
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return String(u||"")}};
 /* Chi phí ước tính một lượt (USD) để so model: ~6.000 token vào, ~1.500 token ra, 2 truy vấn tìm kiếm (chấm điểm: không tìm kiếm). */
@@ -1069,6 +1162,12 @@ document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b
   if(act==="leadGoAudit"){const id=b.dataset.id;cur=id;draft={};tab="profile";sessionStorage.setItem("abr_cur",cur);(audits[id]?Promise.resolve():loadAudit(id)).then(renderAll);return}
   if(act==="cheapest"){const a=A();if(!a||busy)return;const m={};for(const k of ["claude","openai","gemini","grok","deepseek","judge"]){const c=cheapestModel(k);if(c)m[k]=c}a.runModels={...(a.runModels||{}),...m};touch();flash.probe="";flash.probeOk="Đã chọn model tiết kiệm nhất cho mọi AI và giám khảo.";return keepScroll(render)}
   if(act==="jobCancel"){const id=b.dataset.id;b.disabled=true;b.textContent="Đang dừng…";api("/api/probe?op=cancel",{method:"POST",body:{id}}).then(r=>{if(r.job)upsertJob(a.id,r.job);const fk=r.job&&r.job.kind.startsWith("gen:")?(GEN_FEATURE[r.job.kind.slice(4)]||{}).flash:"probe";if(fk)flash[fk+"Ok"]="Đã dừng việc chạy nền. Kết quả đã có sẽ được cập nhật vào audit.";pollJobs();loadJobs(a)}).catch(e=>{flash.probe=emsg(e);render()});return}
+  if(act==="pfAI")return runProfileAI();
+  if(act==="pfFileClear"){pfFile=null;flash.pfai="";return keepScroll(render)}
+  if(act==="pfUse"||act==="pfSkip"||act==="pfFillEmpty"||act==="pfClear"){const S=a&&a.profileSuggest&&a.profileSuggest.fields;if(!S)return;
+    const use=k=>{a.profile[k]=S[k].value;delete S[k]};
+    if(act==="pfUse")use(b.dataset.k);else if(act==="pfSkip")delete S[b.dataset.k];else if(act==="pfFillEmpty")Object.keys(S).filter(k=>!String(a.profile[k]||"").trim()).forEach(use);else Object.keys(S).forEach(k=>delete S[k]);
+    flash.pfaiOk=act==="pfClear"?"Đã bỏ các gợi ý.":act==="pfSkip"?"":"Đã điền vào hồ sơ. Kiểm tra lại các ô vừa cập nhật.";touch(a);return keepScroll(render)}
   if(act==="usersReload")return loadUsers();
   if(act==="uGen"){$("#uPw").value=genPw();return}
   if(act==="uCreate"){const email=$("#uEmail").value.trim(),name=$("#uName").value.trim(),role=$("#uRole").value,method=usersState.method,password=method==="password"?$("#uPw").value:"";
@@ -1148,7 +1247,7 @@ document.addEventListener("input",ev=>{const a=A(),t=ev.target;if(t.id==="leadQ"
   if(t.dataset.calias!=null){const c=(a.competitors||[])[Number(t.dataset.calias)];if(c){c.aliases=t.value;touch(a)}return}
   if(t.dataset.f){a.profile[t.dataset.f]=t.value;touch();if(t.dataset.f==="brand"){const o=$("#auditSel").selectedOptions[0];if(o)o.textContent=t.value||"(chưa đặt tên)"}}
   else if(t.dataset.note){a.scores[t.dataset.note]=a.scores[t.dataset.note]||{s:null};a.scores[t.dataset.note].note=t.value;touch()}});
-document.addEventListener("change",async ev=>{const t=ev.target;if(t.id==="leadSrc"){leadsState.src=t.value;return render()}if(t.id==="leadOwner"){leadsState.owner=t.value;return render()}if(t.dataset&&t.dataset.leadOwner!==undefined){return updateLead(t.dataset.leadOwner,{assigned_to:t.value})}   if(t.name==="uMethod"){usersState.method=t.value;return render()}   if(t.dataset&&t.dataset.leadStatus){return updateLead(t.dataset.leadStatus,{status:t.value})}
+document.addEventListener("change",async ev=>{const t=ev.target;if(t.id==="pfFile"){const f=t.files&&t.files[0];t.value="";return loadPfFile(f)}if(t.id==="leadSrc"){leadsState.src=t.value;return render()}if(t.id==="leadOwner"){leadsState.owner=t.value;return render()}if(t.dataset&&t.dataset.leadOwner!==undefined){return updateLead(t.dataset.leadOwner,{assigned_to:t.value})}   if(t.name==="uMethod"){usersState.method=t.value;return render()}   if(t.dataset&&t.dataset.leadStatus){return updateLead(t.dataset.leadStatus,{status:t.value})}
   if(t.id==="auditSel"){if(!t.value)return;if(busy){t.value=cur||"";setStatus("Đang chạy AI – chờ xong rồi đổi audit.");return}cur=t.value;draft={};sessionStorage.setItem("abr_cur",cur);if(!audits[cur])await loadAudit(cur);else loadJobs(audits[cur]);renderAll();return}
   if(t.dataset&&t.dataset.cfgModel){if(busy)return;const a=A();if(!a)return;a.runModels={...chosenModels(),[t.dataset.cfgModel]:t.value};touch();keepScroll(render);return}
   if(t.dataset&&t.dataset.eng){const e=t.dataset.eng;runCfg.engines=t.checked?[...new Set([...runCfg.engines,e])]:runCfg.engines.filter(x=>x!==e);keepScroll(render);return}

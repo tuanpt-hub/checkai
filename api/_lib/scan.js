@@ -106,3 +106,40 @@ export function parseSitemap(xml) {
   const lastmods = [...s.matchAll(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/gi)].map(m => m[1]).filter(d => Number.isFinite(Date.parse(d)));
   return { index, urls: index ? 0 : locs.length, children: index ? locs.slice(0, 20) : [], latest: lastmods.sort((a, b) => Date.parse(a) - Date.parse(b)).pop()?.slice(0, 10) || null };
 }
+
+/** Nội dung chữ của một trang (bỏ script/style/svg), giữ ngắt đoạn ở các thẻ khối – dùng cho AI đọc hồ sơ. */
+export function htmlText(html, max = 8000) {
+  const body = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template|iframe)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article)\b[^>]*>/gi, '\n');
+  return decode(body.replace(/<[^>]+>/g, ' ')).split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n').replace(/\n{3,}/g, '\n\n').slice(0, max);
+}
+/** Liên kết cùng tên miền trong trang, kèm chữ hiển thị. */
+export function pageLinks(html, pageUrl) {
+  const base = new URL(pageUrl), out = [];
+  for (const m of String(html || '').matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    try { const u = new URL(decode(m[1]), base); if (u.host === base.host && /^https?:$/.test(u.protocol)) out.push({ url: u.href.split('#')[0], text: strip(m[2]).slice(0, 80) }); } catch { /* bỏ qua */ }
+  }
+  return out;
+}
+
+/** Giá trị dữ liệu tổ chức khai báo bằng JSON-LD (Organization và các loại con) – dùng cho AI đọc hồ sơ. */
+const ORG_FACT_TYPES = /^(Organization|Corporation|LocalBusiness|ProfessionalService|NewsMediaOrganization|EducationalOrganization|NGO|OnlineBusiness|Store|Brand)$/i;
+export function orgFacts(html) {
+  const out = [], val = (v) => (v == null ? '' : typeof v === 'object' ? (v.name || v['@id'] || [v.streetAddress, v.addressLocality, v.addressRegion, v.addressCountry && (v.addressCountry.name || v.addressCountry)].filter(Boolean).join(', ')) : String(v));
+  const walk = (o) => {
+    if (!o || typeof o !== 'object' || out.length >= 3) return;
+    if (Array.isArray(o)) return o.forEach(walk);
+    const t = [].concat(o['@type'] || []);
+    if (t.some((x) => ORG_FACT_TYPES.test(String(x)))) {
+      const f = {};
+      for (const k of ['name', 'legalName', 'alternateName', 'description', 'url', 'foundingDate', 'founder', 'address', 'telephone', 'email', 'areaServed', 'numberOfEmployees', 'sameAs']) {
+        const v = o[k]; if (v == null) continue;
+        f[k] = Array.isArray(v) ? v.map(val).filter(Boolean).slice(0, 15) : val(v).slice(0, 400);
+      }
+      if (Object.keys(f).length) out.push(f);
+    }
+    if (o['@graph']) walk(o['@graph']);
+  };
+  for (const m of String(html || '').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) { try { walk(JSON.parse(m[1].trim())); } catch { /* JSON-LD lỗi: bỏ qua */ } }
+  return out;
+}
