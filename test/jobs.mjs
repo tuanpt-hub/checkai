@@ -90,6 +90,30 @@ try {
     assert.equal(it.filter((x) => x.status === 'done').length, 3, 'cả 3 câu hoàn tất dù lần gọi đầu bị 429');
     assert.ok(it.every((x) => !x.error || x.attempts <= 1), 'không thử lại quá một lần ở bộ chạy');
   });
+  await t('lô chấm bị cắt vì câu trả lời chấm quá dài: tự chia đôi tới khi chấm được, mỗi câu chấm đúng một lần, không tính lỗi', async () => {
+    // Chỉ để lại Claude: model dự phòng không cứu được, buộc bộ chạy phải chia nhỏ lô
+    const keep = { o: process.env.OPENAI_API_KEY, g: process.env.GEMINI_API_KEY }; delete process.env.OPENAI_API_KEY; delete process.env.GEMINI_API_KEY;
+    const id = crypto.randomUUID(), items = Array.from({ length: 8 }, (_, i) => ({ id: 'C' + (i + 1), q: 'Câu hỏi ' + (i + 1), a: 'NetSpace là đơn vị truyền thông #DAI ' + i }));
+    f.db.ai_jobs.set(id, { id, audit_id: 'aud-7', kind: 'probe', status: 'queued', stage: 'judge', created_by: 'staff@netspace.vn', created_at: new Date().toISOString(), params: { judge }, total: 8, done: 8, summary: { judgeTotal: 1, judgeDone: 0 }, lock_until: null, applied_at: null });
+    const iid = crypto.randomUUID(); f.db.ai_job_items.set(iid, { id: iid, job_id: id, stage: 'judge', key: 'C|claude|0|000', payload: { g: 'C', e: 'claude', run: 0, model: 'claude-sonnet-5-5', maxTokens: 6000, keys: items.map((x) => x.id + '|claude|0'), items }, status: 'queued', attempts: 0, updated_at: new Date().toISOString(), result: null });
+    await call('/api/probe?op=tick', {}, { 'x-jobs-secret': process.env.JOBS_SECRET });
+    const j = await waitJob(id); assert.equal(j.status, 'done');
+    const all = [...f.db.ai_job_items.values()].filter((x) => x.job_id === id);
+    const leaves = all.filter((x) => x.status === 'done');
+    assert.ok(all.find((x) => x.key === 'C|claude|0|000').status === 'skipped', 'lô gốc chuyển "bỏ qua – đã chia"');
+    assert.ok(leaves.every((x) => x.payload.items.length <= 2), 'chia tới khi đủ ngắn');
+    const ids = leaves.flatMap((x) => x.payload.items.map((y) => y.id)).sort(); assert.deepEqual(ids, items.map((x) => x.id).sort(), 'đủ 8 câu, mỗi câu đúng một lần');
+    assert.ok(leaves.every((x, _, arr) => x.payload.keys.length === x.payload.items.length), 'mã câu đi kèm đúng câu');
+    assert.ok(!j.summary.judgeFail, 'không tính là lỗi'); assert.equal(j.summary.judgeDone, j.summary.judgeTotal, 'tiến độ chấm đủ 100%: ' + j.summary.judgeDone + '/' + j.summary.judgeTotal);
+    process.env.OPENAI_API_KEY = keep.o; process.env.GEMINI_API_KEY = keep.g;
+  });
+  await t('AI chấm bỏ sót câu trong kết quả: tự chấm lại riêng câu bị sót, mọi câu đều có điểm', async () => {
+    const r = await call('/api/probe?op=create', { auditId: 'aud-8', kind: 'probe', items: probeItems(['openai'], 3, '#THIEU'), params: { judge } });
+    const j = await waitJob(r.data.job.id); assert.equal(j.status, 'done'); assert.equal(j.summary.judgeRetryMissing, 1, 'phát hiện 1 câu bị sót');
+    const res = (await call('/api/probe?op=results', { id: j.id })).data.items.filter((x) => x.stage === 'judge' && x.status === 'done');
+    const judged = new Set(res.flatMap((x) => (x.result.json || []).map((v) => v.id)));
+    assert.deepEqual([...judged].sort(), ['B1', 'B2', 'B3'], 'cả 3 câu đều được chấm'); assert.equal(j.summary.judgeDone, j.summary.judgeTotal);
+  });
   await t('khôi phục khi máy chủ tắt giữa chừng: lượt kẹt "đang chạy" được xếp lại, khóa hết hạn thì máy chủ khác nhận tiếp', async () => {
     const id = crypto.randomUUID(), old = new Date(Date.now() - 10 * 60_000).toISOString();
     f.db.ai_jobs.set(id, { id, audit_id: 'aud-4', kind: 'probe', status: 'running', stage: 'ask', created_by: 'staff@netspace.vn', created_at: new Date().toISOString(), params: { judge }, total: 3, done: 0, summary: {}, lock_until: new Date(Date.now() + 60_000).toISOString(), applied_at: null });

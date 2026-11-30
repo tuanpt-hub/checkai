@@ -320,3 +320,4 @@ li.todo .ait-st b{color:#8aa3cf;font-weight:500}li.active .ait-st small{color:#7
 @media(min-width:1280px){.workspace{grid-template-columns:244px minmax(0,1fr)!important}}
 /* Màn rất rộng: nội dung bám sát menu dọc (không trôi ra giữa), vẫn giới hạn chiều rộng để dòng chữ dễ đọc */
 @media(min-width:901px){.workspace-main>.wrap{margin-left:0;margin-right:auto;max-width:1600px;padding-left:34px;padding-right:34px}}
+.note.rejudge{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.note.rejudge>div{flex:1;min-width:240px}.note.rejudge button{flex:none}
