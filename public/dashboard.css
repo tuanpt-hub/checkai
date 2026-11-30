@@ -307,3 +307,16 @@ li.todo .ait-st b{color:#8aa3cf;font-weight:500}li.active .ait-st small{color:#7
 .pf-new{white-space:pre-line;font-size:13px;line-height:1.55;color:var(--text)}.pf-cur{margin-top:6px;font-size:12px;color:#5b6b85;white-space:pre-line}.pf-cur.empty{color:#137a4b}
 .pf-act{display:flex;flex-direction:column;gap:6px}.pf-act button{min-height:32px;padding:5px 12px;font-size:12px!important;white-space:nowrap}
 @media(max-width:760px){.pf-srcs{grid-template-columns:minmax(0,1fr)}.pf-row{grid-template-columns:minmax(0,1fr)}.pf-act{flex-direction:row}}
+/* ---------- Máy tính: thanh đầu trang tràn hai viền, ghim trên cùng; menu dọc sát trái, không logo, không nút ☰ ---------- */
+@media(min-width:901px){
+  :root{--hdr:72px}
+  #app>.appbar{position:sticky;top:0;z-index:40;min-height:var(--hdr)!important;height:var(--hdr);padding:0 28px 0 24px!important;margin:0;border-radius:0;width:100%;box-sizing:border-box}
+  #app>.appbar .nav-toggle{display:none!important}
+  .workspace{max-width:none!important;margin:0!important;min-height:calc(100vh - var(--hdr))}
+  .sidebar{top:var(--hdr)!important;height:calc(100vh - var(--hdr))!important;overflow-y:auto;padding-top:22px!important}
+  .sidebar .brand-v{display:none!important}
+  body.nav-collapsed .sidebar{display:flex!important}body.nav-collapsed .workspace{grid-template-columns:214px minmax(0,1fr)!important}
+}
+@media(min-width:1280px){.workspace{grid-template-columns:244px minmax(0,1fr)!important}}
+/* Màn rất rộng: nội dung bám sát menu dọc (không trôi ra giữa), vẫn giới hạn chiều rộng để dòng chữ dễ đọc */
+@media(min-width:901px){.workspace-main>.wrap{margin-left:0;margin-right:auto;max-width:1600px;padding-left:34px;padding-right:34px}}
