@@ -23,6 +23,8 @@ const budgetMs = () => envInt('JOB_BUDGET_MS', 240_000);
 const lockSecs = () => Math.ceil(budgetMs() / 1000) + 60;
 const CONC = () => envInt('JOB_CONCURRENCY', 4);
 const MAX_ITEMS = 3000;
+// Lượt chấm: nhận xét tiếng Việt cho 8 câu có thể dài; đủ chỗ để không bị cắt, còn bị cắt thì tự chia đôi lô (splitJudge).
+const JUDGE_MAX_TOKENS = () => envInt('JUDGE_MAX_TOKENS', 6000);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const nowIso = () => new Date().toISOString();
 const rows = (r, msg) => { if (r.status >= 300 || !Array.isArray(r.json)) throw new HttpError(502, 'db_error', msg || 'Lỗi cơ sở dữ liệu hàng đợi. Kiểm tra đã chạy SQL 007 chưa.'); return r.json; };
@@ -237,6 +239,14 @@ async function processJob(job, deadline) {
       try {
         const result = stage === 'ask' ? await runAsk(job, it.payload) : await runGen(job, it.payload, stage);
         await rest('PATCH', `ai_job_items?id=eq.${it.id}`, { body: { status: 'done', result, error: null, updated_at: nowIso() } });
+        // AI chấm bỏ sót câu trong kết quả: chấm lại riêng các câu bị sót (một lần) – không để câu nào âm thầm "chưa chấm"
+        if (stage === 'judge' && Array.isArray(result.json) && !it.payload.retryMissing && Array.isArray(it.payload.items)) {
+          const got = new Set(result.json.map((v) => String(v && v.id))), miss = it.payload.items.map((x, i) => [x, i]).filter(([x]) => !got.has(String(x.id)));
+          if (miss.length) {
+            const r2 = await rest('POST', 'ai_job_items?on_conflict=job_id,stage,key', { body: [{ job_id: job.id, stage: 'judge', key: `${it.key}m`, payload: { ...it.payload, retryMissing: true, items: miss.map(([x]) => x), keys: miss.map(([, i]) => (it.payload.keys || [])[i]) } }], prefer: 'resolution=ignore-duplicates,return=minimal' });
+            if (r2.status < 300) { sum.judgeTotal = (sum.judgeTotal || 0) + 1; sum.judgeRetryMissing = (sum.judgeRetryMissing || 0) + miss.length; }
+          }
+        }
         if (stage === 'judge') sum.judgeDone = (sum.judgeDone || 0) + 1; else done++;
         if (stage === 'ask') sum.fails[it.payload.engine] = 0;
       } catch (err) {
@@ -244,6 +254,10 @@ async function processJob(job, deadline) {
         if (code === 'daily_limit') { stopAll = msg; await rest('PATCH', `ai_job_items?id=eq.${it.id}`, { body: { status: 'queued' } }); return; }
         if (RETRY.includes(code) && (it.attempts || 0) < 1) { await rest('PATCH', `ai_job_items?id=eq.${it.id}`, { body: { status: 'queued', attempts: (it.attempts || 0) + 1, error: msg, updated_at: nowIso() } }); return; }
         await rest('PATCH', `ai_job_items?id=eq.${it.id}`, { body: { status: 'failed', error: msg, attempts: (it.attempts || 0) + 1, updated_at: nowIso() } });
+        // Lô chấm bị cắt vì câu trả lời chấm quá dài: chia đôi lô rồi chấm lại – không bỏ sót câu nào
+        if (stage === 'judge' && /output_limit/.test(msg) && Array.isArray(it.payload.items) && it.payload.items.length > 1) {
+          if (await splitJudge(job, it, msg)) { sum.judgeTotal = (sum.judgeTotal || 0) + 1; sum.judgeSplit = (sum.judgeSplit || 0) + 1; return; }
+        }
         const eng = stage === 'ask' ? it.payload.engine : 'judge';
         const ek = `${eng}|${code}`; sum.errors[ek] = { n: ((sum.errors[ek] || {}).n || 0) + 1, msg };
         if (stage === 'judge') { sum.judgeDone = (sum.judgeDone || 0) + 1; sum.judgeFail = (sum.judgeFail || 0) + 1; } else done++;
@@ -286,7 +300,7 @@ async function buildJudge(job) {
     for (let i = 0; i < arr.length; i += 8) {
       const part = arr.slice(i, i + 8);
       out.push({ job_id: job.id, stage: 'judge', key: `${k}|${String(i / 8).padStart(3, '0')}`, payload: {
-        g, e, run: Number(run), model: (job.params.judge.models || {})[e] || job.params.judge.base || MODELS().judge, maxTokens: 3000,
+        g, e, run: Number(run), model: (job.params.judge.models || {})[e] || job.params.judge.base || MODELS().judge, maxTokens: JUDGE_MAX_TOKENS(),
         keys: part.map((x) => x.key),
         items: part.map((x) => ({ id: x.payload.pid, q: x.payload.prompt, a: x.result.truncated ? x.result.text + '\n[Lưu ý: câu trả lời bị cắt do giới hạn độ dài.]' : x.result.text })) } });
     }
@@ -296,6 +310,16 @@ async function buildJudge(job) {
     if (r.status >= 300) throw new HttpError(502, 'db_error', 'Không tạo được lượt chấm.');
   }
   return out.length;
+}
+
+/** Chia một lô chấm thành hai nửa (giữ đúng thứ tự câu); lô cũ chuyển "bỏ qua – đã chia". */
+async function splitJudge(job, it, msg) {
+  const p = it.payload, mid = Math.ceil(p.items.length / 2);
+  const half = (from, to, tag) => ({ job_id: job.id, stage: 'judge', key: `${it.key}${tag}`, payload: { ...p, items: p.items.slice(from, to), keys: (p.keys || []).slice(from, to) } });
+  const r = await rest('POST', 'ai_job_items?on_conflict=job_id,stage,key', { body: [half(0, mid, 'a'), half(mid, p.items.length, 'b')], prefer: 'resolution=ignore-duplicates,return=minimal' });
+  if (r.status >= 300) return false;
+  await rest('PATCH', `ai_job_items?id=eq.${it.id}`, { body: { status: 'skipped', error: 'Chia đôi lô do câu trả lời chấm quá dài: ' + msg.slice(0, 160), updated_at: nowIso() } });
+  return true;
 }
 
 async function pool(list, n, fn) {
