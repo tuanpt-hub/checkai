@@ -714,9 +714,28 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 .brand-radar-v1 .radar-node.hit{border-color:#58f0ff;box-shadow:0 0 20px #3fd0ff88}.brand-radar-v1 .radar-node.hit b{background:#32cce8;color:#031629}
 .brand-radar-v1 .radar-node.miss{border-color:#d873b5;box-shadow:0 0 10px #ff5fb833}.brand-radar-v1 .radar-node.miss b{background:#b74b87}
 .brand-radar-v1 .radar-base{width:68%;height:1.8rem;border-radius:50%;border:1px solid #30adff88;background:radial-gradient(ellipse,#40cfff80,transparent 70%);box-shadow:0 0 18px #209eff44,inset 0 0 0 5px #138bf922;margin-top:-1rem}
-.brand-radar-v1 .radar-tally{text-align:center;border:1px solid #2e689b;border-radius:.85rem;padding:.55rem 1rem .7rem;background:#09162f;color:#c7d8f1;font-size:.8125rem;max-width:100%}
-.brand-radar-v1 .radar-tally strong{display:block;font-size:1.75rem;line-height:1.3;color:#fff;font-variant-numeric:tabular-nums}
+
+
 @keyframes brand-radar-spin{to{transform:rotate(360deg)}}
 @media(max-width:1024px){.brand-radar-v1{max-width:35rem;margin:1rem auto 0}}
-@media(max-width:600px){.brand-radar-v1{max-width:100%;gap:.25rem}.brand-radar-v1 .radar-base{height:1.2rem}.brand-radar-v1 .radar-tally{font-size:.75rem}.brand-radar-v1 .radar-brand{font-size:1.15rem}}
+@media(max-width:600px){.brand-radar-v1{max-width:100%;gap:.25rem}.brand-radar-v1 .radar-base{height:1.2rem}.brand-radar-v1 .radar-brand{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){.brand-radar-v1 .radar-sweep,.brand-radar-v1 .radar-hud-spin{animation:none!important}}
+
+/* Compact hero: leave a clear outer track for all eight compass labels. */
+.brand-radar-v1{max-width:32rem}
+.brand-radar-v1 .radar-node{width:9%}
+.brand-radar-v1 .radar-degrees{position:absolute;inset:0;pointer-events:none;z-index:4}
+.brand-radar-v1 .radar-degree{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);font-size:clamp(.625rem,min(.85vw,12.24px),.75rem);line-height:1;white-space:nowrap;color:#65d9ff;background:#080f23;padding:.15rem .2rem;border-radius:.2rem;font-variant-numeric:tabular-nums}
+.brand-radar-v1 .radar-node b{right:0;top:0}
+.brand-radar-v1 .radar-base{margin-top:0;height:1.3rem}
+@media(max-width:1024px){.brand-radar-v1{max-width:30rem}}
+@media(max-width:600px){.brand-radar-v1{max-width:100%;width:94%}.brand-radar-v1 .radar-degree{font-size:.625rem}}
+/* All six statistics on one desktop row, with compact typography. */
+@media(min-width:1025px){
+ #vi-sao .visibility-metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.75rem,min(1.25vw,18px),1.125rem)}
+ #vi-sao .visibility-metrics .stat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:.45rem;padding:.8rem 0}
+ #vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1;width:1.75rem;height:1.75rem}
+ #vi-sao .visibility-metrics .stat small{grid-column:1;grid-row:2;min-height:0;font-size:.8125rem;line-height:1.45}
+ #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:1.875rem;line-height:1.1}
+ #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem;min-height:2.8em}
+}
