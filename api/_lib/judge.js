@@ -14,7 +14,7 @@ export function judgeCandidates(primary) {
   return ids.map(id=>options.find(o=>o.id===id)).filter(Boolean).slice(0,3);
 }
 
-export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,deadline: requestedDeadline}, deps={}) {
+export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,deadline: requestedDeadline,validate}, deps={}) {
   const {ask:call=ask,bump:charge=bump,now=Date.now,isCancelled=()=>false}=deps;
   const candidates=judgeCandidates(model),attempts=[],deadline=Math.min(now()+100_000,Number.isFinite(requestedDeadline)?requestedDeadline:Infinity);
   if(!candidates.length)throw new HttpError(503,'not_configured','Chưa có model khả dụng để chấm hoặc soạn nội dung.');
@@ -30,7 +30,7 @@ export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,dead
       if(!r.text?.trim())throw new HttpError(502,'empty_response','Model không trả văn bản.');
       if(r.truncated)throw new HttpError(502,'output_limit','Model chưa hoàn thành câu trả lời.');
       const parsed=json?extractJSON(r.text):undefined;
-      if(json&&(parsed===null||typeof parsed!=='object'))throw new HttpError(502,'invalid_json','Model trả sai định dạng JSON.');
+      if(json&&(parsed===null||typeof parsed!=='object'||(validate&&!validate(parsed))))throw new HttpError(502,'invalid_json','Model trả sai định dạng JSON.');
       attempts.push({model:candidate.id,engine:candidate.engine,ok:true});
       return {...(json?{json:parsed}:{text:r.text}),model:r.model||candidate.id,requestedModel:model,
         fallbackUsed:candidate.id!==model,attempts,...quota};
