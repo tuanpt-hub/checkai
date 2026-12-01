@@ -93,7 +93,7 @@ export const verify = route(async (req, res) => {
   if (!/^[A-Za-z0-9_-]{30,100}$/.test(token)) throw new HttpError(400, 'bad_link', 'Đường dẫn không hợp lệ.');
   const hc = must(await rest('GET', `health_checks?verify_hash=eq.${hashT(token)}&select=*`))[0];
   if (!hc) throw new HttpError(404, 'bad_link', 'Đường dẫn không hợp lệ hoặc đã được dùng.');
-  if (hc.status === 'done') return ok(res, { done: true, reportUrl: `/r/${hc.report_token}`, brand: hc.brand });
+  if (hc.status === 'done') { if (!isLive(hc)) throw new HttpError(410, 'report_expired', 'Báo cáo đã hết hạn hoặc bị thu hồi.'); return ok(res, { done: true, reportUrl: `/r/${hc.report_token}`, brand: hc.brand }); }
   if (hc.status === 'failed') throw new HttpError(410, 'hc_failed', 'Lượt kiểm tra này không hoàn tất. Hãy đăng ký lại.');
   if (Date.parse(hc.verify_expires_at) < Date.now()) throw new HttpError(410, 'link_expired', 'Đường dẫn đã quá 24 giờ. Hãy đăng ký lại.');
   const engines = hc.status === 'running' && hc.engines && hc.engines.length ? hc.engines : hcEngines();
@@ -162,7 +162,7 @@ export const finish = route(async (req, res) => {
     const list = answers.filter((a) => a.engine === e && a.text && !a.error).sort((x, y) => x.qid.localeCompare(y.qid));
     if (!list.length || Date.now() >= judgeDeadline) return;
     try {
-      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500, deadline: judgeDeadline },
+      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length > 0 && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
         { bump: async () => { await takeCall(hc.id); return {}; } });
       judged[e] = Object.fromEntries((Array.isArray(r.json) ? r.json : []).filter((x) => x && QIDS.includes(x.id)).map((x) => [x.id, x]));
     } catch (err) { judged[e] = {}; }
@@ -200,7 +200,9 @@ export const report = route(async (req, res) => {
   const hc = await hcByReport(String((req.query && req.query.t) || ''));
   if (!hc) throw new HttpError(404, 'not_found', 'Không tìm thấy báo cáo.');
   if (!isLive(hc)) throw new HttpError(410, 'report_expired', hc.report_revoked ? 'Báo cáo này đã được thu hồi.' : 'Đường dẫn báo cáo đã hết hạn.');
-  if (String(req.query.nv || '') !== '1') {
+  let internal = false;
+  if (String(req.query.nv || '') === '1') { try { const { requireUser } = await import('./auth.js'); await requireUser(req, res); internal = true; } catch {} }
+  if (!internal) {
     try {
       const v = await rpc('hc_report_view', { p_token: req.query.t, p_device: device(String(req.headers['user-agent'] || '')), p_ip: ipHash(req) });
       const row = v.status < 300 && Array.isArray(v.json) ? v.json[0] : null;
