@@ -282,7 +282,7 @@ export const og = route(async (req, res) => {
 
 /* Public progress only: the email verification token remains the read capability. */
 export const progress = route(async(req,res)=>{
-  allowMethods(req,['POST']);sameOrigin(req);await limitIp(req,'hc-progress',120,10*60_000);
+  allowMethods(req,['POST']);sameOrigin(req);await limitIp(req,'hc-progress',240,10*60_000);
   const b=await readJson(req,2000), token=String(b.token||'');
   if(!TOKEN_RE.test(token))throw new HttpError(401,'bad_link','Đường dẫn không hợp lệ.');
   const hc=must(await rest('GET','health_checks?verify_hash=eq.'+hashT(token)+'&select=*'))[0];
