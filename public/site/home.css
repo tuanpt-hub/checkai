@@ -755,3 +755,6 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 @media(prefers-reduced-motion:reduce){
   main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{animation:none;left:calc(50% - 3.75rem);opacity:1}
 }
+
+.brand-radar-v1 .radar-sweep{animation:none}.radar-paused .radar-hud-spin{animation-play-state:paused}.tower-list li:focus-visible{outline:2px solid #3fd0ff;outline-offset:3px}.radar-demo-label{font-size:.75rem;color:#a4b9d9;text-align:center}
+@media(min-width:1025px) and (max-width:1200px){#vi-sao .visibility-metrics{gap:.5rem}#vi-sao .visibility-metrics .stat small{font-size:.75rem;overflow-wrap:anywhere}#vi-sao .visibility-metrics .stat cite{overflow-wrap:anywhere}}
