@@ -45,7 +45,15 @@ async def main():
         check("link trong email bị xóa khỏi thanh địa chỉ", "#v=" not in pg.url)
         await pg.wait_for_url(re.compile(r".*/site/report\.html\?t=.*"), timeout=90000)
         await pg.wait_for_selector('h2', timeout=10000); body = await pg.inner_text('main')
-        check("báo cáo hiện tỷ lệ AI nhận ra, trích đoạn từng AI, kiểm tra kỹ thuật, 3 việc nên làm", all(x in body for x in ["AI nhận ra đúng thương hiệu", "AI đang nói gì về bạn", "Kiểm tra kỹ thuật website", "việc nên làm trước", "Claude", "ChatGPT"]), body[:300])
+        check("báo cáo hiện tỷ lệ AI nhận ra, trích đoạn từng AI, kiểm tra kỹ thuật, 3 việc nên làm", all(x in body for x in ["AI nhận ra đúng", "AI đang nói gì về bạn", "Kiểm tra kỹ thuật website", "việc nên làm trước", "Claude", "ChatGPT"]), body[:300])
+        # Vòng điểm hiển thị chỉ số có mức đạt thấp nhất (giá trị / mục tiêu); 3 thẻ xếp từ kém nhất; nút báo cáo Audit mẫu
+        kp = await pg.evaluate("""(()=>{const h=[...document.querySelectorAll('.r-kpi')].map(c=>c.dataset.metric);
+          const val=k=>{const c=document.querySelector('.r-kpi[data-metric="'+k+'"] .big').textContent.replace(',','.');const n=parseFloat(c);return k==='acc'?n/4/(3.5/4):k==='rec'?n/100/0.75:n/100/0.5};
+          const reach=h.map(val);return {hero:document.querySelector('.r-gauge-box').dataset.metric,cards:h,reach}})()""")
+        exp = kp['cards'][kp['reach'].index(min(kp['reach']))]
+        check("vòng điểm hiện chỉ số có mức đạt thấp nhất so với mục tiêu", kp['hero'] == exp == kp['cards'][0], kp)
+        check("3 thẻ chỉ số xếp từ kém nhất đến tốt nhất", kp['reach'] == sorted(kp['reach']), kp)
+        check("khối đặt lịch có nút Xem báo cáo Audit mẫu mở tab mới", await pg.evaluate("[...document.querySelectorAll('.r-cta a')].some(a=>a.getAttribute('href')==='/bao-cao-audit-mau'&&a.target==='_blank')"))
         check("báo cáo có nhãn tự động, chưa qua chuyên gia", "chưa qua chuyên gia" in body)
         mr = await ctx.new_page(); await mr.set_viewport_size({"width": 390, "height": 800}); await mr.goto(pg.url); await mr.wait_for_selector('h2', timeout=10000)
         check("báo cáo trên điện thoại không tràn ngang", not await overflow(mr)); await mr.screenshot(path='/tmp/site_report_m.png', full_page=True)

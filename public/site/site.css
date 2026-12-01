@@ -214,3 +214,9 @@ blockquote{margin:10px 0 0;padding:10px 14px;border-left:3px solid var(--line2);
   .foot::before{content:"";position:absolute;top:0;left:50%;width:min(1100px,86%);height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(110,150,255,.22),transparent)}
 }
 @media screen and (prefers-reduced-motion:reduce){body::before,.k-grad{animation:none}}
+/* Trang kết quả: nhãn chỉ số ưu tiên trên vòng điểm; hai nút ở khối đặt lịch */
+.r-focus{display:inline-block;margin-bottom:4px;padding:3px 10px;border-radius:999px;font:600 12px/1.4 'Plus Jakarta Sans',sans-serif;letter-spacing:.04em;color:#7FE6FF;background:rgba(63,208,255,.12);border:1px solid rgba(63,208,255,.4)}
+.r-focus.warn{color:#FFC6E5;background:rgba(255,95,184,.12);border-color:rgba(255,95,184,.5)}
+.r-cta-acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+@media print{.r-focus{color:#0b1528!important;background:#fff!important;border-color:#cfd8e8!important}}
+@media screen{.r-cta-acts{gap:10px}.r-cta-acts .btn{font-size:13px;letter-spacing:.04em;padding:12px 16px;min-height:48px}}
