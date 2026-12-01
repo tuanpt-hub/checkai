@@ -319,7 +319,7 @@ async function loadLeads(){leadsState.loading=true;leadsState.err="";if(tab==="l
   try{const [r,s]=await Promise.all([api("/api/leads"),leadsState.staff?Promise.resolve({staff:leadsState.staff}):api("/api/leads?op=staff").catch(()=>({staff:[]}))]);leadsState.list=r.leads||[];leadsState.hasMore=!!r.hasMore;leadsState.counts=r.counts||null;leadsState.staff=s.staff||[];leadsState.at=Date.now()}catch(e){if(e.code!=="unauthorized")leadsState.err=e.message||"Không đọc được danh sách."}
   leadsState.loading=false;if(tab==="leads")render();else chrome()}
 async function loadMoreLeads(){const L=leadsState;if(!L.list||!L.hasMore||L.loadingMore)return;L.loadingMore=true;if(tab==="leads")keepScroll(render);
-  try{const last=L.list[L.list.length-1];const r=await api("/api/leads?before="+encodeURIComponent(last.created_at));const seen=new Set(L.list.map(x=>x.id));L.list=L.list.concat((r.leads||[]).filter(x=>!seen.has(x.id)));L.hasMore=!!r.hasMore;L.counts=r.counts||L.counts}catch(e){flash.lead=e.message||"Chưa tải thêm được."}
+  try{const last=L.list[L.list.length-1];const r=await api("/api/leads?before="+encodeURIComponent(last.created_at)+"&beforeId="+encodeURIComponent(last.id));const seen=new Set(L.list.map(x=>x.id));L.list=L.list.concat((r.leads||[]).filter(x=>!seen.has(x.id)));L.hasMore=!!r.hasMore;L.counts=r.counts||L.counts}catch(e){flash.lead=e.message||"Chưa tải thêm được."}
   L.loadingMore=false;if(tab==="leads")keepScroll(render)}
 function leadOwnerName(email){const s=(leadsState.staff||[]).find(x=>x.email===email);return s?(s.name||s.email):email}
 function leadsFiltered(){const L=leadsState,fold=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"),q=fold((L.q||"").trim());

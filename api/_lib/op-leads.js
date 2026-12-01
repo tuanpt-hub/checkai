@@ -1,6 +1,6 @@
 import { route, ok, allowMethods, readJson, HttpError } from './util.js';
 import { requireUser } from './auth.js';
-import { rest } from './supabase.js';
+import { rest, rpc } from './supabase.js';
 import { siteUrl } from './notify.js';
 import { activeStaff } from './op-users.js';
 
@@ -13,18 +13,27 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const list = route(async (req, res) => {
   allowMethods(req, ['GET']);
   await requireUser(req, res);
-  const st = String((req.query && req.query.status) || ''), before = String((req.query && req.query.before) || '');
-  const filter = (STATUSES.includes(st) ? `&status=eq.${st}` : '') + (/^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})?$/.test(before) ? `&created_at=lt.${encodeURIComponent(before)}` : '');
-  const [r, all0] = await Promise.all([rest('GET', `leads?select=*&order=created_at.desc&limit=${PAGE + 1}${filter}`), rest('GET', 'leads?select=status,assigned_to')]);
-  // Chưa chạy SQL 006 (chưa có cột assigned_to): vẫn đếm đúng theo trạng thái
-  const all = all0.status === 200 ? all0 : await rest('GET', 'leads?select=status');
-  if (r.status !== 200 || !Array.isArray(r.json)) throw new HttpError(502, 'db_error', 'Không đọc được danh sách khách tiềm năng.');
-  const hasMore = r.json.length > PAGE;
-  const leads = r.json.slice(0, PAGE).map(({ ip_hash, ...x }) => x);
-  // Đếm trên toàn bộ khách (không phụ thuộc trang đang tải)
-  const rows = all.status === 200 && Array.isArray(all.json) ? all.json : [];
-  const counts = { total: rows.length, byStatus: {}, byOwner: {}, unassigned: 0 };
-  for (const x of rows) { counts.byStatus[x.status] = (counts.byStatus[x.status] || 0) + 1; if (x.assigned_to) counts.byOwner[x.assigned_to] = (counts.byOwner[x.assigned_to] || 0) + 1; else counts.unassigned++; }
+  const st=String(req.query?.status||''), before=String(req.query?.before||''), beforeId=String(req.query?.beforeId||'');
+  const timeOK=/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:?\d{2})$/.test(before)&&Number.isFinite(Date.parse(before));
+  if ((before&&!timeOK)||(beforeId&&(!timeOK||!UUID.test(beforeId)))) throw new HttpError(400,'bad_cursor','Con trỏ phân trang không hợp lệ.');
+  const cursor=beforeId ? '&or='+encodeURIComponent('(created_at.lt.'+before+',and(created_at.eq.'+before+',id.lt.'+beforeId+'))') : before ? '&created_at=lt.'+encodeURIComponent(before) : '';
+  const filter=(STATUSES.includes(st)?'&status=eq.'+st:'')+cursor;
+  const [r, grouped]=await Promise.all([rest('GET','leads?select=*&order=created_at.desc,id.desc&limit='+ (PAGE+1)+filter),rpc('lead_counts',{})]);
+  if(r.status!==200||!Array.isArray(r.json))throw new HttpError(502,'db_error','Không đọc được danh sách khách tiềm năng.');
+  const hasMore=r.json.length>PAGE, leads=r.json.slice(0,PAGE).map(({ip_hash,...x})=>x);
+  let counts={total:0,byStatus:{},byOwner:{},unassigned:0};
+  if(grouped.status===200&&grouped.json&&typeof grouped.json.total==='number')counts=grouped.json;
+  else if(grouped.json?.code==='PGRST202'||grouped.status===404){
+    // Compatibility during rollout: retrieve every page, not just the first 1000 rows.
+    let owner=true;
+    for(let offset=0;;offset+=500){
+      let result=await rest('GET','leads?select='+(owner?'id,status,assigned_to':'id,status')+'&order=id.asc&limit=500&offset='+offset);
+      if(owner&&result.status===400&&result.json?.code==='42703'){owner=false;result=await rest('GET','leads?select=id,status&order=id.asc&limit=500&offset='+offset);}
+      if(result.status!==200||!Array.isArray(result.json))throw new HttpError(502,'db_error','Không đọc được thống kê khách tiềm năng.');
+      for(const x of result.json){counts.total++;counts.byStatus[x.status]=(counts.byStatus[x.status]||0)+1;if(x.assigned_to)counts.byOwner[x.assigned_to]=(counts.byOwner[x.assigned_to]||0)+1;else counts.unassigned++;}
+      if(result.json.length<500)break;
+    }
+  }else throw new HttpError(502,'db_error','Không đọc được thống kê khách tiềm năng.');
   const ids = leads.map((l) => l.id).filter((id) => UUID.test(id));
   let hcs = [];
   if (ids.length) {

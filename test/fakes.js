@@ -226,18 +226,25 @@ export async function startFakes() {
         if (req.method === 'PATCH') { const b = await readBody(req); const rows = [...t.values()].filter(match); rows.forEach((r) => Object.assign(r, b)); return send(res, 200, rows.map((r) => ({ ...r }))); }
         if (req.method === 'DELETE') { const rows = [...t.values()].filter(match); rows.forEach((r) => { t.delete(r.id); if (rest === 'ai_jobs') for (const [k, it] of db.ai_job_items) if (it.job_id === r.id) db.ai_job_items.delete(k); }); return send(res, 200, rows); }
       }
+      if (rest === 'rpc/lead_counts') {
+        if(db.noOwnerCol)return send(res,404,{code:'PGRST202'});
+        const counts={total:db.leads.size,byStatus:{},byOwner:{},unassigned:0};
+        for(const x of db.leads.values()){counts.byStatus[x.status]=(counts.byStatus[x.status]||0)+1;if(x.assigned_to)counts.byOwner[x.assigned_to]=(counts.byOwner[x.assigned_to]||0)+1;else counts.unassigned++;}
+        return send(res,200,counts);
+      }
       if (['leads', 'health_checks', 'health_check_answers'].includes(rest)) {
         // Bảng kiểu PostgREST cho đợt A: lọc eq/gte/lt/in, sắp xếp, giới hạn, chèn (bỏ qua trùng), sửa trả bản ghi.
         const t = db[rest];
-        const filters = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit'].includes(k)).map(([k, v]) => [k, v.slice(0, v.indexOf('.')), v.slice(v.indexOf('.') + 1)]);
+        const filters = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit','offset','or'].includes(k)).map(([k, v]) => [k, v.slice(0, v.indexOf('.')), v.slice(v.indexOf('.') + 1)]);
         const val = (row, k) => (row[k] === null || row[k] === undefined ? '' : String(row[k]));
         const match = (row) => filters.every(([k, op, v]) => op === 'eq' ? val(row, k) === v : op === 'gte' ? val(row, k) >= v : op === 'lt' ? val(row, k) < v
           : op === 'in' ? v.replace(/^\(|\)$/g, '').split(',').includes(val(row, k)) : true);
         if (req.method === 'GET') {
           if (rest === 'leads' && db.noOwnerCol && (url.searchParams.get('select') || '').includes('assigned_to')) return send(res, 400, { code: '42703', message: 'column leads.assigned_to does not exist' });
           let rows = [...t.values()].filter(match);
-          const ord = url.searchParams.get('order'); if (ord) { const [col, dir] = ord.split('.'); rows.sort((a, b) => (val(a, col) < val(b, col) ? -1 : 1) * (dir === 'desc' ? -1 : 1)); }
-          return send(res, 200, rows.slice(0, Number(url.searchParams.get('limit')) || 1000).map((r) => ({ ...r })));
+          const cursor=url.searchParams.get('or');if(cursor){const m=cursor.match(/^\(created_at\.lt\.([^,]+),and\(created_at\.eq\.([^,]+),id\.lt\.([^,)]+)\)\)$/);if(!m)return send(res,400,{code:'bad_cursor'});rows=rows.filter(r=>r.created_at<m[1]||(r.created_at===m[2]&&r.id<m[3]));}
+          const ord = url.searchParams.get('order'); if (ord) { const order=ord.split(',').map(x=>x.split('.')); rows.sort((a,b)=>{for(const [col,dir] of order){const x=val(a,col),y=val(b,col);if(x!==y)return (x<y?-1:1)*(dir==='desc'?-1:1);}return 0;}); }
+          return send(res, 200, rows.slice(Number(url.searchParams.get('offset'))||0,(Number(url.searchParams.get('offset'))||0)+(Number(url.searchParams.get('limit'))||1000)).map((r) => ({ ...r })));
         }
         if (req.method === 'POST') {
           const b = await readBody(req);
