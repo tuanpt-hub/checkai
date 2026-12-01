@@ -20,9 +20,10 @@
       catch (e) { throw { code: 'network', message: 'Không kết nối được máy chủ. Kiểm tra mạng và thử lại.' }; }
       var j = null; try { j = await r.json(); } catch (e) { /* bỏ qua */ }
       if (!r.ok) throw (j && j.error) || { code: 'http_' + r.status, message: 'Máy chủ đang bận. Thử lại sau ít phút.' };
+      if (!j || typeof j !== 'object') throw { code: 'bad_response', message: 'Phản hồi máy chủ không hợp lệ.' };
       return j;
     },
-    config: function () { if (!cfgPromise) cfgPromise = BAI.api('/api/hc').catch(function () { return { turnstileSiteKey: null, engines: [], open: true }; }); return cfgPromise; },
+    config: function () { if (!cfgPromise) cfgPromise = BAI.api('/api/hc').catch(function () { cfgPromise = null; throw new Error('Không tải được cấu hình. Vui lòng tải lại trang.'); }); return cfgPromise; },
     /** Gắn Cloudflare Turnstile vào ô el; trả hàm lấy mã xác minh. Chưa cấu hình khóa (chạy thử) thì bỏ qua. */
     turnstile: async function (el) {
       var cfg = await BAI.config();
@@ -39,9 +40,11 @@
     leadForm: async function (form) {
       if (!form) return;
       var box = form.querySelector('.ts-box'), msg = form.querySelector('.form-msg'), btn = form.querySelector('button[type=submit]');
-      var ts = await BAI.turnstile(box).catch(function () { BAI.msg(msg, 'Không tải được bước xác minh chống bot. Tải lại trang.', 'err'); return null; });
+      var ts = null; btn.disabled = true;
+      BAI.turnstile(box).then(function (x) { ts = x; btn.disabled = false; }).catch(function () { BAI.msg(msg, 'Không tải được bước xác minh chống bot. Tải lại trang.', 'err'); });
       form.addEventListener('submit', async function (ev) {
         ev.preventDefault();
+        if (!ts || btn.disabled) return;
         var v = function (n) { var x = form.elements[n]; return x ? String(x.value || '').trim() : ''; };
         if (!v('name')) return BAI.msg(msg, 'Vui lòng nhập họ tên.', 'err');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return BAI.msg(msg, 'Email chưa đúng định dạng.', 'err');
@@ -51,7 +54,7 @@
           var a = BAI.attr();
           await BAI.api('/api/hc?op=lead', { name: v('name'), company: v('company'), email: v('email'), phone: v('phone'), website: v('website'), package: v('package'),
             consent: true, turnstile: ts ? ts.token() : '', utm: a.utm, referrer: a.referrer });
-          form.reset(); BAI.msg(msg, 'Đã nhận yêu cầu. Chuyên viên NetSpace sẽ liên hệ với anh/chị sớm.', 'ok');
+          form.reset(); ts.reset(); BAI.msg(msg, 'Đã nhận yêu cầu. Chuyên viên NetSpace sẽ liên hệ với anh/chị sớm.', 'ok');
         } catch (e) { BAI.msg(msg, e.message || 'Chưa gửi được. Thử lại sau ít phút.', 'err'); if (ts) ts.reset(); }
         finally { btn.disabled = false; }
       });
