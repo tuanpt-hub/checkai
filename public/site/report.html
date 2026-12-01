@@ -27,9 +27,9 @@
   var nv = /[?&]nv=1/.test(location.search) ? '&nv=1' : '';
   BAI.api('/api/hc?op=report&t=' + m[1] + nv).then(render).catch(function (e) {
     if (e.code === 'report_expired') {
-      root.innerHTML = '<span class="tag">Báo cáo AI Health Check</span><h1 class="k-h1" style="font-size:clamp(32px,4.6vw,50px)">' + esc(e.message) + '</h1>' +
+      root.innerHTML = '<span class="tag">Báo cáo AI Health Check</span><h1 class="k-h1" style="font-size:clamp(2rem,4.6vw,3.125rem)">' + esc(e.message) + '</h1>' +
         '<p class="lead">Đường dẫn báo cáo có hiệu lực 30 ngày. Cần xem lại kết quả hoặc phân tích sâu hơn, hãy liên hệ NetSpace; sau 30 ngày kể từ lần kiểm tra trước, bạn có thể chạy lại Health Check miễn phí.</p>' +
-        '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px"><a class="btn" href="/#dat-lich">Đặt lịch tư vấn</a><a class="btn ghost" href="/kiem-tra">Chạy AI Health Check</a></div>';
+        '<div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1.375rem"><a class="btn" href="/#dat-lich">Đặt lịch tư vấn</a><a class="btn ghost" href="/kiem-tra">Chạy AI Health Check</a></div>';
       return;
     }
     root.innerHTML = '<h1 class="k-h1">Không tìm thấy báo cáo</h1><p class="lead">' + esc(e.message) + '</p>';
@@ -94,7 +94,7 @@
     var tags = function (a) { var mm = a.match(/\(tiêu chí ([^)]+)\)/); return { text: a.replace(/\s*\(tiêu chí [^)]+\)\.?$/, '.'), crit: mm ? mm[1].split(/,\s*/) : [] }; };
     root.innerHTML =
       /* 1. Đầu trang */
-      '<div class="print-only" style="margin-bottom:14px"><img src="/site/assets/logo-dark.webp" alt="brand.ai.vn" style="height:26px;width:auto"></div>' +
+      '<div class="print-only" style="margin-bottom:0.875rem"><img src="/site/assets/logo-dark.webp" alt="brand.ai.vn" style="height:1.625rem;width:auto"></div>' +
       '<section class="r-hero">' +
         '<div style="min-width:0">' +
           '<span class="tag">Kết quả AI Health Check · ' + esc(date) + '</span>' +
@@ -160,7 +160,7 @@
           '<li>Khoảng tin cậy 95% tính theo phương pháp Wilson trên ' + (rec.n || 0) + ' câu trả lời.</li>' +
           '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li></ul>' +
           '<p>' + esc(r.caveat) + '</p></div>' +
-        '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 10px">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
+        '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.625rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
       '</section>' +
       '<p class="print-only" style="font-size:10pt;color:#4f5f7d">brand.ai.vn – dịch vụ AI Brand Readiness của NetSpace. Báo cáo trực tuyến: ' + esc(location.origin + location.pathname) + '</p>';
     document.getElementById('pdf').addEventListener('click', function () {

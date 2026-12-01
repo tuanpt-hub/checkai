@@ -47,7 +47,7 @@
       <div class="ts-box full"></div>
       <p class="msg full" id="formMsg" role="status" aria-live="polite"></p>
       <button class="btn k-submit full" type="submit">Gửi đường dẫn xác nhận <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
-      <p class="k-note full"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93A8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:3px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Mỗi tên miền được kiểm tra miễn phí 1 lần trong 30 ngày. Chúng tôi xác minh email trước khi chạy để tránh lạm dụng.</p>
+      <p class="k-note full"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93A8CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none;margin-top:0.1875rem"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Mỗi tên miền được kiểm tra miễn phí 1 lần trong 30 ngày. Chúng tôi xác minh email trước khi chạy để tránh lạm dụng.</p>
     </form>
   </div>
 </section>
@@ -60,29 +60,29 @@
     <circle cx="150" cy="58" r="5" fill="#7FE6FF"></circle>
   </svg>
   <span class="tag">Bước 2/3 · Xác nhận email</span>
-  <h1 class="k-h1" style="font-size:clamp(32px,4.6vw,50px)">Kiểm tra hộp thư của bạn</h1>
+  <h1 class="k-h1" style="font-size:clamp(2rem,4.6vw,3.125rem)">Kiểm tra hộp thư của bạn</h1>
   <p class="lead">Chúng tôi vừa gửi đường dẫn xác nhận tới <b id="mailTo" style="color:#3FD0FF"></b>. Bấm vào đường dẫn để bắt đầu kiểm tra.</p>
   <div class="k-tips">
     <div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FD0FF" style="color:#3FD0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><div><b>Hiệu lực 24 giờ</b><span>mở trên máy nào cũng được</span></div></div>
     <div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FA0FF" style="color:#3FA0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"></path><path d="m4 8 8 5 8-5"></path></svg><div><b>Không thấy email?</b><span>xem thư rác hoặc mục Quảng cáo</span></div></div>
     <div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7FE6FF" style="color:#7FE6FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg><div><b>Giữ trang mở khi chạy</b><span>khoảng 2–3 phút</span></div></div>
   </div>
-  <p id="devLink" class="hidden" style="margin-top:20px"><a class="btn ghost" href="#">Mở đường dẫn xác nhận (chỉ hiện khi chạy thử)</a></p>
+  <p id="devLink" class="hidden" style="margin-top:1.25rem"><a class="btn ghost" href="#">Mở đường dẫn xác nhận (chỉ hiện khi chạy thử)</a></p>
 </section>
 
 <section id="stRun" class="hidden">
   <div class="k-run">
     <div class="k-ringbox">
       <span class="tag">Đang kiểm tra</span>
-      <h1 class="k-h1" style="font-size:clamp(30px,4vw,44px);text-align:center;margin:0" id="runTitle">Đang kiểm tra</h1>
+      <h1 class="k-h1" style="font-size:clamp(1.875rem,4vw,2.75rem);text-align:center;margin:0" id="runTitle">Đang kiểm tra</h1>
       <svg class="k-ring" role="img" aria-label="Tiến độ kiểm tra" viewBox="0 0 220 220">
         <defs><linearGradient id="kr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3FD0FF"></stop><stop offset="1" stop-color="#1E6BFF"></stop></linearGradient></defs>
         <circle cx="110" cy="110" r="102" fill="none" stroke="#3FD0FF" stroke-opacity=".25" stroke-width="6" stroke-dasharray="2 10"></circle>
         <circle cx="110" cy="110" r="88" fill="none" stroke="#132C5C" stroke-width="14"></circle>
-        <circle id="ringArc" class="arc" cx="110" cy="110" r="88" fill="none" stroke="url(#kr)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 553" transform="rotate(-90 110 110)" style="filter:drop-shadow(0 0 8px rgba(34,211,238,.6))"></circle>
+        <circle id="ringArc" class="arc" cx="110" cy="110" r="88" fill="none" stroke="url(#kr)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 553" transform="rotate(-90 110 110)" style="filter:drop-shadow(0 0 0.5rem rgba(34,211,238,.6))"></circle>
         <text id="ringPct" x="110" y="122" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="46" font-weight="800" fill="#fff">0%</text>
       </svg>
-      <ul class="steps" id="runSteps" style="width:100%;max-width:340px"><li id="s1"><b>1</b>Quét kỹ thuật website</li><li id="s2"><b>2</b>Hỏi 6 câu trên từng AI</li><li id="s3"><b>3</b>Chấm điểm và lập báo cáo</li></ul>
+      <ul class="steps" id="runSteps" style="width:100%;max-width:21.25rem"><li id="s1"><b>1</b>Quét kỹ thuật website</li><li id="s2"><b>2</b>Hỏi 6 câu trên từng AI</li><li id="s3"><b>3</b>Chấm điểm và lập báo cáo</li></ul>
     </div>
     <div class="k-term k-live">
       <div class="k-bar" aria-hidden="true"><i></i><i></i><i></i><span>Tiến độ · câu hỏi × nền tảng AI</span></div>
@@ -144,7 +144,7 @@
     $('runTitle').textContent = 'Đang kiểm tra ' + v.brand;
     var H = { 'X-HC-Session': v.session }, tasks = [], done = 0, failed = 0;
     $('matrix').innerHTML = '<div class="mrow"><span></span>' + v.qids.map(function (q) { return '<span class="cell" style="background:none">' + q + '</span>'; }).join('') + '</div>' +
-      v.engines.map(function (e) { return '<div class="mrow"><b style="font-size:14px">' + e.label + '</b>' + v.qids.map(function (q) { return '<span class="cell" id="c_' + e.id + '_' + q + '" aria-label="' + e.label + ' ' + q + '">·</span>'; }).join('') + '</div>'; }).join('');
+      v.engines.map(function (e) { return '<div class="mrow"><b style="font-size:0.875rem">' + e.label + '</b>' + v.qids.map(function (q) { return '<span class="cell" id="c_' + e.id + '_' + q + '" aria-label="' + e.label + ' ' + q + '">·</span>'; }).join('') + '</div>'; }).join('');
     v.engines.forEach(function (e) { v.qids.forEach(function (q) { tasks.push({ e: e.id, q: q }); }); });
     var total = tasks.length + 2, step = function () { var p = Math.round((done + (scanDone ? 1 : 0)) / total * 100); $('pbar').style.width = p + '%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', p); ring(p); };
     var scanDone = false; running = true; $('s1').className = 'on'; $('s2').className = 'on';
