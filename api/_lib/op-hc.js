@@ -135,7 +135,7 @@ export const probe = route(async (req, res) => {
   if (prev && b.retry !== true) return ok(res, { qid, engine, ok: false, cached: true });
   // Preserve enough calls for one judge attempt per engine.
   if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return ok(res, { qid, engine, ok: false, cached: true, retryExhausted: true });
-  await takeCall(hc.id);
+  await takeCall(hc.id, 'probe');
   let row;
   try {
     const r = await ask(engine, { prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web: true,
@@ -162,9 +162,15 @@ export const finish = route(async (req, res) => {
     const list = answers.filter((a) => a.engine === e && a.text && !a.error).sort((x, y) => x.qid.localeCompare(y.qid));
     if (!list.length || Date.now() >= judgeDeadline) return;
     try {
-      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length > 0 && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
+      const prompt = judgePrompt(hc, e, list), inputHash = hashT(prompt);
+      const cache = must(await rest('GET', `health_check_judgments?hc_id=eq.${hc.id}&engine=eq.${e}&input_hash=eq.${inputHash}&select=result`))[0];
+      if (cache) { judged[e] = cache.result; return; }
+      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt, json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length === list.length && new Set(x.map(v => v?.id)).size === list.length && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
         { bump: async () => { await takeCall(hc.id); return {}; } });
-      judged[e] = Object.fromEntries((Array.isArray(r.json) ? r.json : []).filter((x) => x && QIDS.includes(x.id)).map((x) => [x.id, x]));
+      const result = Object.fromEntries(r.json.map(x => [x.id,x]));
+      const saved = await rest('POST','health_check_judgments?on_conflict=hc_id,engine,input_hash',{body:{hc_id:hc.id,engine:e,input_hash:inputHash,result},prefer:'resolution=ignore-duplicates,return=minimal'});
+      if(saved.status>=300)throw new HttpError(502,'db_error','Chưa lưu được kết quả chấm điểm.');
+      judged[e] = result;
     } catch (err) { judged[e] = {}; }
   };
   const queue = [...(hc.engines || [])];
