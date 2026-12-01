@@ -12,7 +12,7 @@ export const intakeBase = () => (process.env.INTAKE_URL || `${new URL(siteUrl())
 
 export default route(async (req, res) => {
   allowMethods(req, ['GET']);
-  const user = await requireUser(req, res);
+  const user = await requireUser(req, res, { allowMustChange: true });
   const used = await getUsage(user.email).catch(() => null);
   ok(res, {
     email: user.email,
