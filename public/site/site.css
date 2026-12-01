@@ -221,8 +221,18 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 @media print{.r-focus{color:#0b1528!important;background:#fff!important;border-color:#cfd8e8!important}}
 @media screen{.r-cta-acts{gap:0.625rem}.r-cta-acts .btn{font-size:0.8125rem;letter-spacing:.04em;padding:0.75rem 1rem;min-height:3rem}}
 
-/* ===== Màn hình lớn (trên 1.920px): phóng toàn trang theo tỉ lệ màn hình – mọi kích thước dùng rem nên lớn lên đều nhau ===== */
-@media screen and (min-width:1921px){html{font-size:clamp(16px,calc(16px + (100vw - 1920px) * .0052),26px)}}
+/* Keep root font at browser default; respect user font preferences and zoom. */
 
 /* Health Check: distinct failed step state */
 .steps li.fail{color:#FFB3C1}.steps li.fail b{color:#FFB3C1;border-color:#FFB3C1}
+
+/* Health Check typography: consistent with the landing page, independent of ultrawide screens. */
+@media screen{
+  .k-page{font-size:1rem}
+  .k-page .lead{font-size:clamp(1rem,calc(.95rem + .2vw),1.125rem);line-height:1.65}
+  .k-h1{font-size:clamp(2rem,calc(1.5rem + 1.5vw),2.875rem);line-height:1.15}
+  .k-h1.k-mail-title{font-size:clamp(1.875rem,calc(1.4rem + 1.2vw),2.5rem)}
+  .k-h1.k-run-title{font-size:clamp(1.625rem,calc(1.2rem + 1vw),2.125rem);text-align:center;margin:0;overflow-wrap:anywhere}
+  .k-page input[type=text],.k-page input[type=email],.k-page input[type=url]{font-size:1rem}
+  #engines .chip{font-size:.875rem}
+}
