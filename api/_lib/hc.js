@@ -137,7 +137,7 @@ export function buildReport(hc, answers, judged) {
     const confused = [...new Set(j.map((x) => s(x.v.confused_with, 80)).filter(Boolean))].slice(0, 3);
     const b1 = rows.find((a) => a.qid === 'B1') || rows[0];
     return { engine: e, label: ENGINE_LABEL[e], answered: rows.length, judged: j.length, known, accuracy: acc.length ? Math.round(acc.reduce((x, y) => x + y, 0) / acc.length * 10) / 10 : null,
-      cites, confused, excerpt: b1 ? s(b1.text, 320) : '', failed: answers.filter((a) => a.engine === e && a.error).length };
+      cites, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: answers.filter((a) => a.engine === e && a.error).length };
   });
   const n = per.reduce((t, p) => t + p.judged, 0), k = per.reduce((t, p) => t + p.known, 0);
   const ci = W(k, n);

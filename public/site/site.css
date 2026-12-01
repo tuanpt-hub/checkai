@@ -272,3 +272,5 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 @media print {
  .hc-report-layout .r-todo-i .r-n{color:#0a6f86;text-shadow:none}
 }
+
+@media screen{.report-coverage{grid-column:1/-1;margin:0 0 1rem;padding:.75rem 1rem;border-left:2px solid #3fd0ff;color:#d7e3f7;background:rgba(63,208,255,.06)}}

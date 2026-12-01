@@ -14,10 +14,13 @@ const HIT=[true,false,false,true,false,false];
 const chips=[...document.querySelectorAll('.hero .engines span')], tagsEl=$('#tags'), tagEls=[...tagsEl.children];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const visible=el=>!document.hidden&&el.getBoundingClientRect().bottom>0&&el.getBoundingClientRect().top<innerHeight;
-async function activeWait(ms){while(ms>0){await wait(100);if(visible(tagsEl.parentElement))ms-=100;}}
 function showResult(i){const v=HIT[i], cls=v?'hit':'miss';tagEls[i].classList.add(cls);tagEls[i].querySelector('b').textContent=v?'✓':'×';if(chips[i])chips[i].classList.add(cls);}
-async function cycle(){for(;;){await activeWait(100);tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(e=>e.classList.remove('hit','miss'));await activeWait(800);for(let i=0;i<6;i++){await activeWait(900);showResult(i);}await activeWait(4500);}}
-if(reduce){HIT.forEach((_,i)=>showResult(i));}else cycle();
+const sweep=document.querySelector('.radar-sweep'),stage=tagsEl.parentElement,angles=[310,50,90,270,230,130];let elapsed=0,last=null,frame=0,cycleId=-1;
+function tick(t){frame=0;if(!visible(stage)){last=null;return}if(last!==null)elapsed+=Math.min(t-last,100);last=t;const id=Math.floor(elapsed/5400),angle=(elapsed%5400)/15;
+if(id!==cycleId){cycleId=id;tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(e=>e.classList.remove('hit','miss'))}
+sweep.style.transform='rotate('+angle+'deg)';angles.forEach((a,i)=>{if(angle>=a&&!tagEls[i].classList.contains('hit')&&!tagEls[i].classList.contains('miss'))showResult(i)});frame=requestAnimationFrame(tick)}
+function sync(){const on=visible(stage);stage.classList.toggle('radar-paused',!on);if(on&&!frame)frame=requestAnimationFrame(tick);else if(!on&&frame){cancelAnimationFrame(frame);frame=0;last=null}}
+if(reduce){HIT.forEach((_,i)=>showResult(i));}else{if('IntersectionObserver'in window)new IntersectionObserver(sync).observe(stage);addEventListener('scroll',sync,{passive:true});document.addEventListener('visibilitychange',sync);sync()}
 
 /* Địa cầu mạng lưới dưới khối chỉ số */
 /* Khung chat: khách hỏi AI, AI liệt kê đối thủ, thương hiệu của bạn vắng mặt */
@@ -25,7 +28,7 @@ if(reduce){HIT.forEach((_,i)=>showResult(i));}else cycle();
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
   if(reduce){set('s-sent s-ans s-done');return}
   once(box,()=>loop(),.35);
-  async function loop(){for(;;){while(!visible(box))await wait(500);set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
+  async function loop(){for(;;){while(!visible(box))await wait(500);st.textContent='sẵn sàng';txt.textContent='';await wait(500);
     for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
     txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
     set('s-sent s-ans');await wait(6*260+500);set('s-sent s-ans s-done');st.textContent='đã trả lời';await wait(6500)}}})();
@@ -45,7 +48,7 @@ const why=document.querySelector('.why');if(why){if(reduce)why.classList.add('on
 /* Tháp 6 lớp: lắp từ dưới lên khi cuộn tới; hàng và tầng sáng cùng nhau */
 const tower=document.querySelector('.tower');if(tower){if(reduce)tower.classList.add('on');else { once(tower,()=>tower.classList.add('on'),.25); tower.classList.add('anim-ready'); }
   const hl=(n,on)=>tower.querySelectorAll(`[data-l="${n}"]`).forEach(e=>e.classList.toggle('hl',on));
-  tower.querySelectorAll('[data-l]').forEach(e=>{const n=e.dataset.l;e.addEventListener('pointerenter',()=>hl(n,true));e.addEventListener('pointerleave',()=>hl(n,false));e.addEventListener('click',()=>{tower.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));hl(n,true)})})}
+  tower.querySelectorAll('[data-l]').forEach(e=>{const n=e.dataset.l;e.addEventListener('pointerenter',()=>hl(n,true));e.addEventListener('pointerleave',()=>hl(n,false));if(e.tagName==='LI'){e.tabIndex=0;e.addEventListener('focus',()=>hl(n,true));e.addEventListener('blur',()=>hl(n,false));}e.addEventListener('click',()=>{tower.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));hl(n,true)})})}
 /* "Yêu cầu tư vấn ngay": cuộn mượt tới biểu mẫu rồi đặt con trỏ vào ô Họ tên */
 $$('[data-focus]').forEach(a=>a.addEventListener('click',e=>{const f=document.querySelector('#dat-lich form');if(!f)return;e.preventDefault();
   f.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});const inp=f.querySelector(`[name="${a.dataset.focus}"]`);setTimeout(()=>inp&&inp.focus({preventScroll:true}),reduce?0:700)}));

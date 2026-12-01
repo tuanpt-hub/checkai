@@ -99,7 +99,7 @@
     root.innerHTML =
       /* 1. Đầu trang */
       '<div class="print-only" style="margin-bottom:0.875rem"><img src="/site/assets/logo-dark.webp" alt="brand.ai.vn" style="height:1.625rem;width:auto"></div>' +
-      '<section class="r-hero">' +
+      '<section class="r-hero">' + (r.coverage ? '<div class="report-coverage" role="status">' + (r.coverage.judged === r.coverage.expected ? 'Đầy đủ dữ liệu dự kiến' : r.coverage.judged >= .8*r.coverage.expected ? 'Gần đầy đủ dữ liệu' : 'Kết quả sơ bộ') + ' · Đã chấm ' + esc(r.coverage.judged) + '/' + esc(r.coverage.expected) + ' câu</div>' : '') +
         '<div style="min-width:0">' +
           '<span class="tag">Kết quả AI Health Check · ' + esc(date) + '</span>' +
           '<h1 class="k-h1">' + esc(r.brand) + '</h1>' +
@@ -128,7 +128,7 @@
             '<span role="cell">' + mini(e.known, e.judged, ok ? '#3FD0FF' : '#FF5FB8') + '</span>' +
             '<span role="cell"><div class="r-mini">' + scoreDots(e.accuracy == null ? null : Math.round(e.accuracy)) + '<span>' + dec(e.accuracy) + '</span></div></span>' +
             '<span role="cell">' + mini(e.cites, e.answered, '#3FA0FF') + '</span>' +
-            '<span role="cell">' + ((e.confused || []).length ? '<span class="r-st bad">' + e.confused.length + ' câu</span>' : '<span class="r-st ok">Không</span>') + '</span></div>';
+            '<span role="cell">' + ((e.confused || []).length ? '<span class="r-st bad">' + (e.confusedCount == null ? e.confused.length + ' tổ chức' : e.confusedCount + ' câu') + '</span>' : (e.judged ? '<span class="r-st ok">Không ghi nhận</span>' : '<span class="r-st warn">Chưa đo</span>')) + '</span></div>';
         }).join('') +
       '</div></section>' +
 
@@ -138,7 +138,7 @@
         conf.slice(0, 12).map(function (c) { return '<span class="r-cchip"><b>' + esc(c.name) + '</b><small>' + c.ais.length + ' AI · ' + esc(c.ais.join(', ')) + '</small></span>'; }).join('') + '</div></div></section>' : '') +
 
       /* 5. AI đang nói gì */
-      '<section class="r-sec"><span class="tag">04 · Trích đoạn</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Câu trả lời cho câu hỏi "' + esc(r.brand) + ' là công ty gì?". Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
+      '<section class="r-sec"><span class="tag">04 · Trích đoạn</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Trích đoạn câu trả lời về thương hiệu. Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
         eng.filter(function (e) { return e.excerpt; }).map(function (e, i) {
           return '<details class="card r-quote"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(e.label) + '</b><span>biết đúng ' + e.known + '/' + e.judged + ' · mô tả ' + dec(e.accuracy) + '/4</span><i aria-hidden="true">+</i></summary><blockquote>' + clean(e.excerpt) + '</blockquote>' +
             ((e.confused || []).length ? '<p class="r-qconf">Có lúc nhầm với: ' + esc(e.confused.join(' · ')) + '</p>' : '') + '</details>';
@@ -147,12 +147,12 @@
       /* 6. Kỹ thuật */
       '<section class="r-sec"><span class="tag">05 · Kỹ thuật</span><h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
         checks.map(function (c) {
-          var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2);
+          var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2, s);
           return '<div class="card r-check"><div class="r-kpi-top"><b>' + esc(c.name) + (/^\d/.test(c.id) ? ' <small>' + esc(c.id) + '</small>' : '') + '</b>' + st + '</div>' + (s == null ? '' : scoreDots(s)) + '<p>' + esc(c.note) + '</p></div>';
         }).join('') + '</div></section>' +
 
       /* 7. Việc nên làm */
-      '<section class="r-sec"><span class="tag" style="color:#7FE6FF">06 · Hành động</span><h2 class="r-h2">3 việc nên làm trước</h2><div class="r-todo">' +
+      '<section class="r-sec"><span class="tag" style="color:#7FE6FF">06 · Hành động</span><h2 class="r-h2">' + (r.actions || []).length + ' việc nên làm trước</h2><div class="r-todo">' +
         (r.actions || []).map(function (a, i) { var t = tags(a); return '<div class="card r-todo-i"><span class="r-n">0' + (i + 1) + '</span><div><b>' + esc(t.text) + '</b>' + (t.crit.length ? '<div class="r-crit">' + t.crit.map(function (c) { return '<span>Tiêu chí ' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div></div>'; }).join('') +
       '</div></section>' +
 
