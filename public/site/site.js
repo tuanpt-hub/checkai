@@ -27,13 +27,13 @@
     /** Gắn Cloudflare Turnstile vào ô el; trả hàm lấy mã xác minh. Chưa cấu hình khóa (chạy thử) thì bỏ qua. */
     turnstile: async function (el) {
       var cfg = await BAI.config();
-      if (!cfg.turnstileSiteKey || !el) { if (el) el.hidden = true; return { token: function () { return ''; }, reset: function () {} }; }
+      if (!cfg.turnstileSiteKey || !el) { if (el) el.hidden = true; return { required: false, token: function () { return ''; }, reset: function () {} }; }
       if (!tsPromise) tsPromise = new Promise(function (ok, fail) {
         var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
         s.onload = function () { ok(window.turnstile); }; s.onerror = function () { fail(new Error('turnstile')); }; document.head.appendChild(s);
       });
       var ts = await tsPromise, id = ts.render(el, { sitekey: cfg.turnstileSiteKey, theme: 'dark', language: 'auto' });
-      return { token: function () { return ts.getResponse(id) || ''; }, reset: function () { ts.reset(id); } };
+      return { required: true, token: function () { return ts.getResponse(id) || ''; }, reset: function () { ts.reset(id); } };
     },
     msg: function (el, text, kind) { if (!el) return; el.textContent = text || ''; el.style.color = kind === 'err' ? '#FFB3C1' : kind === 'ok' ? '#7FE6FF' : '#D7E3F7'; },
     /** Biểu mẫu đặt lịch tư vấn trên landing. */
@@ -45,6 +45,7 @@
       form.addEventListener('submit', async function (ev) {
         ev.preventDefault();
         if (!ts || btn.disabled) return;
+        if (ts.required && !ts.token()) return BAI.msg(msg, 'Vui lòng hoàn tất bước xác minh chống bot.', 'err');
         var v = function (n) { var x = form.elements[n]; return x ? String(x.value || '').trim() : ''; };
         if (!v('name')) return BAI.msg(msg, 'Vui lòng nhập họ tên.', 'err');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return BAI.msg(msg, 'Email chưa đúng định dạng.', 'err');
