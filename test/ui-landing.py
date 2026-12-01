@@ -15,7 +15,7 @@ async def main():
         check("trang chủ không bị chặn lập chỉ mục", not await pg.evaluate("!!document.querySelector('meta[name=robots]')"))
         check("tiêu đề giữ nguyên văn cho bot AI; 'hỏi AI,' đi liền nhau", await pg.evaluate("document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim()==='Khi khách hàng hỏi AI, thương hiệu của bạn có được nhắc tên?'&&document.querySelector('.ask-wrap').getClientRects().length===1"))
         check("ít nhất 4 liên kết tới /kiem-tra", await pg.evaluate("document.querySelectorAll('a[href=\"/kiem-tra\"]').length") >= 4)
-        check("ảnh hologram và 6 logo AI tải đủ", await pg.evaluate("[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll('.holo .tag.logo img').length===6"))
+        check("radar và 6 logo AI tải đủ", await pg.evaluate("[...document.querySelectorAll('.radar-node img')].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll('.radar-node img').length===6&&document.querySelector('.radar-brand').textContent==='Brand'"))
         await pg.wait_for_timeout(8000)
         check("hàng tên AI luôn một dòng khi có kết quả", await pg.evaluate("new Set([...document.querySelectorAll('.hero .engines span')].map(x=>Math.round(x.getBoundingClientRect().top))).size===1 && document.querySelectorAll('.hero .engines span.hit,.hero .engines span.miss').length>0"))
         samples = await pg.evaluate("[...document.querySelectorAll('a[href=\"/bao-cao-audit-mau\"]')].map(a=>a.target)")
