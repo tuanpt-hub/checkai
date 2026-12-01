@@ -620,8 +620,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 }
 
 /* AI visibility module: one connected composition, scoped to #vi-sao. */
-#vi-sao .visibility-panel{position:relative;isolation:isolate;border:1px solid rgba(76,166,255,.35);border-radius:1.5rem;padding:clamp(1rem,min(2vw,28.8px),1.75rem);background:radial-gradient(ellipse at 8% 0%,rgba(12,96,176,.16),transparent 55%),linear-gradient(145deg,rgba(8,23,51,.9),rgba(5,10,28,.92));box-shadow:0 0 2rem rgba(22,105,255,.08),inset 0 1px 0 rgba(82,205,255,.18)}
-#vi-sao .visibility-panel::before{content:"";position:absolute;top:-1px;left:8%;right:35%;height:1px;background:linear-gradient(90deg,transparent,#59dcff,transparent);box-shadow:0 0 1rem #36baff;pointer-events:none}
+#vi-sao .visibility-panel{position:relative;border:0;border-radius:0;padding:0;background:none;box-shadow:none}
 #vi-sao .innov{gap:clamp(1.25rem,min(2vw,28.8px),1.75rem);align-items:stretch}
 #vi-sao .visibility-copy{display:flex;flex-direction:column;align-items:flex-start;gap:1rem;min-width:0;padding:0}
 #vi-sao .visibility-kicker{display:inline-flex;align-items:center;gap:.4rem;color:#bdeeff;font-size:.75rem;font-weight:600;line-height:1.4;padding:.45rem .8rem;border-radius:2rem;border:1px solid rgba(63,208,255,.45);background:rgba(24,110,180,.12)}
@@ -654,7 +653,6 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 #vi-sao .stat cite{font-size:.6875rem;line-height:1.4;overflow-wrap:anywhere}
 @media (min-width:1025px){
   #vi-sao .innov{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
-  #vi-sao .visibility-panel{padding:1.65rem}
   #vi-sao .ac-body{padding:.85rem;gap:.65rem}
   #vi-sao .ac-ans ol{gap:.25rem}
   #vi-sao .cr{padding:.35rem .5rem}
@@ -673,7 +671,6 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
   #vi-sao .aichat{max-width:none}
 }
 @media (max-width:600px){
-  #vi-sao .visibility-panel{padding:.85rem;border-radius:1rem}
   #vi-sao .visibility-detail{grid-template-columns:minmax(0,1fr)}
   #vi-sao .visibility-art{display:none}
   #vi-sao .stat{grid-template-columns:minmax(0,1fr);padding:.75rem}
