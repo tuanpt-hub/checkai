@@ -78,7 +78,7 @@ export const start = route(async (req, res) => {
   if(registration.code!=='ok')throw new HttpError(502,'db_error','Chưa lưu được đăng ký.');
   const link = `${siteUrl()}/kiem-tra#v=${token}`;
   const body = mailBody(`Xác nhận để chạy AI Health Check cho ${f.brand}`, [
-    `Chào ${f.name || 'anh/chị'},`, `Bấm nút dưới đây để bắt đầu kiểm tra ${f.brand} (${domain}) trên ${hcEngines().map((e) => ENGINE_LABEL[e]).join(', ')}. Quá trình mất khoảng 2–3 phút; hãy giữ trang mở đến khi xong.`,
+    `Chào ${f.name || 'anh/chị'},`, `Bấm nút dưới đây để bắt đầu kiểm tra ${f.brand} (${domain}) trên ${hcEngines().map((e) => ENGINE_LABEL[e]).join(', ')}. ${process.env.HC_BACKGROUND_ENABLED==='1'?'Hệ thống xử lý trên máy chủ và gửi kết quả qua email. Bạn có thể đóng trang.':'Quá trình mất khoảng 2–3 phút; hãy giữ trang mở đến khi xong.'}`,
     'Đường dẫn có hiệu lực trong 24 giờ. Nếu anh/chị không đăng ký, hãy bỏ qua email này.' ], { href: link, label: 'Bắt đầu kiểm tra' });
   const sent = await email({ to: f.email, subject: `Xác nhận AI Health Check cho ${f.brand}`, ...body });
   if(!sent.sent) await rest('PATCH',`health_checks?id=eq.${registration.id}&verify_hash=eq.${hash}&status=eq.pending`,{body:{verify_sent_at:null}});
@@ -112,6 +112,7 @@ export const verify = route(async (req, res) => {
     if(!rows(up)||!up.json.length)throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
   }
   if(background){
+    if(!process.env.JOBS_SECRET)throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng.');
     const enq=await rest('POST','hc_background_jobs?on_conflict=hc_id',{body:{hc_id:hc.id},prefer:'resolution=ignore-duplicates,return=minimal'});
     if(enq.status>=300)throw new HttpError(503,'queue_unavailable','Chưa đưa được kiểm tra vào hàng đợi. Vui lòng thử lại.');
     kickHealthCheck();
