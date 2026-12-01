@@ -165,6 +165,13 @@ export async function startFakes() {
       if (!k.startsWith('sb_secret_') && !k.startsWith('eyJ')) return send(res, 401, { message: 'secret key required' });
       if (k.startsWith('sb_secret_') && req.headers.authorization) return send(res, 401, { message: 'Invalid JWT' }); // khóa mới không được gửi ở Authorization
       const rest = p.slice('/rest/v1/'.length);
+      if (rest === 'rpc/intake_submit_atomic') {
+        const b=await readBody(req), l=db.intake_links.get(b.p_link);
+        if(!l||l.revoked||Date.parse(l.expires_at)<=Date.now()||l.submissions>=b.p_limit)return send(res,200,null);
+        if(!db.audits.has(l.audit_id))return send(res,409,{code:'23503'});
+        const row={id:crypto.randomUUID(),audit_id:l.audit_id,link_id:l.id,data:b.p_data,status:'pending',submitted_at:new Date().toISOString(),reviewed_by:null,reviewed_at:null};
+        db.intake_submissions.set(row.id,row);l.submissions++;l.last_used_at=new Date().toISOString();return send(res,200,l.submissions);
+      }
       if (rest === 'intake_links' || rest === 'intake_submissions') {
         // Bảng chung kiểu PostgREST: lọc col=eq.x / lt.x, sắp xếp, chèn, sửa.
         const t = db[rest];
