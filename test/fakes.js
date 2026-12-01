@@ -288,9 +288,14 @@ export async function startFakes() {
         h.view_count = (h.view_count || 0) + 1; h.last_viewed_at = new Date().toISOString(); h.first_viewed_at = h.first_viewed_at || h.last_viewed_at;
         return send(res, 200, [{ o_counted: true, o_views: h.view_count }]);
       }
-      if (rest === 'rpc/hc_take_call') {
+      if (rest === 'health_check_judgments') {
+        const table=db.hcJudgments||(db.hcJudgments=new Map());
+        if(req.method==='GET')return send(res,200,[...table.values()].filter(x=>['hc_id','engine','input_hash'].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==='eq.'+x[k])));
+        if(req.method==='POST'){const b=await readBody(req),key=[b.hc_id,b.engine,b.input_hash].join('|');if(!table.has(key))table.set(key,b);return send(res,201,[]);}
+      }
+      if (rest === 'rpc/hc_take_call' || rest === 'rpc/hc_take_probe_call') {
         const b = await readBody(req); const r = db.health_checks.get(b.p_id);
-        if (!r || r.status !== 'running' || r.calls_used >= r.calls_limit || Date.parse(r.session_expires_at) < Date.now()) return send(res, 200, null);
+        if (!r || r.status !== 'running' || r.calls_used >= r.calls_limit - (rest==='rpc/hc_take_probe_call'?r.engines.length:0) || Date.parse(r.session_expires_at) < Date.now()) return send(res, 200, null);
         r.calls_used++; return send(res, 200, r.calls_used);
       }
       if (rest === 'rpc/bump_usage') {
