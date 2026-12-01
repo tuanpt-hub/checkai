@@ -739,3 +739,19 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
  #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:1.875rem;line-height:1.1}
  #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem;min-height:2.8em}
 }
+
+/* Balanced section dividers: split the inter-section gap equally around the line.
+   Only sections with an existing light divider and their preceding sections are affected. */
+main > :is(.hero,.section):has(+ :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)){
+  padding-bottom:calc(var(--section) / 2)!important;
+}
+main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap){
+  padding-top:calc(var(--section) / 2)!important;
+}
+main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::before,
+main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){
+  main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{animation:none;left:calc(50% - 3.75rem);opacity:1}
+}
