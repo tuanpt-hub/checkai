@@ -699,3 +699,24 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
  #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:2rem}
  #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem}
 }
+
+/* Brand radar — scoped hero replacement */
+.brand-radar-v1{min-width:0;width:100%;max-width:40rem;justify-self:center;display:grid;justify-items:center;gap:.4rem;position:relative}
+.brand-radar-v1 .radar-stage{width:100%;aspect-ratio:600/560;position:relative;isolation:isolate}
+.brand-radar-v1 .radar-art{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 9px rgba(38,153,255,.2))}
+.brand-radar-v1 .radar-sweep{position:absolute;left:13.6667%;top:11.0714%;width:72.6667%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,transparent 295deg,rgba(34,174,255,.04) 300deg,rgba(34,174,255,.24) 346deg,rgba(106,233,255,.8) 359deg,transparent 360deg);animation:brand-radar-spin 5.4s linear infinite;pointer-events:none;mix-blend-mode:screen}
+.brand-radar-v1 .radar-hud-spin{transform-box:view-box;transform-origin:50% 50%;animation:brand-radar-spin 32s linear infinite reverse}
+.brand-radar-v1 .radar-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:23%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#164b7a,#071a35);border:1px solid #7ae5ff;color:#fff;font-size:clamp(1.1rem,min(2.1vw,30.24px),2rem);font-weight:800;letter-spacing:-.04em;text-shadow:0 0 12px #3fd0ff;box-shadow:0 0 20px #1497df55,inset 0 0 20px #1497df33}
+.brand-radar-v1 .radar-node{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:12%;aspect-ratio:1;display:grid;place-items:center;border:1px solid #4bcfff;border-radius:50%;background:radial-gradient(circle at 35% 25%,#174f86,#08172f 75%);box-shadow:0 0 14px #1e9bff44;transition:border-color .3s,box-shadow .3s;z-index:2}
+.brand-radar-v1 .radar-node img{width:58%;height:58%;object-fit:contain}
+.brand-radar-v1 .radar-node b{position:absolute;right:-3%;top:-3%;width:30%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(.55rem,min(1vw,14.4px),.8rem);background:#122949;color:#fff;line-height:1}
+.brand-radar-v1 .radar-node b:empty{display:none}
+.brand-radar-v1 .radar-node.hit{border-color:#58f0ff;box-shadow:0 0 20px #3fd0ff88}.brand-radar-v1 .radar-node.hit b{background:#32cce8;color:#031629}
+.brand-radar-v1 .radar-node.miss{border-color:#d873b5;box-shadow:0 0 10px #ff5fb833}.brand-radar-v1 .radar-node.miss b{background:#b74b87}
+.brand-radar-v1 .radar-base{width:68%;height:1.8rem;border-radius:50%;border:1px solid #30adff88;background:radial-gradient(ellipse,#40cfff80,transparent 70%);box-shadow:0 0 18px #209eff44,inset 0 0 0 5px #138bf922;margin-top:-1rem}
+.brand-radar-v1 .radar-tally{text-align:center;border:1px solid #2e689b;border-radius:.85rem;padding:.55rem 1rem .7rem;background:#09162f;color:#c7d8f1;font-size:.8125rem;max-width:100%}
+.brand-radar-v1 .radar-tally strong{display:block;font-size:1.75rem;line-height:1.3;color:#fff;font-variant-numeric:tabular-nums}
+@keyframes brand-radar-spin{to{transform:rotate(360deg)}}
+@media(max-width:1024px){.brand-radar-v1{max-width:35rem;margin:1rem auto 0}}
+@media(max-width:600px){.brand-radar-v1{max-width:100%;gap:.25rem}.brand-radar-v1 .radar-base{height:1.2rem}.brand-radar-v1 .radar-tally{font-size:.75rem}.brand-radar-v1 .radar-brand{font-size:1.15rem}}
+@media(prefers-reduced-motion:reduce){.brand-radar-v1 .radar-sweep,.brand-radar-v1 .radar-hud-spin{animation:none!important}}
