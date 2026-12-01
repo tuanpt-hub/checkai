@@ -161,7 +161,7 @@
     show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = '';
     var v;
     try { v = await BAI.api('/api/hc?op=verify', { token: token }); }
-    catch (e) { running = false; $('runTitle').textContent = 'Chưa chạy được kiểm tra'; $('runMsg').textContent = e.message || 'Đường dẫn không hợp lệ.'; if (['bad_link','link_expired','hc_failed'].includes(e.code)) { forget(); $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Đăng ký lại'; $('retryBtn').onclick = function () { location.reload(); }; } else retry(); return; }
+    catch (e) { running = false; $('runTitle').textContent = 'Chưa chạy được kiểm tra'; $('runMsg').textContent = e.message || 'Đường dẫn không hợp lệ.'; if (['bad_link','link_expired','hc_failed','report_expired'].includes(e.code)) { forget(); $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Đăng ký lại'; $('retryBtn').onclick = function () { location.reload(); }; } else retry(); return; }
     if (v.done) { running = false; forget(); go(v.reportUrl); return; }
     $('runTitle').textContent = 'Đang kiểm tra ' + v.brand;
     var H = { 'X-HC-Session': v.session }, tasks = [], done = 0, failed = 0;
@@ -186,7 +186,7 @@
     if (stop && stop.code !== 'hc_limit') { running = false; $('runMsg').textContent = stop.message; retry(); return; }
     $('s2').className = failed || stop ? 'fail' : 'done'; $('s3').className = 'on';
     try { var f = await BAI.api('/api/hc?op=finish', {}, H); running = false; $('s3').className = 'done'; $('pbar').style.width = '100%'; ring(100); document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 100); forget(); go(f.reportUrl); }
-    catch (e) { running = false; $('runMsg').textContent = (e.message || 'Chưa lập được báo cáo.') + ' Bấm "Chạy tiếp" để thử lại.'; retry(); }
+    catch (e) { running = false; if(e.code==='hc_limit'){forget();$('runMsg').textContent='Đã hết lượt xử lý AI. Vui lòng liên hệ NetSpace.';return;} $('runMsg').textContent = (e.message || 'Chưa lập được báo cáo.') + ' Bấm "Chạy tiếp" để thử lại.'; retry(); }
   }
 })();
 </script>
