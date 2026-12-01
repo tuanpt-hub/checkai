@@ -14,9 +14,9 @@ export function judgeCandidates(primary) {
   return ids.map(id=>options.find(o=>o.id===id)).filter(Boolean).slice(0,3);
 }
 
-export async function judgeOrWrite({email,model,prompt,json=false,maxTokens}, deps={}) {
+export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,deadline: requestedDeadline}, deps={}) {
   const {ask:call=ask,bump:charge=bump,now=Date.now,isCancelled=()=>false}=deps;
-  const candidates=judgeCandidates(model),attempts=[],deadline=now()+100_000;
+  const candidates=judgeCandidates(model),attempts=[],deadline=Math.min(now()+100_000,Number.isFinite(requestedDeadline)?requestedDeadline:Infinity);
   if(!candidates.length)throw new HttpError(503,'not_configured','Chưa có model khả dụng để chấm hoặc soạn nội dung.');
   for(let i=0;i<candidates.length;i++) {
     if(isCancelled())throw new HttpError(499,'cancelled','Yêu cầu đã dừng.');
