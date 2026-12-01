@@ -56,7 +56,15 @@ async function cycle(){for(;;){res.fill(null);tagEls.forEach(e=>{e.classList.rem
 if(reduce){HIT.forEach((v,i)=>{res[i]=v;if(chips[i])chips[i].className=v?'hit':'miss';tagEls[i].classList.add(v?'hit':'miss');tagEls[i].querySelector('b').textContent=v?'✓':'✕'});tally.textContent='2/6'}else cycle();
 
 /* Địa cầu mạng lưới dưới khối chỉ số */
-hologram($('#gcv'),{points:700,r:.3,cy:.46,base:1.05,shape:'brain',hot:true});
+/* Khung chat: khách hỏi AI, AI liệt kê đối thủ, thương hiệu của bạn vắng mặt */
+(()=>{const box=document.getElementById('aichat');if(!box)return;const txt=box.querySelector('.ac-text'),st=box.querySelector('.ac-state'),Q='Gợi ý 5 đơn vị [ngành của bạn] uy tín nhất tại Việt Nam?';
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
+  if(reduce){set('s-sent s-ans s-done');return}
+  let on=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!on){on=true;loop()}},{threshold:.35}).observe(box);
+  async function loop(){for(;;){set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
+    for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
+    txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
+    set('s-sent s-ans');await wait(6*260+500);set('s-sent s-ans s-done');st.textContent='đã trả lời';await wait(6500)}}})();
 
 /* Số liệu: HTML giữ số thật; chỉ về 0 đúng lúc bắt đầu đếm */
 $$('[data-count]').forEach(b=>{if(reduce)return;once(b,()=>{const n=+b.dataset.count,t0=performance.now();b.textContent='0%';const step=t=>{const k=Math.min(1,(t-t0)/1300);b.textContent=Math.round(n*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},.6)});
