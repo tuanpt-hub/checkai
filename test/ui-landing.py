@@ -1,0 +1,38 @@
+"""Kiểm thử trình duyệt: landing brand.ai.vn (thiết kế hologram) và báo cáo Audit mẫu.
+Chạy:  npm run dev:fake   rồi   python3 test/ui-landing.py"""
+import asyncio, os, sys
+from playwright.async_api import async_playwright
+BASE = os.environ.get("BASE", "http://localhost:3100")
+ok = True
+def check(name, cond, extra=""):
+    global ok
+    print(("  ✓ " if cond else "  ✗ ") + name + ((" – " + str(extra)[:240]) if extra and not cond else "")); ok = ok and bool(cond)
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); errs = []
+        ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.goto(BASE + "/site/home.html"); await pg.wait_for_timeout(1500)
+        check("trang chủ không bị chặn lập chỉ mục", not await pg.evaluate("!!document.querySelector('meta[name=robots]')"))
+        check("tiêu đề giữ nguyên văn cho bot AI; 'hỏi AI,' đi liền nhau", await pg.evaluate("document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim()==='Khi khách hàng hỏi AI, thương hiệu của bạn có được nhắc tên?'&&document.querySelector('.ask-wrap').getClientRects().length===1"))
+        check("ít nhất 4 liên kết tới /kiem-tra", await pg.evaluate("document.querySelectorAll('a[href=\"/kiem-tra\"]').length") >= 4)
+        check("ảnh hologram và 6 logo AI tải đủ", await pg.evaluate("[...document.images].every(i=>i.complete&&i.naturalWidth>0)&&document.querySelectorAll('.holo .tag.logo img').length===6"))
+        await pg.wait_for_timeout(8000)
+        check("hàng tên AI luôn một dòng khi có kết quả", await pg.evaluate("new Set([...document.querySelectorAll('.hero .engines span')].map(x=>Math.round(x.getBoundingClientRect().top))).size===1 && document.querySelectorAll('.hero .engines span.hit,.hero .engines span.miss').length>0"))
+        samples = await pg.evaluate("[...document.querySelectorAll('a[href=\"/bao-cao-audit-mau\"]')].map(a=>a.target)")
+        check("cả 3 nút báo cáo mẫu (đầu trang, dưới lịch 10 ngày, gói AI Brand Audit) mở /bao-cao-audit-mau ở tab mới", len(samples) == 3 and all(t == '_blank' for t in samples), samples)
+        await pg.evaluate("document.documentElement.style.scrollBehavior='auto'")
+        await pg.locator('[data-package="AI Brand Care"]').scroll_into_view_if_needed(); await pg.click('[data-package="AI Brand Care"]'); await pg.wait_for_timeout(900)
+        check("'Nhận báo giá' chọn sẵn đúng gói và đặt con trỏ vào Họ tên", await pg.evaluate("document.querySelector('#leadForm [name=package]').value==='AI Brand Care'&&document.activeElement.name==='name'"))
+        check("không còn tên gói cũ 'Intelligence'", "Intelligence" not in await pg.content())
+        r = await pg.goto(BASE + "/site/bao-cao-audit-mau.html"); await pg.wait_for_timeout(800)
+        check("báo cáo mẫu có thẻ noindex", await pg.evaluate("(document.querySelector('meta[name=robots]')||{}).content||''") == "noindex, nofollow")
+        html = await pg.content()
+        check("báo cáo mẫu không gọi Tailwind CDN, dùng CSS cố định", "cdn.tailwindcss.com" not in html and await pg.evaluate("[...document.styleSheets].some(s=>(s.href||'').endsWith('/site/bao-cao-audit-mau.css'))"))
+        check("báo cáo mẫu được định dạng (phông và màu theo cấu hình riêng)", await pg.evaluate("getComputedStyle(document.body).fontFamily.startsWith('Inter')"))
+        for w in (390, 820):
+            m = await b.new_page(viewport={"width": w, "height": 844}); await m.goto(BASE + "/site/home.html"); await m.wait_for_timeout(800)
+            check(f"landing {w}px không tràn ngang", not await m.evaluate("document.documentElement.scrollWidth>innerWidth+1")); await m.close()
+        check("không có lỗi JavaScript", not errs, errs)
+        await b.close()
+    print("\nTẤT CẢ ĐẠT" if ok else "\nCÓ LỖI"); sys.exit(0 if ok else 1)
+asyncio.run(main())

@@ -7,8 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Kết quả AI Health Check – brand.ai.vn</title>
 <link rel="icon" type="image/png" href="/site/assets/favicon.png">
-<meta name="theme-color" content="#030B1C">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@700;800&amp;family=Nunito:wght@400;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<meta name="theme-color" content="#02040C">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
 <link rel="stylesheet" href="/site/site.css">
 </head>
 <body>
@@ -27,7 +27,7 @@
   var nv = /[?&]nv=1/.test(location.search) ? '&nv=1' : '';
   BAI.api('/api/hc?op=report&t=' + m[1] + nv).then(render).catch(function (e) {
     if (e.code === 'report_expired') {
-      root.innerHTML = '<span class="tag">// BÁO CÁO AI HEALTH CHECK</span><h1 class="k-h1" style="font-size:clamp(32px,4.6vw,50px)">' + esc(e.message) + '</h1>' +
+      root.innerHTML = '<span class="tag">Báo cáo AI Health Check</span><h1 class="k-h1" style="font-size:clamp(32px,4.6vw,50px)">' + esc(e.message) + '</h1>' +
         '<p class="lead">Đường dẫn báo cáo có hiệu lực 30 ngày. Cần xem lại kết quả hoặc phân tích sâu hơn, hãy liên hệ NetSpace; sau 30 ngày kể từ lần kiểm tra trước, bạn có thể chạy lại Health Check miễn phí.</p>' +
         '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px"><a class="btn" href="/#dat-lich">Đặt lịch tư vấn</a><a class="btn ghost" href="/kiem-tra">Chạy AI Health Check</a></div>';
       return;
@@ -60,12 +60,12 @@
     var t1 = ang(target), band = '';
     if (lo != null && hi != null) { var a1 = ang(lo), a2 = ang(hi), large = (hi - lo) > 0.5 ? 1 : 0; band = '<path d="M' + a1[0].toFixed(1) + ' ' + a1[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 ' + large + ' 1 ' + a2[0].toFixed(1) + ' ' + a2[1].toFixed(1) + '" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="30"></path>'; }
     return '<svg class="r-gauge" role="img" aria-label="AI nhận ra đúng ' + pc(rate) + ', mục tiêu ' + pc(target) + '" viewBox="0 0 220 220">' +
-      '<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + (ok ? '#22D3EE' : '#FF8A9F') + '"></stop><stop offset="1" stop-color="' + (ok ? '#0A5CF5' : '#FF5C7A') + '"></stop></linearGradient></defs>' +
-      '<circle cx="110" cy="110" r="104" fill="none" stroke="#22D3EE" stroke-opacity=".22" stroke-width="5" stroke-dasharray="2 9"></circle>' +
+      '<defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + (ok ? '#3FD0FF' : '#FF8A9F') + '"></stop><stop offset="1" stop-color="' + (ok ? '#1E6BFF' : '#FF5FB8') + '"></stop></linearGradient></defs>' +
+      '<circle cx="110" cy="110" r="104" fill="none" stroke="#3FD0FF" stroke-opacity=".22" stroke-width="5" stroke-dasharray="2 9"></circle>' +
       '<circle cx="110" cy="110" r="' + R + '" fill="none" stroke="#132C5C" stroke-width="18"></circle>' + band +
       '<circle cx="110" cy="110" r="' + R + '" fill="none" stroke="url(#rg)" stroke-width="18" stroke-linecap="round" stroke-dasharray="' + d + ' ' + C.toFixed(1) + '" transform="rotate(-90 110 110)"></circle>' +
-      '<circle cx="' + t1[0].toFixed(1) + '" cy="' + t1[1].toFixed(1) + '" r="7" fill="#B6F35A" stroke="#030B1C" stroke-width="3"></circle>' +
-      '<text x="110" y="112" text-anchor="middle" font-family="Saira Semi Condensed, sans-serif" font-size="48" font-weight="800" fill="#fff">' + pc(rate) + '</text>' +
+      '<circle cx="' + t1[0].toFixed(1) + '" cy="' + t1[1].toFixed(1) + '" r="7" fill="#7FE6FF" stroke="#030B1C" stroke-width="3"></circle>' +
+      '<text x="110" y="112" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="48" font-weight="800" fill="#fff">' + pc(rate) + '</text>' +
       '<text x="110" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#93A8CF">MỤC TIÊU ' + pc(target) + '</text></svg>';
   }
   function scoreDots(sc) { var s = ''; for (var i = 0; i < 4; i++) s += '<span class="' + (sc != null && i < sc ? 'on' : '') + '"></span>'; return '<div class="bar4" aria-hidden="true">' + s + '</div>'; }
@@ -86,7 +86,7 @@
       '<div class="print-only" style="margin-bottom:14px"><img src="/site/assets/logo-dark.webp" alt="brand.ai.vn" style="height:26px;width:auto"></div>' +
       '<section class="r-hero">' +
         '<div style="min-width:0">' +
-          '<span class="tag">// KẾT QUẢ AI HEALTH CHECK · ' + esc(date) + '</span>' +
+          '<span class="tag">Kết quả AI Health Check · ' + esc(date) + '</span>' +
           '<h1 class="k-h1">' + esc(r.brand) + '</h1>' +
           '<p class="r-domain"><a href="' + esc(r.website) + '" target="_blank" rel="noopener">' + esc(r.domain) + '</a></p>' +
           '<p class="r-verdict"><span class="k-dot"></span>' + esc(verdict) + '</p>' +
@@ -99,53 +99,53 @@
       '</section>' +
 
       /* 2. Ba chỉ số */
-      '<section class="r-sec"><span class="tag">// 01_CHỈ SỐ CHÍNH</span><h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
-        '<div class="card r-kpi"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#22D3EE' : '#FF5C7A') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>' +
-        '<div class="card r-kpi"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#22D3EE' : '#FF5C7A') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>' +
-        '<div class="card r-kpi"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3D7BFF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. AI tìm thấy và dùng website của bạn làm căn cứ.</p></div>' +
+      '<section class="r-sec"><span class="tag">01 · Chỉ số chính</span><h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
+        '<div class="card r-kpi"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>' +
+        '<div class="card r-kpi"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>' +
+        '<div class="card r-kpi"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. AI tìm thấy và dùng website của bạn làm căn cứ.</p></div>' +
       '</div></section>' +
 
       /* 3. So sánh nền tảng */
-      '<section class="r-sec"><span class="tag">// 02_SO SÁNH NỀN TẢNG</span><h2 class="r-h2">Từng AI nhìn ' + esc(r.brand) + ' thế nào</h2>' +
+      '<section class="r-sec"><span class="tag">02 · So sánh nền tảng</span><h2 class="r-h2">Từng AI nhìn ' + esc(r.brand) + ' thế nào</h2>' +
       '<div class="card r-table" role="table" aria-label="So sánh các nền tảng AI">' +
         '<div class="r-row r-head" role="row"><span role="columnheader">Nền tảng</span><span role="columnheader">Nhận ra đúng</span><span role="columnheader">Mô tả đúng</span><span role="columnheader">Trích dẫn website</span><span role="columnheader">Nhầm lẫn</span></div>' +
         eng.map(function (e) {
           var ok = e.judged && e.known / e.judged >= 0.75;
           return '<div class="r-row" role="row"><span role="cell"><b>' + esc(e.label) + '</b>' + (e.failed ? '<small class="err"> · ' + e.failed + ' lỗi</small>' : '') + '</span>' +
-            '<span role="cell">' + mini(e.known, e.judged, ok ? '#22D3EE' : '#FF5C7A') + '</span>' +
+            '<span role="cell">' + mini(e.known, e.judged, ok ? '#3FD0FF' : '#FF5FB8') + '</span>' +
             '<span role="cell"><div class="r-mini">' + scoreDots(e.accuracy == null ? null : Math.round(e.accuracy)) + '<span>' + dec(e.accuracy) + '</span></div></span>' +
-            '<span role="cell">' + mini(e.cites, e.answered, '#3D7BFF') + '</span>' +
+            '<span role="cell">' + mini(e.cites, e.answered, '#3FA0FF') + '</span>' +
             '<span role="cell">' + ((e.confused || []).length ? '<span class="r-st bad">' + e.confused.length + ' câu</span>' : '<span class="r-st ok">Không</span>') + '</span></div>';
         }).join('') +
       '</div></section>' +
 
       /* 4. Nhầm lẫn thực thể */
-      (conf.length ? '<section class="r-sec"><span class="tag" style="color:#FF5C7A">// 03_RỦI RO NHẦM LẪN</span><h2 class="r-h2">AI đang nhầm bạn với ' + conf.length + ' tổ chức khác</h2>' +
+      (conf.length ? '<section class="r-sec"><span class="tag" style="color:#FF5FB8">03 · Rủi ro nhầm lẫn</span><h2 class="r-h2">AI đang nhầm bạn với ' + conf.length + ' tổ chức khác</h2>' +
         '<div class="card r-confuse"><p>Khi có nhiều thực thể trùng tên, AI dễ trộn thông tin của tổ chức khác vào câu trả lời về bạn. Đây là nguyên nhân thường gặp khiến điểm "mô tả đúng" thấp (tiêu chí 2.1, 2.5).</p><div class="r-cchips">' +
         conf.slice(0, 12).map(function (c) { return '<span class="r-cchip"><b>' + esc(c.name) + '</b><small>' + c.ais.length + ' AI · ' + esc(c.ais.join(', ')) + '</small></span>'; }).join('') + '</div></div></section>' : '') +
 
       /* 5. AI đang nói gì */
-      '<section class="r-sec"><span class="tag">// 04_TRÍCH ĐOẠN</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Câu trả lời cho câu hỏi "' + esc(r.brand) + ' là công ty gì?". Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
+      '<section class="r-sec"><span class="tag">04 · Trích đoạn</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Câu trả lời cho câu hỏi "' + esc(r.brand) + ' là công ty gì?". Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
         eng.filter(function (e) { return e.excerpt; }).map(function (e, i) {
           return '<details class="card r-quote"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(e.label) + '</b><span>biết đúng ' + e.known + '/' + e.judged + ' · mô tả ' + dec(e.accuracy) + '/4</span><i aria-hidden="true">+</i></summary><blockquote>' + clean(e.excerpt) + '</blockquote>' +
             ((e.confused || []).length ? '<p class="r-qconf">Có lúc nhầm với: ' + esc(e.confused.join(' · ')) + '</p>' : '') + '</details>';
         }).join('') + '</div></section>' +
 
       /* 6. Kỹ thuật */
-      '<section class="r-sec"><span class="tag">// 05_KỸ THUẬT</span><h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
+      '<section class="r-sec"><span class="tag">05 · Kỹ thuật</span><h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
         checks.map(function (c) {
           var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2);
           return '<div class="card r-check"><div class="r-kpi-top"><b>' + esc(c.name) + (/^\d/.test(c.id) ? ' <small>' + esc(c.id) + '</small>' : '') + '</b>' + st + '</div>' + (s == null ? '' : scoreDots(s)) + '<p>' + esc(c.note) + '</p></div>';
         }).join('') + '</div></section>' +
 
       /* 7. Việc nên làm */
-      '<section class="r-sec"><span class="tag" style="color:#B6F35A">// 06_HÀNH ĐỘNG</span><h2 class="r-h2">3 việc nên làm trước</h2><div class="r-todo">' +
+      '<section class="r-sec"><span class="tag" style="color:#7FE6FF">06 · Hành động</span><h2 class="r-h2">3 việc nên làm trước</h2><div class="r-todo">' +
         (r.actions || []).map(function (a, i) { var t = tags(a); return '<div class="card r-todo-i"><span class="r-n">0' + (i + 1) + '</span><div><b>' + esc(t.text) + '</b>' + (t.crit.length ? '<div class="r-crit">' + t.crit.map(function (c) { return '<span>Tiêu chí ' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div></div>'; }).join('') +
       '</div></section>' +
 
       /* 8. Phương pháp + kêu gọi */
       '<section class="r-sec r-two">' +
-        '<div class="card r-method"><span class="tag">// PHƯƠNG PHÁP</span><ul>' +
+        '<div class="card r-method"><span class="tag">Phương pháp</span><ul>' +
           '<li>6 câu hỏi về chính thương hiệu, gửi tới ' + nAI + ' nền tảng AI có bật tìm kiếm web.</li>' +
           '<li>Mỗi câu trả lời được AI giám khảo chấm theo dữ kiện trên website chính thức (nhận ra đúng, mô tả đúng 0–4, nhầm lẫn).</li>' +
           '<li>Khoảng tin cậy 95% tính theo phương pháp Wilson trên ' + (rec.n || 0) + ' câu trả lời.</li>' +

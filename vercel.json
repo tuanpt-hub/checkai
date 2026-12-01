@@ -75,6 +75,16 @@
       "destination": "/site/kiem-tra"
     },
     {
+      "source": "/bao-cao-audit-mau",
+      "has": [
+        {
+          "type": "host",
+          "value": "brand.ai.vn"
+        }
+      ],
+      "destination": "/site/bao-cao-audit-mau"
+    },
+    {
       "source": "/r/:token",
       "has": [
         {
@@ -292,7 +302,7 @@
       ]
     },
     {
-      "source": "/site/(site\\.css|site\\.js)",
+      "source": "/site/(site\\.css|site\\.js|home\\.css|home\\.js|bao-cao-audit-mau\\.css)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -310,6 +320,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=2592000, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/bao-cao-audit-mau",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/site/bao-cao-audit-mau(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     }
