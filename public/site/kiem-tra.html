@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
 <link rel="stylesheet" href="/site/site.css">
 </head>
-<body>
+<body class="hc-layout">
 <header class="top"><div class="in"><a class="brand" href="/" aria-label="brand.ai.vn – trang chủ"><img src="/site/assets/logo-white.webp" alt="brand.ai.vn" width="191" height="32"><span class="brand-tag">AI BRAND READINESS<br>BY NETSPACE</span></a><a class="cta" href="/#dat-lich"><span>Đặt lịch<span class="more"> tư vấn</span></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></div></header>
 <div class="k-page">
 <main class="k-main">
@@ -40,7 +40,8 @@
     <form class="f" id="hcForm" novalidate>
       <label>Tên thương hiệu<input type="text" name="brand" required maxlength="120" placeholder="Ví dụ: NetSpace" autocomplete="organization"></label>
       <label>Website<input type="url" name="website" required maxlength="300" placeholder="https://" autocomplete="url"></label>
-      <label class="full">Email nhận kết quả<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+      <label>Email nhận kết quả<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+      <label><span>Số điện thoại <span class="opt">(không bắt buộc)</span></span><input type="tel" name="phone" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Ví dụ: 0912 345 678"></label>
       <label><span>Họ tên <span class="opt">(không bắt buộc)</span></span><input type="text" name="name" maxlength="120" autocomplete="name"></label>
       <label><span>Công ty <span class="opt">(không bắt buộc)</span></span><input type="text" name="company" maxlength="200"></label>
       <label class="check full"><input type="checkbox" name="consent" required><span>Tôi đồng ý để NetSpace xử lý dữ liệu cá nhân trong biểu mẫu này để thực hiện AI Health Check, gửi kết quả và liên hệ tư vấn.</span></label>
@@ -98,7 +99,11 @@
 </section>
 </main>
 </div>
-<footer class="foot"><div class="in">brand.ai.vn là dịch vụ AI Brand Readiness của Công ty Cổ phần Công nghệ &amp; Truyền thông Không Gian Số (NetSpace). Trụ sở: Tầng 3, Tòa nhà Mipec, 229 Tây Sơn, Phường Kim Liên, Hà Nội.</div></footer>
+<footer class="foot hc-footer"><div class="hc-footer-in">
+  <img src="/site/assets/logo-white.webp" alt="brand.ai.vn" width="167" height="28">
+  <div class="addr"><small>Dịch vụ AI Brand Readiness của NetSpace – Công ty Cổ phần Công nghệ &amp; Truyền thông Không Gian Số</small>Tầng 3, Tòa nhà Mipec, 229 Tây Sơn, Phường Kim Liên, Hà Nội<br>DD1 - DD1A Bạch Mã, Phường Hòa Hưng, Quận 10, TP. Hồ Chí Minh</div>
+  <nav aria-label="Liên kết chân trang"><a href="/#goi">Dịch vụ</a><a href="/#hoi-dap">Hỏi đáp</a><a href="/#dat-lich">Liên hệ</a></nav>
+</div></footer>
 <script src="/site/site.js"></script>
 <script>
 (function () {
@@ -125,11 +130,12 @@
     if (v('brand').length < 2) return BAI.msg(msg, 'Vui lòng nhập tên thương hiệu.', 'err');
     if (!v('website')) return BAI.msg(msg, 'Vui lòng nhập website.', 'err');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return BAI.msg(msg, 'Email chưa đúng định dạng.', 'err');
+    if (v('phone') && !/^\+?[0-9][0-9 .()-]{7,18}[0-9]$/.test(v('phone'))) return BAI.msg(msg, 'Số điện thoại chưa đúng định dạng.', 'err');
     if (!form.elements.consent.checked) return BAI.msg(msg, 'Vui lòng đồng ý với việc xử lý dữ liệu cá nhân để nhận kết quả.', 'err');
     var btn = form.querySelector('button'); btn.disabled = true; BAI.msg(msg, 'Đang gửi…');
     try {
       var a = BAI.attr();
-      var r = await BAI.api('/api/hc?op=start', { brand: v('brand'), website: v('website'), email: v('email'), name: v('name'), company: v('company'), consent: true, turnstile: ts ? ts.token() : '', utm: a.utm, referrer: a.referrer });
+      var r = await BAI.api('/api/hc?op=start', { brand: v('brand'), website: v('website'), email: v('email'), phone: v('phone'), name: v('name'), company: v('company'), consent: true, turnstile: ts ? ts.token() : '', utm: a.utm, referrer: a.referrer });
       if (!r.emailSent && !r.devVerifyUrl) throw new Error('Chưa gửi được email xác nhận. Vui lòng thử lại hoặc liên hệ NetSpace.');
       ts.reset();
       $('mailTo').textContent = v('email'); show('stMail');

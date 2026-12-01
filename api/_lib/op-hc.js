@@ -71,7 +71,7 @@ export const start = route(async (req, res) => {
   const day = new Date(Date.now() - 86400_000).toISOString();
   if (must(await rest('GET', `health_checks?email=eq.${encodeURIComponent(f.email)}&created_at=gte.${day}&select=id`)).length >= 3)
     throw new HttpError(429, 'too_many_requests', 'Email này đã đăng ký nhiều lần trong 24 giờ. Kiểm tra hộp thư (kể cả thư rác) hoặc thử lại sau.');
-  const leadRow = await insert1('leads', { source: 'health_check', name: f.name || null, company: f.company || null, brand: f.brand, website: f.website, email: f.email,
+  const leadRow = await insert1('leads', { source: 'health_check', name: f.name || null, company: f.company || null, brand: f.brand, website: f.website, email: f.email, phone: f.phone || null,
     consent_at: new Date().toISOString(), consent_text: CONSENT_TEXT, ...at, ip_hash: ipHash(req) });
   const token = newT();
   await insert1('health_checks', { lead_id: leadRow.id, brand: f.brand, website: f.website, domain, email: f.email, status: 'pending',
