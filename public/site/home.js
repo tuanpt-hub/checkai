@@ -28,7 +28,7 @@ if(reduce){HIT.forEach((_,i)=>showResult(i));}else{if('IntersectionObserver'in w
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
   if(reduce){set('s-sent s-ans s-done');return}
   once(box,()=>loop(),.35);
-  async function loop(){for(;;){while(!visible(box))await wait(500);set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
+  async function loop(){for(;;){while(!visible(box))await wait(500);st.textContent='sẵn sàng';txt.textContent='';await wait(500);
     for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
     txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
     set('s-sent s-ans');await wait(6*260+500);set('s-sent s-ans s-done');st.textContent='đã trả lời';await wait(6500)}}})();
