@@ -64,6 +64,7 @@ export const start = route(async (req, res) => {
   const b = await readJson(req, 20_000);
   await verifyTurnstile(req, b.turnstile);
   const f = cleanHcForm(b), domain = domainOf(f.website), at = attribution(b);
+  if (!hcEngines().length) throw new HttpError(503, 'not_configured', 'Dịch vụ kiểm tra chưa sẵn sàng.');
   const since = new Date(Date.now() - cooldownDays() * 86400_000).toISOString();
   if (must(await rest('GET', `health_checks?domain=eq.${encodeURIComponent(domain)}&status=eq.done&created_at=gte.${since}&select=id&limit=1`)).length)
     throw new HttpError(409, 'recent_check', `Tên miền ${domain} đã được kiểm tra trong ${cooldownDays()} ngày qua; kết quả đã gửi về email đăng ký lúc đó. Cần phân tích sâu hơn, hãy đặt lịch tư vấn.`);
@@ -94,7 +95,7 @@ export const verify = route(async (req, res) => {
   if (!hc) throw new HttpError(404, 'bad_link', 'Đường dẫn không hợp lệ hoặc đã được dùng.');
   if (hc.status === 'done') return ok(res, { done: true, reportUrl: `/r/${hc.report_token}`, brand: hc.brand });
   if (hc.status === 'failed') throw new HttpError(410, 'hc_failed', 'Lượt kiểm tra này không hoàn tất. Hãy đăng ký lại.');
-  if (hc.status === 'pending' && Date.parse(hc.verify_expires_at) < Date.now()) throw new HttpError(410, 'link_expired', 'Đường dẫn đã quá 24 giờ. Hãy đăng ký lại.');
+  if (Date.parse(hc.verify_expires_at) < Date.now()) throw new HttpError(410, 'link_expired', 'Đường dẫn đã quá 24 giờ. Hãy đăng ký lại.');
   const engines = hc.status === 'running' && hc.engines && hc.engines.length ? hc.engines : hcEngines();
   if (!engines.length) throw new HttpError(503, 'not_configured', 'Hệ thống tạm chưa sẵn sàng. Thử lại sau.');
   const patch = { session_hash: null, session_expires_at: new Date(Date.now() + 2 * 3600_000).toISOString() };
@@ -113,7 +114,7 @@ export const scan = route(async (req, res) => {
   allowMethods(req, ['POST']);
   sameOrigin(req);
   const hc = await hcFromSession(req);
-  if (hc.scan) return ok(res, { ok: !hc.scan.error });
+  if (hc.scan && !hc.scan.error) return ok(res, { ok: true, cached: true });
   let result;
   try { result = await runScan(normalizeTarget(hc.website)); } catch (e) { result = { error: String((e && e.message) || 'Không quét được website.').slice(0, 300) }; }
   const saved = await rest('PATCH', `health_checks?id=eq.${hc.id}`, { body: { scan: result } });
@@ -130,15 +131,19 @@ export const probe = route(async (req, res) => {
   const b = await readJson(req, 2_000), qid = String(b.qid || ''), engine = String(b.engine || '');
   if (!QIDS.includes(qid) || !(hc.engines || []).includes(engine)) throw new HttpError(400, 'bad_probe', 'Câu hỏi hoặc AI không hợp lệ.');
   const prev = must(await rest('GET', `health_check_answers?hc_id=eq.${hc.id}&qid=eq.${qid}&engine=eq.${engine}&select=id,error`))[0];
-  if (prev) return ok(res, { qid, engine, ok: !prev.error, cached: true });
+  if (prev && !prev.error) return ok(res, { qid, engine, ok: true, cached: true });
+  if (prev && b.retry !== true) return ok(res, { qid, engine, ok: false, cached: true });
+  // Preserve enough calls for one judge attempt per engine.
+  if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return ok(res, { qid, engine, ok: false, cached: true, retryExhausted: true });
   await takeCall(hc.id);
   let row;
   try {
     const r = await ask(engine, { prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web: true,
       maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Date.now() + 100_000 });
-    row = { text: String(r.text || '').slice(0, 6000), sources: (r.sources || []).slice(0, 15), model: r.model || null };
+    const text = String(r.text || '').trim().slice(0, 6000);
+    row = text ? { text, sources: (r.sources || []).slice(0, 15), model: r.model || null, error: null } : { error: 'empty_response' };
   } catch (e) { row = { error: String((e && e.code) || 'error').slice(0, 60) }; }
-  const saved = await rest('POST', 'health_check_answers?on_conflict=hc_id,qid,engine', { body: { hc_id: hc.id, qid, engine, ...row }, prefer: 'resolution=ignore-duplicates,return=minimal' });
+  const saved = prev ? await rest('PATCH', `health_check_answers?id=eq.${prev.id}&error=not.is.null`, { body: row }) : await rest('POST', 'health_check_answers?on_conflict=hc_id,qid,engine', { body: { hc_id: hc.id, qid, engine, ...row }, prefer: 'resolution=ignore-duplicates,return=minimal' });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được câu trả lời AI.');
   ok(res, { qid, engine, ok: !row.error });
 });
@@ -154,7 +159,7 @@ export const finish = route(async (req, res) => {
   if (answers.filter(a => a.text && !a.error).length < Math.ceil(expected / 2)) throw new HttpError(409, 'insufficient_answers', 'Chưa đủ dữ liệu AI để lập báo cáo.');
   const judged = {};
   const judgeEngine = async (e) => {
-    const list = answers.filter((a) => a.engine === e && a.text).sort((x, y) => x.qid.localeCompare(y.qid));
+    const list = answers.filter((a) => a.engine === e && a.text && !a.error).sort((x, y) => x.qid.localeCompare(y.qid));
     if (!list.length) return;
     try {
       const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500 },
@@ -165,6 +170,7 @@ export const finish = route(async (req, res) => {
   const queue = [...(hc.engines || [])];
   await Promise.all(Array.from({length: Math.min(3, queue.length)}, async () => { while (queue.length) await judgeEngine(queue.shift()); }));
   const report = buildReport(hc, answers, judged), token = newT();
+  if (report.coverage.judged < Math.ceil(expected / 2)) throw new HttpError(409, 'insufficient_judgments', 'Chưa đủ dữ liệu được chấm điểm. Vui lòng chạy tiếp hoặc liên hệ tư vấn.');
   const up = await rest('PATCH', `health_checks?id=eq.${hc.id}&status=eq.running`, { body: { status: 'done', report, report_token: token, finished_at: new Date().toISOString(), report_expires_at: new Date(Date.now() + REPORT_DAYS() * 86400_000).toISOString(), session_hash: null }, prefer: 'return=representation' });
   if (!rows(up) || !up.json.length) throw new HttpError(409, 'conflict', 'Báo cáo đã được lập ở một phiên khác.');
   const url = `${siteUrl()}/r/${token}`;
