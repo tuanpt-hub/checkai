@@ -3,9 +3,9 @@
   --bg0:#050D2E; --bg1:#07123A; --bg2:#0B1F66; --royal:#123AA8; --blue:#1E6BFF; --cyan:#3FD0FF; --violet:#9B5CFF; --pink:#FF5FB8;
   --text:#EAF1FF; --soft:#B7C6EE; --dim:#8396C8; --line:rgba(120,170,255,.22); --glass:rgba(20,45,120,.38);
   --f:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
-  --t-hero:clamp(2.125rem,1.35rem + min(3vw,76.80000000000001px),3.625rem); --t-h2:clamp(1.75rem,1.2rem + min(2.3vw,58.879999999999995px),3rem); --t-h3:clamp(1.25rem,1.1rem + min(.6vw,15.36px),1.625rem);
+  --t-hero:clamp(2.125rem,1.35rem + min(3vw,76.8px),3.625rem); --t-h2:clamp(1.75rem,1.2rem + min(2.3vw,58.88px),3rem); --t-h3:clamp(1.25rem,1.1rem + min(.6vw,15.36px),1.625rem);
   --t-lead:clamp(1rem,.95rem + min(.3vw,7.68px),1.1875rem); --t-body:clamp(1rem,.97rem + min(.12vw,3.072px),1.0625rem);
-  --section:clamp(4.5rem,2.8rem + min(6.5vw,166.4px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,76.80000000000001px),4rem); --wrap:75rem;
+  --section:clamp(4.5rem,2.8rem + min(6.5vw,166.4px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,76.8px),4rem); --wrap:75rem;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg0)}
@@ -102,15 +102,15 @@ p{margin:0;max-width:58ch}
 /* Đổi mới + chỉ số */
 .innov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:center}
 .innov p{margin-top:1.5rem;color:var(--soft);text-align:justify;hyphens:auto}
-.innov .title-l{padding-bottom:clamp(2rem,min(6vw,153.60000000000002px),6rem)}
+.innov .title-l{padding-bottom:clamp(2rem,min(6vw,153.6px),6rem)}
 .globe{position:relative;aspect-ratio:1.25/1;width:100%}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%}
-.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(-5rem,max(-6vw,-153.60000000000002px),-2rem);border-radius:1rem;background:rgba(30,60,150,.32);border:1px solid rgba(130,170,255,.25);backdrop-filter:blur(0.875rem);-webkit-backdrop-filter:blur(0.875rem);box-shadow:0 1.875rem 3.75rem -30px rgba(0,10,40,.9)}
+.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(-5rem,max(-6vw,-153.6px),-2rem);border-radius:1rem;background:rgba(30,60,150,.32);border:1px solid rgba(130,170,255,.25);backdrop-filter:blur(0.875rem);-webkit-backdrop-filter:blur(0.875rem);box-shadow:0 1.875rem 3.75rem -30px rgba(0,10,40,.9)}
 .stat{padding:1.6rem 1.5rem}
 .stat+.stat{border-left:1px solid rgba(130,170,255,.25)}
 .stat small{display:block;font-size:.875rem;color:var(--soft);line-height:1.45}
 .stat small::after{content:"";display:block;width:1.875rem;height:2px;margin-top:.55rem;background:var(--cyan)}
-.stat b{display:block;font-size:clamp(1.875rem,1.4rem + min(1.6vw,40.96000000000001px),2.75rem);font-weight:600;margin-top:.6rem;text-shadow:0 0 1.375rem rgba(63,208,255,.45)}
+.stat b{display:block;font-size:clamp(1.875rem,1.4rem + min(1.6vw,40.96px),2.75rem);font-weight:600;margin-top:.6rem;text-shadow:0 0 1.375rem rgba(63,208,255,.45)}
 .stat cite{display:block;font-style:normal;font-size:.75rem;color:var(--dim);margin-top:.35rem}
 .insight{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1rem 2.5rem;margin-top:2.5rem;text-align:center}
 .insight .pill{display:flex;align-items:baseline;gap:.6rem;font-size:.9375rem;color:var(--soft)}
@@ -359,7 +359,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 @media (prefers-reduced-motion:reduce){.why-bar i{width:var(--w)}}
 
 /* ===== Tháp 6 lớp ===== */
-.tower{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1.5rem,1rem + min(3vw,76.80000000000001px),4rem);align-items:center}
+.tower{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1.5rem,1rem + min(3vw,76.8px),4rem);align-items:center}
 .tower-art svg{width:100%;max-width:28.75rem;margin:0 auto;display:block;overflow:visible;filter:drop-shadow(0 1.875rem 2.5rem rgba(0,0,0,.6))}
 .tower-art text{font:500 0.9375rem "Plus Jakarta Sans",sans-serif;fill:#C9D5F2}.tower-art text .n{font-weight:800;fill:#7FE6FF}.pl.hl text{fill:#fff}
 .pl{transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .3s}
@@ -551,7 +551,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 
 /* ===== Máy tính (từ 1.025px): chữ gọn hơn, khoảng cách giữa các khối đều và ngắn hơn ===== */
 @media (min-width:1025px){
-  :root{--t-hero:clamp(2.75rem,1.6rem + min(1.8vw,46.080000000000005px),3.25rem);--t-h2:clamp(2rem,1.3rem + min(1.2vw,30.72px),2.5rem);--t-h3:1.3125rem;--t-lead:1.0625rem;--t-body:1rem;--section:clamp(4.5rem,2rem + min(3.5vw,89.60000000000001px),6rem)}
+  :root{--t-hero:clamp(2.75rem,1.6rem + min(1.8vw,46.08px),3.25rem);--t-h2:clamp(2rem,1.3rem + min(1.2vw,30.72px),2.5rem);--t-h3:1.3125rem;--t-lead:1.0625rem;--t-body:1rem;--section:clamp(4.5rem,2rem + min(3.5vw,89.6px),6rem)}
   /* mỗi mục chỉ có khoảng đệm phía trên → không cộng dồn hai lần giữa hai mục */
   main > .section{padding-top:var(--section)!important;padding-bottom:0!important}
   #dat-lich{padding-bottom:var(--section)!important}
@@ -573,25 +573,25 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 
 /* Fluid desktop: full viewport container, bounded readable text and artwork. */
 @media (min-width:1025px){
-  :root{--wrap:2560px;--gutter:clamp(1.5rem,min(3vw,76.80000000000001px),6rem);--t-hero:clamp(2.75rem,min(3.2vw,81.92000000000002px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,53.760000000000005px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,32px),2rem);--t-lead:clamp(1rem,min(1.15vw,29.439999999999998px),1.375rem);--t-body:clamp(1rem,min(1.05vw,26.880000000000003px),1.25rem)}
+  :root{--wrap:2560px;--gutter:clamp(1.5rem,min(3vw,76.8px),6rem);--t-hero:clamp(2.75rem,min(3.2vw,81.92px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,53.76px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,32px),2rem);--t-lead:clamp(1rem,min(1.15vw,29.44px),1.375rem);--t-body:clamp(1rem,min(1.05vw,26.88px),1.25rem)}
   .wrap{width:100%;max-width:var(--wrap);margin-inline:auto}
-  .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(.75rem,min(1.8vw,46.080000000000005px),3rem)}
-  .nav ul{gap:clamp(.75rem,min(1.6vw,40.96000000000001px),2.75rem);flex-wrap:wrap}
+  .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(.75rem,min(1.8vw,46.08px),3rem)}
+  .nav ul{gap:clamp(.75rem,min(1.6vw,40.96px),2.75rem);flex-wrap:wrap}
   .nav ul a{white-space:nowrap}
-  .hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(1.5rem,min(3vw,76.80000000000001px),6rem)}
+  .hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(1.5rem,min(3vw,76.8px),6rem)}
   .hero{min-height:min(100svh,70rem)}
   .hero .lead{max-width:58ch}
   .holo{width:100%;max-width:min(100%,85svh,68rem);margin:0;justify-self:center}
-  .cards,.journey,.pillars,.layers{gap:clamp(1rem,min(1.8vw,46.080000000000005px),3rem)}
+  .cards,.journey,.pillars,.layers{gap:clamp(1rem,min(1.8vw,46.08px),3rem)}
   .cards{align-items:stretch}
   .cards .card{display:flex;flex-direction:column;align-items:center;min-width:0;padding:clamp(1.1rem,min(2vw,51.2px),3rem)}
   .cards .card ul{flex:1}
   .card h3{font-size:var(--t-h3)}
-  .card svg.iso{max-width:clamp(10rem,min(14vw,358.40000000000003px),18rem)}
+  .card svg.iso{max-width:clamp(10rem,min(14vw,358.4px),18rem)}
   .innov,.deliver,.cta-box,.tower{gap:clamp(2rem,min(4vw,102.4px),7rem)}
   .innov>*,.deliver>*,.cta-box>*,.tower>*{min-width:0}
   .innov p{text-align:start}
-  .tower-art svg{max-width:clamp(28.75rem,min(34vw,870.4000000000001px),52rem)}
+  .tower-art svg{max-width:clamp(28.75rem,min(34vw,870.4px),52rem)}
   .why,.duo,.mature{max-width:clamp(45rem,min(65vw,1664px),90rem)}
   .faq{max-width:clamp(52rem,min(72vw,1843.2px),96rem)}
   .holo .tally{max-width:96%;white-space:normal}
@@ -610,25 +610,9 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 }
 @media (min-width:1920px){
   .hero-grid{gap:clamp(3rem,min(4vw,102.4px),8rem)}
-  .title{margin-bottom:clamp(2.5rem,min(3vw,76.80000000000001px),5rem)}
-  .stat b{font-size:clamp(2.25rem,min(2.2vw,56.32000000000001px),4.5rem)}
-  .cta-box{padding:clamp(2.25rem,min(3vw,76.80000000000001px),5rem)}
+  .title{margin-bottom:clamp(2.5rem,min(3vw,76.8px),5rem)}
+  .stat b{font-size:clamp(2.25rem,min(2.2vw,56.32px),4.5rem)}
+  .cta-box{padding:clamp(2.25rem,min(3vw,76.8px),5rem)}
 }
 
-/* Ultrawide: keep the same horizontal layout as a 2560px viewport.
-   Backgrounds remain full bleed; header, content and footer share the cap. */
-@media (min-width:2560px){
-  :root{--gutter:76.8px;--t-hero:81.92px;--t-h2:53.76px;--t-h3:32px;--t-lead:1.375rem;--t-body:1.25rem}
-  .nav-in{gap:46.08px}
-  .nav ul{gap:2.56rem;gap:40.96px}
-  .hero-grid{gap:102.4px}
-  .cards,.journey,.pillars,.layers{gap:46.08px}
-  .cards .card{padding:3rem}
-  .innov,.deliver,.cta-box,.tower{gap:102.4px}
-  .tower-art svg{max-width:52rem}
-  .why,.duo,.mature{max-width:90rem}
-  .faq{max-width:96rem}
-  .title{margin-bottom:76.8px}
-  .stat b{font-size:56.32px}
-  .cta-box{padding:76.8px}
-}
+/* Above 2560px the centered content stops growing; decorative backgrounds remain full bleed. */
