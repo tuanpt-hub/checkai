@@ -147,6 +147,16 @@ Biến môi trường mới:
 
 SQL: chạy `supabase/migrations/003_leads_health_checks.sql` một lần. Kiểm thử: `node test/hc.mjs` (trong `npm test`) và `python3 test/ui-site.py` (cần `npm run dev:fake`; landing chạy thử ở `/site/home.html`).
 
+## Landing brand.ai.vn (thiết kế hologram)
+
+- `public/site/home.html` (nội dung, thẻ meta, dữ liệu có cấu trúc Organization/Service/FAQPage), `home.css`, `home.js` (hologram, nhãn AI quanh quả cầu, hiệu ứng, điều hướng); biểu mẫu tư vấn dùng `BAI.leadForm` trong `site.js` (Turnstile, gửi `/api/hc?op=lead`).
+- Ảnh: `public/site/assets/hero-sphere.webp`, `globe.webp` (ảnh render tạo bằng Canva); logo các nền tảng AI: `public/site/assets/ai/*.png` (logo chính thức do NetSpace cung cấp, đã tách nền, đổi trắng cho ChatGPT, Grok, Perplexity).
+- Liên kết: nút Health Check → `/kiem-tra`; "Nhận báo giá" → biểu mẫu, chọn sẵn gói; "Xem báo cáo (Audit) mẫu" → `/bao-cao-audit-mau` (tab mới).
+- **Báo cáo Audit mẫu:** `public/site/bao-cao-audit-mau.html` + `bao-cao-audit-mau.css` (Tailwind 3.4.17 biên dịch sẵn theo cấu hình riêng của báo cáo, thay CDN bị CSP chặn). Chặn lập chỉ mục bằng thẻ `<meta name="robots" content="noindex, nofollow">` và header `X-Robots-Tag` cho `/bao-cao-audit-mau` và `/site/bao-cao-audit-mau*`.
+- Tên gói: AI Health Check (Gói khám cơ bản), AI Brand Audit (Gói chuyên sâu), Transformation (Gói chữa bệnh), AI Brand Care (Chăm sóc hàng tháng – trước đây là Intelligence).
+- **Trang `/kiem-tra` và trang kết quả `/r/<mã>`** dùng chung `site.css`: phông Plus Jakarta Sans, lớp giao diện hologram ở cuối tệp (`@media screen`, nên bản in/PDF giữ nguyên nền trắng). Nền trang có màu gốc tối + dải chuyển màu chạy theo trang (không ghim `fixed`, vì iOS Safari không hỗ trợ và trang dài sẽ lộ nền trắng).
+- Kiểm thử: `python3 test/ui-landing.py`, `python3 test/ui-site.py`.
+
 ## Hồ sơ thương hiệu: AI đọc website / tệp hồ sơ và gợi ý (không bắt buộc)
 
 Vùng **Nguồn để AI gợi ý** ở đầu trang Hồ sơ: ô Website chính thức (trường `profile.website`) và ô tải tệp hồ sơ (PDF, Word .docx, PowerPoint .pptx, TXT/MD, tối đa 40MB). Nút **AI đọc và gợi ý** chạy nền (`gen:profile`).

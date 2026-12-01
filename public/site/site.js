@@ -34,7 +34,7 @@
       var ts = await tsPromise, id = ts.render(el, { sitekey: cfg.turnstileSiteKey, theme: 'dark', language: 'auto' });
       return { token: function () { return ts.getResponse(id) || ''; }, reset: function () { ts.reset(id); } };
     },
-    msg: function (el, text, kind) { if (!el) return; el.textContent = text || ''; el.style.color = kind === 'err' ? '#FFB3C1' : kind === 'ok' ? '#B6F35A' : '#D7E3F7'; },
+    msg: function (el, text, kind) { if (!el) return; el.textContent = text || ''; el.style.color = kind === 'err' ? '#FFB3C1' : kind === 'ok' ? '#7FE6FF' : '#D7E3F7'; },
     /** Biểu mẫu đặt lịch tư vấn trên landing. */
     leadForm: async function (form) {
       if (!form) return;
