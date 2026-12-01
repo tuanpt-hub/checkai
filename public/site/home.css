@@ -3,9 +3,9 @@
   --bg0:#050D2E; --bg1:#07123A; --bg2:#0B1F66; --royal:#123AA8; --blue:#1E6BFF; --cyan:#3FD0FF; --violet:#9B5CFF; --pink:#FF5FB8;
   --text:#EAF1FF; --soft:#B7C6EE; --dim:#8396C8; --line:rgba(120,170,255,.22); --glass:rgba(20,45,120,.38);
   --f:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
-  --t-hero:clamp(2.125rem,1.35rem + min(3vw,76.8px),3.625rem); --t-h2:clamp(1.75rem,1.2rem + min(2.3vw,58.88px),3rem); --t-h3:clamp(1.25rem,1.1rem + min(.6vw,15.36px),1.625rem);
-  --t-lead:clamp(1rem,.95rem + min(.3vw,7.68px),1.1875rem); --t-body:clamp(1rem,.97rem + min(.12vw,3.072px),1.0625rem);
-  --section:clamp(4.5rem,2.8rem + min(6.5vw,166.4px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,76.8px),4rem); --wrap:75rem;
+  --t-hero:clamp(2.125rem,1.35rem + min(3vw,43.2px),3.625rem); --t-h2:clamp(1.75rem,1.2rem + min(2.3vw,33.12px),3rem); --t-h3:clamp(1.25rem,1.1rem + min(.6vw,8.64px),1.625rem);
+  --t-lead:clamp(1rem,.95rem + min(.3vw,4.32px),1.1875rem); --t-body:clamp(1rem,.97rem + min(.12vw,1.728px),1.0625rem);
+  --section:clamp(4.5rem,2.8rem + min(6.5vw,93.6px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,43.2px),4rem); --wrap:75rem;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg0)}
@@ -31,7 +31,7 @@ p{margin:0;max-width:58ch}
 .skip{position:fixed;left:1rem;top:-60px;z-index:200;background:#fff;color:var(--bg1);padding:0.625rem 0.875rem;border-radius:0.375rem}.skip:focus{top:0.75rem}
 
 /* Tiêu đề mục căn giữa: nhãn nhỏ + vạch gạch chân, như ảnh tham khảo */
-.title{text-align:center;display:grid;justify-items:center;gap:.6rem;margin-bottom:clamp(2.5rem,1.8rem + min(2.5vw,64px),4rem)}
+.title{text-align:center;display:grid;justify-items:center;gap:.6rem;margin-bottom:clamp(2.5rem,1.8rem + min(2.5vw,36px),4rem)}
 .title small{font-size:.8125rem;font-weight:400;color:var(--cyan);letter-spacing:.04em}
 .title h2::after,.title-l h2::after{content:"";display:block;width:3.5rem;height:2px;margin:.9rem auto 0;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:2px}
 .title p{margin-top:.75rem;text-align:center}
@@ -102,15 +102,15 @@ p{margin:0;max-width:58ch}
 /* Đổi mới + chỉ số */
 .innov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2rem;align-items:center}
 .innov p{margin-top:1.5rem;color:var(--soft);text-align:justify;hyphens:auto}
-.innov .title-l{padding-bottom:clamp(2rem,min(6vw,153.6px),6rem)}
+.innov .title-l{padding-bottom:clamp(2rem,min(6vw,86.4px),6rem)}
 .globe{position:relative;aspect-ratio:1.25/1;width:100%}
 .globe canvas{position:absolute;inset:0;width:100%;height:100%}
-.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(-5rem,max(-6vw,-153.6px),-2rem);border-radius:1rem;background:rgba(30,60,150,.32);border:1px solid rgba(130,170,255,.25);backdrop-filter:blur(0.875rem);-webkit-backdrop-filter:blur(0.875rem);box-shadow:0 1.875rem 3.75rem -30px rgba(0,10,40,.9)}
+.stats{position:relative;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(-5rem,max(-6vw,-86.4px),-2rem);border-radius:1rem;background:rgba(30,60,150,.32);border:1px solid rgba(130,170,255,.25);backdrop-filter:blur(0.875rem);-webkit-backdrop-filter:blur(0.875rem);box-shadow:0 1.875rem 3.75rem -30px rgba(0,10,40,.9)}
 .stat{padding:1.6rem 1.5rem}
 .stat+.stat{border-left:1px solid rgba(130,170,255,.25)}
 .stat small{display:block;font-size:.875rem;color:var(--soft);line-height:1.45}
 .stat small::after{content:"";display:block;width:1.875rem;height:2px;margin-top:.55rem;background:var(--cyan)}
-.stat b{display:block;font-size:clamp(1.875rem,1.4rem + min(1.6vw,40.96px),2.75rem);font-weight:600;margin-top:.6rem;text-shadow:0 0 1.375rem rgba(63,208,255,.45)}
+.stat b{display:block;font-size:clamp(1.875rem,1.4rem + min(1.6vw,23.04px),2.75rem);font-weight:600;margin-top:.6rem;text-shadow:0 0 1.375rem rgba(63,208,255,.45)}
 .stat cite{display:block;font-style:normal;font-size:.75rem;color:var(--dim);margin-top:.35rem}
 .insight{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1rem 2.5rem;margin-top:2.5rem;text-align:center}
 .insight .pill{display:flex;align-items:baseline;gap:.6rem;font-size:.9375rem;color:var(--soft)}
@@ -192,7 +192,7 @@ details[open] summary::after{transform:rotate(45deg)}
 details p{padding:0 1.4rem 1.3rem;color:var(--soft)}
 
 /* Đặt lịch */
-.cta-box{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:2.5rem;padding:clamp(1.5rem,1rem + min(2vw,51.2px),3rem);border-radius:1.375rem;background:linear-gradient(140deg,rgba(46,104,255,.5),rgba(12,32,100,.6));border:1px solid rgba(130,190,255,.35);box-shadow:0 2.5rem 5rem -40px rgba(30,107,255,.7)}
+.cta-box{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:2.5rem;padding:clamp(1.5rem,1rem + min(2vw,28.8px),3rem);border-radius:1.375rem;background:linear-gradient(140deg,rgba(46,104,255,.5),rgba(12,32,100,.6));border:1px solid rgba(130,190,255,.35);box-shadow:0 2.5rem 5rem -40px rgba(30,107,255,.7)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
 .form label{display:grid;gap:.4rem;font-size:.8125rem;color:var(--soft)}
 .form input,.form select{font:300 1rem var(--f);color:#fff;background:rgba(5,15,50,.55);border:1px solid rgba(130,170,255,.3);border-radius:0.625rem;min-height:3rem;padding:0 .9rem}
@@ -359,7 +359,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 @media (prefers-reduced-motion:reduce){.why-bar i{width:var(--w)}}
 
 /* ===== Tháp 6 lớp ===== */
-.tower{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1.5rem,1rem + min(3vw,76.8px),4rem);align-items:center}
+.tower{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(1.5rem,1rem + min(3vw,43.2px),4rem);align-items:center}
 .tower-art svg{width:100%;max-width:28.75rem;margin:0 auto;display:block;overflow:visible;filter:drop-shadow(0 1.875rem 2.5rem rgba(0,0,0,.6))}
 .tower-art text{font:500 0.9375rem "Plus Jakarta Sans",sans-serif;fill:#C9D5F2}.tower-art text .n{font-weight:800;fill:#7FE6FF}.pl.hl text{fill:#fff}
 .pl{transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .3s}
@@ -434,15 +434,15 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 .btn-sm.solid:hover{background:linear-gradient(135deg,#3C82FF,#1E55E8);box-shadow:0 0 1.375rem rgba(63,208,255,.45)}
 
 /* 53% / 7%: hai con số lớn, không khung */
-.duo{text-align:center;margin:clamp(2.5rem,2rem + min(2vw,51.2px),4rem) auto 0;max-width:47.5rem}
-.duo-q{margin:0 auto;max-width:none;font-size:clamp(1rem,.95rem + min(.3vw,7.68px),1.125rem);color:var(--soft)}
+.duo{text-align:center;margin:clamp(2.5rem,2rem + min(2vw,28.8px),4rem) auto 0;max-width:47.5rem}
+.duo-q{margin:0 auto;max-width:none;font-size:clamp(1rem,.95rem + min(.3vw,4.32px),1.125rem);color:var(--soft)}
 .duo-n{display:grid;grid-template-columns:1fr 1fr;margin-top:1.25rem}
 .duo-n>div{display:grid;justify-items:center;gap:.35rem;padding:0 1rem}
 .duo-n>div+div{border-left:1px solid rgba(110,150,255,.25)}
-.duo-n b{font-size:clamp(3.5rem,2.2rem + min(5.5vw,140.8px),6.5rem);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
+.duo-n b{font-size:clamp(3.5rem,2.2rem + min(5.5vw,79.2px),6.5rem);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;
   background:linear-gradient(180deg,#fff 10%,var(--cyan) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 1.5rem rgba(63,208,255,.35))}
 .duo-n .weak b{background:linear-gradient(180deg,#fff 10%,var(--pink) 95%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1.5rem rgba(255,95,184,.3))}
-.duo-n span{font-size:clamp(.9375rem,.9rem + min(.3vw,7.68px),1.0625rem);color:#fff;font-weight:500}
+.duo-n span{font-size:clamp(.9375rem,.9rem + min(.3vw,4.32px),1.0625rem);color:#fff;font-weight:500}
 .duo cite{display:block;margin-top:1.25rem;font-style:normal;font-size:.75rem;color:var(--dim)}
 @media (max-width:600px){.duo-n>div{padding:0 .5rem}.duo-n span{font-size:.875rem;line-height:1.4}}
 
@@ -551,7 +551,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 
 /* ===== Máy tính (từ 1.025px): chữ gọn hơn, khoảng cách giữa các khối đều và ngắn hơn ===== */
 @media (min-width:1025px){
-  :root{--t-hero:clamp(2.75rem,1.6rem + min(1.8vw,46.08px),3.25rem);--t-h2:clamp(2rem,1.3rem + min(1.2vw,30.72px),2.5rem);--t-h3:1.3125rem;--t-lead:1.0625rem;--t-body:1rem;--section:clamp(4.5rem,2rem + min(3.5vw,89.6px),6rem)}
+  :root{--t-hero:clamp(2.75rem,1.6rem + min(1.8vw,25.92px),3.25rem);--t-h2:clamp(2rem,1.3rem + min(1.2vw,17.28px),2.5rem);--t-h3:1.3125rem;--t-lead:1.0625rem;--t-body:1rem;--section:clamp(4.5rem,2rem + min(3.5vw,50.4px),6rem)}
   /* mỗi mục chỉ có khoảng đệm phía trên → không cộng dồn hai lần giữa hai mục */
   main > .section{padding-top:var(--section)!important;padding-bottom:0!important}
   #dat-lich{padding-bottom:var(--section)!important}
@@ -573,27 +573,27 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 
 /* Fluid desktop: full viewport container, bounded readable text and artwork. */
 @media (min-width:1025px){
-  :root{--wrap:2560px;--gutter:clamp(1.5rem,min(3vw,76.8px),6rem);--t-hero:clamp(2.75rem,min(3.2vw,81.92px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,53.76px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,32px),2rem);--t-lead:clamp(1rem,min(1.15vw,29.44px),1.375rem);--t-body:clamp(1rem,min(1.05vw,26.88px),1.25rem)}
+  :root{--wrap:1440px;--gutter:clamp(1.5rem,min(3vw,43.2px),6rem);--t-hero:clamp(2.75rem,min(3.2vw,46.08px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,30.24px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,18px),2rem);--t-lead:clamp(1rem,min(1.15vw,16.56px),1.375rem);--t-body:clamp(1rem,min(1.05vw,15.12px),1.25rem)}
   .wrap{width:100%;max-width:var(--wrap);margin-inline:auto}
-  .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(.75rem,min(1.8vw,46.08px),3rem)}
-  .nav ul{gap:clamp(.75rem,min(1.6vw,40.96px),2.75rem);flex-wrap:wrap}
+  .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(.75rem,min(1.8vw,25.92px),3rem)}
+  .nav ul{gap:clamp(.75rem,min(1.6vw,23.04px),2.75rem);flex-wrap:wrap}
   .nav ul a{white-space:nowrap}
-  .hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(1.5rem,min(3vw,76.8px),6rem)}
+  .hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(1.5rem,min(3vw,43.2px),6rem)}
   .hero{min-height:min(100svh,70rem)}
   .hero .lead{max-width:58ch}
   .holo{width:100%;max-width:min(100%,85svh,68rem);margin:0;justify-self:center}
-  .cards,.journey,.pillars,.layers{gap:clamp(1rem,min(1.8vw,46.08px),3rem)}
+  .cards,.journey,.pillars,.layers{gap:clamp(1rem,min(1.8vw,25.92px),3rem)}
   .cards{align-items:stretch}
-  .cards .card{display:flex;flex-direction:column;align-items:center;min-width:0;padding:clamp(1.1rem,min(2vw,51.2px),3rem)}
+  .cards .card{display:flex;flex-direction:column;align-items:center;min-width:0;padding:clamp(1.1rem,min(2vw,28.8px),3rem)}
   .cards .card ul{flex:1}
   .card h3{font-size:var(--t-h3)}
-  .card svg.iso{max-width:clamp(10rem,min(14vw,358.4px),18rem)}
-  .innov,.deliver,.cta-box,.tower{gap:clamp(2rem,min(4vw,102.4px),7rem)}
+  .card svg.iso{max-width:clamp(10rem,min(14vw,201.6px),18rem)}
+  .innov,.deliver,.cta-box,.tower{gap:clamp(2rem,min(4vw,57.6px),7rem)}
   .innov>*,.deliver>*,.cta-box>*,.tower>*{min-width:0}
   .innov p{text-align:start}
-  .tower-art svg{max-width:clamp(28.75rem,min(34vw,870.4px),52rem)}
-  .why,.duo,.mature{max-width:clamp(45rem,min(65vw,1664px),90rem)}
-  .faq{max-width:clamp(52rem,min(72vw,1843.2px),96rem)}
+  .tower-art svg{max-width:clamp(28.75rem,min(34vw,489.6px),52rem)}
+  .why,.duo,.mature{max-width:clamp(45rem,min(65vw,936px),90rem)}
+  .faq{max-width:clamp(52rem,min(72vw,1036.8px),96rem)}
   .holo .tally{max-width:96%;white-space:normal}
 }
 @media (min-width:1025px) and (max-width:1279px){
@@ -608,11 +608,13 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
   .menu div a{padding:.8rem 1rem;text-decoration:none}
   .menu:not([open]) div{display:none}
 }
-@media (min-width:1920px){
-  .hero-grid{gap:clamp(3rem,min(4vw,102.4px),8rem)}
-  .title{margin-bottom:clamp(2.5rem,min(3vw,76.8px),5rem)}
-  .stat b{font-size:clamp(2.25rem,min(2.2vw,56.32px),4.5rem)}
-  .cta-box{padding:clamp(2.25rem,min(3vw,76.8px),5rem)}
-}
 
-/* Above 2560px the centered content stops growing; decorative backgrounds remain full bleed. */
+
+/* Above 1440px the centered content stops growing; decorative backgrounds remain full bleed. */
+
+/* Desktop hero follows the capped content width, not the monitor height.
+   Keep the full page in normal flow; never stretch the artwork vertically. */
+@media (min-width:1025px){
+  .hero{min-height:0;padding-top:calc(5.25rem + min(2vw,28.8px));padding-bottom:clamp(1.5rem,min(3vw,43.2px),3rem)}
+  .holo{max-width:100%;height:auto;aspect-ratio:1/1.02}
+}
