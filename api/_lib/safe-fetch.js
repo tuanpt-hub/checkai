@@ -43,14 +43,15 @@ export function normalizeTarget(input) {
 }
 
 /** fetch an toàn: kiểm tra từng bước chuyển hướng, giới hạn thời gian và dung lượng. Không ném lỗi HTTP; trả {status,...}. */
-export async function safeFetch(url, { timeoutMs = 10000, maxBytes = 2_000_000, maxRedirects = 5, userAgent = UA, accept = 'text/html,application/xhtml+xml,*/*;q=0.8' } = {}) {
+export async function safeFetch(url, { timeoutMs = 10000, maxBytes = 2_000_000, maxRedirects = 5, deadline = Date.now() + timeoutMs, userAgent = UA, accept = 'text/html,application/xhtml+xml,*/*;q=0.8' } = {}) {
   let u = normalizeTarget(url);
   const started = Date.now();
   for (let i = 0; i <= maxRedirects; i++) {
+    if (Date.now() >= deadline) return { ok:false,status:0,error:'timeout',url:u.href,ms:Date.now()-started };
     await assertPublicHost(u.hostname);
     let r;
     try {
-      r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': userAgent, Accept: accept, 'Accept-Language': 'vi,en;q=0.8' } });
+      r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(Math.max(1,Math.min(timeoutMs,deadline-Date.now()))), headers: { 'User-Agent': userAgent, Accept: accept, 'Accept-Language': 'vi,en;q=0.8' } });
     } catch (e) {
       return { ok: false, status: 0, error: e && e.name === 'TimeoutError' ? 'timeout' : 'network', url: u.href, ms: Date.now() - started };
     }
@@ -69,6 +70,7 @@ export async function safeFetch(url, { timeoutMs = 10000, maxBytes = 2_000_000, 
         if (bytes > maxBytes) { truncated = true; try { await reader.cancel(); } catch { /* bỏ qua */ } break; }
         text += dec.decode(value, { stream: true });
       }
+      text += dec.decode();
     }
     return { ok: r.ok, status: r.status, url: u.href, headers: r.headers, text, bytes, truncated, ms: Date.now() - started, redirects: i };
   }
