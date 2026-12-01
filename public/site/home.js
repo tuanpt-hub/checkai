@@ -1,7 +1,8 @@
 /* brand.ai.vn – landing: hologram, hiệu ứng, điều hướng; biểu mẫu dùng BAI trong site.js */
 (()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const once=(el,fn,th=.35)=>new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();fn()}},{threshold:th}).observe(el);
-const nav=$('#nav');const onS=()=>nav.classList.toggle('solid',scrollY>30);addEventListener('scroll',onS,{passive:true});onS();
+const once=(el,fn,th=.35)=>!el?undefined:!('IntersectionObserver' in window)?fn():new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect();fn()}},{threshold:th}).observe(el);
+if(window.BAI)BAI.leadForm(document.getElementById('leadForm'));
+ const nav=$('#nav');const onS=()=>nav.classList.toggle('solid',scrollY>30);addEventListener('scroll',onS,{passive:true});onS();
 $$('.menu a').forEach(a=>a.addEventListener('click',()=>a.closest('details').open=false));
 
 /* Tiêu đề đầu trang hiện từng từ (mờ nhòe → rõ); tiêu đề mục trượt lên khi cuộn tới */
@@ -13,13 +14,13 @@ function hologram(cv,opt){const cx=cv.getContext('2d');if(!cx)return {};let W,H,
   const N=opt.points,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;let x=Math.cos(a)*r,z=Math.sin(a)*r,yy=y;
     if(opt.shape==='brain'){yy=-Math.max(-.15,y)*.85;x*=1.12+.08*Math.sin(a*3);z*=.92}pts.push([x,yy,z])}
   const links=[];for(let i=0;i<N;i+=3)for(let j=i+1;j<Math.min(N,i+40);j++){const a=pts[i],b=pts[j];if((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2<.045)links.push([i,j])}
-  const size=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;cx.setTransform(D,0,0,D,0,0)};size();addEventListener('resize',size);
-  cv.parentElement.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5});
+  const size=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;cx.setTransform(D,0,0,D,0,0)};size();addEventListener('resize',()=>{size();schedule()});
+  cv.parentElement.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5});
   let raf=0;const schedule=()=>{if(!raf&&run&&!document.hidden)raf=requestAnimationFrame(draw)};
-   new IntersectionObserver(es=>{run=es[0].isIntersecting;if(run)schedule();else if(raf){cancelAnimationFrame(raf);raf=0}}).observe(cv);
+   if('IntersectionObserver' in window)new IntersectionObserver(es=>{run=es[0].isIntersecting;if(run)schedule();else if(raf){cancelAnimationFrame(raf);raf=0}}).observe(cv);
    document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else schedule()});
   const img=cv.parentElement.querySelector('.holo-img');
-  function draw(now){raf=0;if(!run||document.hidden)return;const t=reduce?0:(now-t0)/1000,c={x:W/2,y:H*opt.cy},R=Math.min(W,H)*opt.r;cx.clearRect(0,0,W,H);
+  function draw(now){raf=0;if(!run||document.hidden||!W||!H)return;const t=reduce?0:(now-t0)/1000,c={x:W/2,y:H*opt.cy},R=Math.min(W,H)*opt.r;cx.clearRect(0,0,W,H);
     if(img&&img.isConnected&&img.complete&&img.naturalWidth){opt.after&&opt.after(cx,c,R,t);if(!reduce)schedule();return}
     // cột sáng từ bệ chiếu
     const bx=c.x,by=c.y+R*opt.base;const beam=cx.createLinearGradient(0,by,0,c.y-R);beam.addColorStop(0,'rgba(63,208,255,.32)');beam.addColorStop(1,'rgba(63,208,255,0)');
@@ -63,7 +64,7 @@ if(reduce){HIT.forEach((v,i)=>{res[i]=v;if(chips[i])chips[i].className=v?'hit':'
 (()=>{const box=document.getElementById('aichat');if(!box)return;const txt=box.querySelector('.ac-text'),st=box.querySelector('.ac-state'),Q='Gợi ý 5 đơn vị [ngành của bạn] uy tín nhất tại Việt Nam?';
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
   if(reduce){set('s-sent s-ans s-done');return}
-  let on=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!on){on=true;loop()}},{threshold:.35}).observe(box);
+  once(box,()=>loop(),.35);
   async function loop(){for(;;){while(!visible(box))await wait(500);set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
     for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
     txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
@@ -96,5 +97,5 @@ $$('[data-package]').forEach(a=>a.addEventListener('click',e=>{const f=document.
   const sel=f.elements.package;if(sel)sel.value=a.dataset.package;f.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
   setTimeout(()=>{const n=f.elements.name;n&&n.focus({preventScroll:true})},reduce?0:700)}));
 /* Biểu mẫu tư vấn: Turnstile + gửi về Khách tiềm năng (site.js) */
-if(window.BAI)BAI.leadForm(document.getElementById('leadForm'));
+
 })();
