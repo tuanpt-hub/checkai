@@ -73,7 +73,7 @@ async function userFromToken(at) {
 }
 
 /** Bắt buộc đăng nhập + nằm trong allowlist. Trả {email,id}; ném HttpError nếu không hợp lệ. */
-export async function requireUser(req, res) {
+export async function requireUser(req, res, { allowMustChange = false } = {}) {
   assertCsrf(req);
   const ck = parseCookies(req);
   let user = ck.abr_at ? await userFromToken(ck.abr_at) : null;
@@ -87,5 +87,6 @@ export async function requireUser(req, res) {
   if (!user) throw new HttpError(401, 'unauthorized', 'Cần đăng nhập.');
   const a = await accessFor(user.email);
   if (!a.allowed) throw new HttpError(403, 'not_allowed', a.disabled ? 'Tài khoản đã bị khóa. Liên hệ quản trị viên.' : 'Tài khoản chưa được cấp quyền dùng công cụ này.');
+  if (a.mustChange && !allowMustChange) throw new HttpError(403, 'password_change_required', 'Vui lòng đổi mật khẩu tạm trước khi tiếp tục.');
   return { email: String(user.email).toLowerCase(), id: user.id, role: a.role, isAdmin: a.isAdmin, envAdmin: a.envAdmin, name: a.name, mustChange: a.mustChange };
 }
