@@ -160,10 +160,12 @@ export function buildReport(hc, answers, judged) {
     [sc('6.6') != null && sc('6.6') < 3, 'Thêm đường dẫn hành động rõ ràng: gọi, email, biểu mẫu, đặt lịch (tiêu chí 6.6).'],
   ];
   const actions = rules.filter((r) => r[0]).map((r) => r[1]).slice(0, 3);
+  if (!actions.length && (!n || !hc.scan || hc.scan.error)) actions.push('Chưa đủ dữ liệu để đánh giá nền tảng. Cần kiểm tra lại.');
   if (!actions.length) actions.push('Nền tảng đã tốt. Bước tiếp theo là đo AI có đề xuất bạn khi khách hỏi mua trong ngành (AI Brand Audit đầy đủ).');
   return {
     v: 1, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),
     engines: per,
+    coverage: { expected: engines.length * QIDS.length, answered, judged: n },
     recognition: { k, n, rate: n ? k / n : null, lo: ci ? ci.lo : null, hi: ci ? ci.hi : null, target: 0.75 },
     accuracy: { avg: accuracy, target: 3.5 },
     citation: { k: cited, n: answered, rate: answered ? cited / answered : null },
