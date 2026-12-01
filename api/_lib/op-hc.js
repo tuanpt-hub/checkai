@@ -157,12 +157,12 @@ export const finish = route(async (req, res) => {
   if (!answers.some((a) => a.text && !a.error)) throw new HttpError(409, 'no_answers', 'Chưa có câu trả lời nào từ AI. Thử chạy lại.');
   const expected = (hc.engines || []).length * QIDS.length;
   if (answers.filter(a => a.text && !a.error).length < Math.ceil(expected / 2)) throw new HttpError(409, 'insufficient_answers', 'Chưa đủ dữ liệu AI để lập báo cáo.');
-  const judged = {};
+  const judged = {}, judgeDeadline = Date.now() + 85_000;
   const judgeEngine = async (e) => {
     const list = answers.filter((a) => a.engine === e && a.text && !a.error).sort((x, y) => x.qid.localeCompare(y.qid));
-    if (!list.length) return;
+    if (!list.length || Date.now() >= judgeDeadline) return;
     try {
-      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500 },
+      const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt: judgePrompt(hc, e, list), json: true, maxTokens: 1500, deadline: judgeDeadline },
         { bump: async () => { await takeCall(hc.id); return {}; } });
       judged[e] = Object.fromEntries((Array.isArray(r.json) ? r.json : []).filter((x) => x && QIDS.includes(x.id)).map((x) => [x.id, x]));
     } catch (err) { judged[e] = {}; }
