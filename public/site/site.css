@@ -264,3 +264,11 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
  .hc-layout #hcForm{grid-template-columns:minmax(0,1fr)}
  .hc-layout .hc-footer .addr{font-size:.8125rem}
 }
+
+/* Public Health Check report: high contrast action numbers, screen only. */
+@media screen {
+ .hc-report-layout .r-todo-i .r-n{color:#3FD0FF;text-shadow:0 0 .85rem rgba(63,208,255,.45);font-variant-numeric:tabular-nums}
+}
+@media print {
+ .hc-report-layout .r-todo-i .r-n{color:#0a6f86;text-shadow:none}
+}
