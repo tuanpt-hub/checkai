@@ -30,7 +30,7 @@ export const setpw = route(async (req, res) => {
 export const password = route(async (req, res) => {
   allowMethods(req, ['POST']);
   await limitIp(req, 'chpw', 10, 15 * 60_000, { shared: true });
-  const user = await requireUser(req, res);
+  const user = await requireUser(req, res, { allowMustChange: true });
   const b = await readJson(req, 4_000);
   const pw = checkPassword(b.password);
   if (!user.mustChange) {
