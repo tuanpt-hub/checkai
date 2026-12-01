@@ -679,3 +679,23 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
   #vi-sao .stat small{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){#vi-sao .vis-logo,#vi-sao .vis-float{animation:none}}
+
+/* Six equally weighted metrics, without an enclosing card or heavy glow. */
+#vi-sao .visibility-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem 1.75rem;margin-top:1.75rem;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#vi-sao .visibility-metrics .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;align-content:start;align-items:start;gap:.4rem .85rem;padding:1.1rem .35rem 1.1rem 0;border:0;border-bottom:1px solid rgba(110,150,255,.16);background:none;min-width:0}
+#vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1/4;width:2rem;height:2rem;border:0;background:rgba(63,208,255,.07);box-shadow:none;border-radius:.5rem;margin:0;color:#70d8f4}
+#vi-sao .visibility-metrics .vis-stat-icon svg{width:1.15rem;height:1.15rem}
+#vi-sao .visibility-metrics .stat small{grid-column:2;grid-row:1;min-height:2.9em;font-size:.875rem;line-height:1.45;color:var(--soft)}
+#vi-sao .visibility-metrics .stat b{grid-column:2;grid-row:2;font-size:2.5rem;font-weight:700;line-height:1.15;margin:0;background:none;color:#d9f4ff;filter:none;text-shadow:none;align-self:end}
+#vi-sao .visibility-metrics .stat cite{grid-column:2;grid-row:3;font-size:.75rem;line-height:1.4;margin:0;color:var(--dim)}
+#vi-sao .visibility-metrics .metric-weak b{color:#f2a6cb}
+#vi-sao .visibility-metrics .metric-weak .vis-stat-icon{color:#f2a6cb;background:rgba(255,95,184,.07)}
+@media (max-width:1024px){#vi-sao .visibility-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem}}
+@media (max-width:600px){
+ #vi-sao .visibility-metrics{gap:.5rem .85rem;margin-top:1.25rem}
+ #vi-sao .visibility-metrics .stat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:.4rem;padding:.8rem 0}
+ #vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1}
+ #vi-sao .visibility-metrics .stat small{grid-column:1;grid-row:2;min-height:0;font-size:.8125rem}
+ #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:2rem}
+ #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem}
+}
