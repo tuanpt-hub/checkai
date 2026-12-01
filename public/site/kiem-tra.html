@@ -105,10 +105,12 @@
   var $ = function (id) { return document.getElementById(id); }, show = function (id) { ['stForm', 'stMail', 'stRun'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); }); var k = ['stForm', 'stMail', 'stRun'].indexOf(id); ['st1', 'st2', 'st3'].forEach(function (x, i) { $(x).className = i < k ? 'done' : i === k ? 'on' : ''; if (i === k) $(x).setAttribute('aria-current', 'step'); else $(x).removeAttribute('aria-current'); }); window.scrollTo(0, 0); };
   // Chạy thử cục bộ (trang nằm dưới /site/): mở báo cáo bằng /site/report.html?t=…
   var go = function (u) { if (location.pathname.indexOf('/site/') === 0) location.href = '/site/report.html?t=' + u.split('/').pop(); else location.href = u; };
-  var running = false; window.addEventListener('beforeunload', function (e) { if (running) { e.preventDefault(); e.returnValue = ''; } });
+  var running = false, retryFailed = false, configured = false; window.addEventListener('beforeunload', function (e) { if (running) { e.preventDefault(); e.returnValue = ''; } });
   BAI.config().then(function (cfg) {
     $('engines').innerHTML = (cfg.engines || []).map(function (e) { return '<span class="chip"><i></i>' + e.label + '</span>'; }).join(''); $('engCount').textContent = (cfg.engines || []).length;
-    if (cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
+    configured = (cfg.engines || []).length > 0;
+    if (!configured) BAI.msg($('formMsg'), 'Dịch vụ kiểm tra chưa sẵn sàng. Vui lòng thử lại sau.', 'err');
+    else if (cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
   }).catch(function (e) { BAI.msg($('formMsg'), e.message, 'err'); });
   // Đăng ký
   var form = $('hcForm'), msg = $('formMsg'), ts = null;
@@ -117,6 +119,8 @@
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     if (!ts || submit.disabled) return;
+    if (!configured) return BAI.msg(msg, 'Dịch vụ kiểm tra chưa sẵn sàng.', 'err');
+    if (ts.required && !ts.token()) return BAI.msg(msg, 'Vui lòng hoàn tất bước xác minh chống bot.', 'err');
     var v = function (n) { return String(form.elements[n].value || '').trim(); };
     if (v('brand').length < 2) return BAI.msg(msg, 'Vui lòng nhập tên thương hiệu.', 'err');
     if (!v('website')) return BAI.msg(msg, 'Vui lòng nhập website.', 'err');
@@ -146,7 +150,8 @@
     if (running) return;
     running = true; $('runRetry').classList.add('hidden'); $('pbar').style.width = '0%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 0);
     ['s1','s2','s3'].forEach(function (id) { $(id).className = ''; });
-    function retry() { $('runRetry').classList.remove('hidden'); $('retryBtn').onclick = function () { run(token); }; }
+    function retry() { $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Chạy tiếp'; $('retryBtn').onclick = function () { retryFailed = true; run(token); }; }
+    $('s1').lastChild.textContent = 'Quét kỹ thuật website';
     show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = '';
     var v;
     try { v = await BAI.api('/api/hc?op=verify', { token: token }); }
@@ -165,8 +170,8 @@
       while (i < tasks.length && !stop) {
         var t = tasks[i++], c = $('c_' + t.e + '_' + t.q); c.className = 'cell run'; c.textContent = '…';
         for (var attempt = 0; attempt < 2; attempt++) {
-          try { var r = await BAI.api('/api/hc?op=probe', { qid: t.q, engine: t.e }, H); c.className = 'cell ' + (r.ok ? 'ok' : 'fail'); c.textContent = r.ok ? '✓' : '×'; if (!r.ok) failed++; break; }
-          catch (e) { if (e.code === 'network' && attempt === 0) continue; if (['bad_session', 'session_expired', 'hc_limit', 'hc_done'].indexOf(e.code) >= 0) stop = e; c.className = 'cell fail'; c.textContent = '×'; failed++; break; }
+          try { var r = await BAI.api('/api/hc?op=probe', { qid: t.q, engine: t.e, retry: retryFailed }, H); c.className = 'cell ' + (r.ok ? 'ok' : 'fail'); c.textContent = r.ok ? '✓' : '×'; if (!r.ok) failed++; break; }
+          catch (e) { if (['network','db_error','http_502','http_503','http_504'].includes(e.code) && attempt === 0) continue; if (['bad_session', 'session_expired', 'hc_limit', 'hc_done'].indexOf(e.code) >= 0) stop = e; c.className = 'cell fail'; c.textContent = '×'; failed++; break; }
         }
         done++; step();
       }
@@ -175,7 +180,7 @@
     if (stop && stop.code !== 'hc_limit') { running = false; $('runMsg').textContent = stop.message; retry(); return; }
     $('s2').className = failed || stop ? 'fail' : 'done'; $('s3').className = 'on';
     try { var f = await BAI.api('/api/hc?op=finish', {}, H); running = false; $('s3').className = 'done'; $('pbar').style.width = '100%'; ring(100); document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 100); forget(); go(f.reportUrl); }
-    catch (e) { running = false; $('runMsg').textContent = (e.message || 'Chưa lập được báo cáo.') + ' Bấm "Chạy tiếp" để thử lại.'; $('runRetry').classList.remove('hidden'); $('retryBtn').onclick = function () { $('runRetry').classList.add('hidden'); run(token); }; }
+    catch (e) { running = false; $('runMsg').textContent = (e.message || 'Chưa lập được báo cáo.') + ' Bấm "Chạy tiếp" để thử lại.'; retry(); }
   }
 })();
 </script>

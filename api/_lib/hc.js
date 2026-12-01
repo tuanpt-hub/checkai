@@ -26,7 +26,7 @@ export const hcJudgeModel = () => process.env.HC_JUDGE_MODEL || (gatewayEnabled(
 export const hcEngines = () => {
   const wanted = String(process.env.HC_ENGINES || 'claude,openai,gemini,grok,deepseek').split(',').map((s) => s.trim());
   const ok = configured();
-  return wanted.filter((e) => ENGINE_LABEL[e] && ok[e]);
+  return [...new Set(wanted.filter((e) => Object.hasOwn(ENGINE_LABEL, e) && ok[e]))];
 };
 export const dailyCap = () => envInt('HC_DAILY_LIMIT', 50);
 export const cooldownDays = () => envInt('HC_DOMAIN_COOLDOWN_DAYS', 30);
@@ -129,7 +129,7 @@ export function buildReport(hc, answers, judged) {
   const brandDomain = hc.domain;
   const per = engines.map((e) => {
     const rows = answers.filter((a) => a.engine === e && !a.error && a.text);
-    const j = rows.map((a) => ({ a, v: (judged[e] || {})[a.qid] })).filter((x) => x.v);
+    const j = rows.map((a) => ({ a, v: (judged[e] || {})[a.qid] })).filter((x) => x.v && typeof x.v.knows === 'boolean' && typeof x.v.accuracy === 'number' && Number.isFinite(x.v.accuracy) && x.v.accuracy >= 0 && x.v.accuracy <= 4);
     const known = j.filter((x) => x.v.knows === true).length;
     const acc = j.map((x) => Number(x.v.accuracy)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 4);
     const cites = rows.filter((a) => (a.sources || []).some((src) => { const d = globalThis.CheckAISov.domainOf(src); return d === brandDomain || d.endsWith('.' + brandDomain); })).length;
@@ -160,7 +160,7 @@ export function buildReport(hc, answers, judged) {
     [sc('6.6') != null && sc('6.6') < 3, 'Thêm đường dẫn hành động rõ ràng: gọi, email, biểu mẫu, đặt lịch (tiêu chí 6.6).'],
   ];
   const actions = rules.filter((r) => r[0]).map((r) => r[1]).slice(0, 3);
-  if (!actions.length && (!n || !hc.scan || hc.scan.error)) actions.push('Chưa đủ dữ liệu để đánh giá nền tảng. Cần kiểm tra lại.');
+  if (!actions.length && (n < engines.length * QIDS.length || !hc.scan || hc.scan.error)) actions.push('Chưa đủ dữ liệu để đánh giá nền tảng. Cần kiểm tra lại.');
   if (!actions.length) actions.push('Nền tảng đã tốt. Bước tiếp theo là đo AI có đề xuất bạn khi khách hỏi mua trong ngành (AI Brand Audit đầy đủ).');
   return {
     v: 1, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),

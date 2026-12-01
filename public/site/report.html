@@ -42,13 +42,13 @@
   }
   /* Gộp các tổ chức AI nhầm sang, đếm số lần. */
   function confusions(engines) {
-    var map = {};
+    var map = Object.create(null);
     engines.forEach(function (e) { (e.confused || []).forEach(function (c) { String(c).split(/;|,(?![^()]*\))/).forEach(function (x) {
       var n = x.replace(/\s+/g, ' ').trim(); if (n.length < 2) return; var k = n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(cong ty co phan|cong ty cp|cong ty|truong)\s+/, '');
       if (!map[k]) map[k] = { name: n, count: 0, ai: {} }; map[k].count++; map[k].ai[e.label] = 1; }); }); });
     return Object.keys(map).map(function (k) { var v = map[k]; v.ais = Object.keys(v.ai); return v; }).sort(function (a, b) { return b.ais.length - a.ais.length || b.count - a.count; });
   }
-  function status(ok, warn) { return ok ? '<span class="r-st ok">Đạt</span>' : warn ? '<span class="r-st warn">Cần cải thiện</span>' : '<span class="r-st bad">Chưa đạt</span>'; }
+  function status(ok, warn, val) { if (val == null) return '<span class="r-st warn">Chưa đủ dữ liệu</span>'; return ok ? '<span class="r-st ok">Đạt</span>' : warn ? '<span class="r-st warn">Cần cải thiện</span>' : '<span class="r-st bad">Chưa đạt</span>'; }
   function bullet(v, max, target, color) {
     var w = v == null ? 0 : Math.max(0, Math.min(100, v / max * 100)), t = target == null ? null : target / max * 100;
     return '<div class="r-bullet" aria-hidden="true"><i style="width:' + w + '%;background:' + color + '"></i>' + (t == null ? '' : '<b style="left:' + t + '%"></b>') + '</div>';
@@ -111,7 +111,7 @@
 
       /* 2. Ba chỉ số */
       '<section class="r-sec"><span class="tag">01 · Chỉ số chính</span><h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
-        order.map(function (m) { return ({ rec: '<div class="card r-kpi" data-metric="rec"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>', acc: '<div class="card r-kpi" data-metric="acc"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>', cit: '<div class="card r-kpi" data-metric="cit"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. AI tìm thấy và dùng website của bạn làm căn cứ.</p></div>' })[m.key]; }).join('') +
+        order.map(function (m) { return ({ rec: '<div class="card r-kpi" data-metric="rec"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5, rec.rate) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>', acc: '<div class="card r-kpi" data-metric="acc"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5, acc.avg) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>', cit: '<div class="card r-kpi" data-metric="cit"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. AI tìm thấy và dùng website của bạn làm căn cứ.</p></div>' })[m.key]; }).join('') +
       '</div></section>' +
 
       /* 3. So sánh nền tảng */
