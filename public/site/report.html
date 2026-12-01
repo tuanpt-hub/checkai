@@ -159,7 +159,7 @@
           '<li>Mỗi câu trả lời được AI giám khảo chấm theo dữ kiện trên website chính thức (nhận ra đúng, mô tả đúng 0–4, nhầm lẫn).</li>' +
           '<li>Khoảng tin cậy 95% tính theo phương pháp Wilson trên ' + (rec.n || 0) + ' câu trả lời.</li>' +
           '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li></ul>' +
-          '<p>' + esc(r.caveat) + '</p></div>' +
+          (r.coverage ? '<p>Độ phủ dữ liệu: ' + esc(r.coverage.answered) + '/' + esc(r.coverage.expected) + ' câu trả lời; đã chấm ' + esc(r.coverage.judged) + ' câu. ' + (r.coverage.judged < r.coverage.expected ? 'Kết quả chưa đầy đủ, cần thận trọng khi diễn giải.' : '') + '</p>' : '') + '<p>' + esc(r.caveat) + '</p></div>' +
         '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.625rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
       '</section>' +
       '<p class="print-only" style="font-size:10pt;color:#4f5f7d">brand.ai.vn – dịch vụ AI Brand Readiness của NetSpace. Báo cáo trực tuyến: ' + esc(location.origin + location.pathname) + '</p>';

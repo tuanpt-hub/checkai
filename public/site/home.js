@@ -9,16 +9,18 @@ if(!reduce){const h1=document.querySelector('h1');const split=n=>{[...n.childNod
   split(h1);[...h1.querySelectorAll('.w')].forEach((w,i)=>setTimeout(()=>w.classList.add('in'),120+i*70));
   $$('.title,.title-l h2,.cta-box h2').forEach(el=>{el.classList.add('rise');once(el,()=>el.classList.add('in'),.3)})}
 /* ===== Hologram 3D vẽ bằng canvas: khối điểm sáng xoay trên bệ chiếu ===== */
-function hologram(cv,opt){const cx=cv.getContext('2d');let W,H,D,run=true,t0=performance.now(),mx=0,my=0;
+function hologram(cv,opt){const cx=cv.getContext('2d');if(!cx)return {};let W,H,D,run=true,t0=performance.now(),mx=0,my=0;
   const N=opt.points,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.39996;let x=Math.cos(a)*r,z=Math.sin(a)*r,yy=y;
     if(opt.shape==='brain'){yy=-Math.max(-.15,y)*.85;x*=1.12+.08*Math.sin(a*3);z*=.92}pts.push([x,yy,z])}
   const links=[];for(let i=0;i<N;i+=3)for(let j=i+1;j<Math.min(N,i+40);j++){const a=pts[i],b=pts[j];if((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2<.045)links.push([i,j])}
   const size=()=>{D=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*D;cv.height=H*D;cx.setTransform(D,0,0,D,0,0)};size();addEventListener('resize',size);
   cv.parentElement.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mx=(e.clientX-r.left)/r.width-.5;my=(e.clientY-r.top)/r.height-.5});
-  new IntersectionObserver(es=>{run=es[0].isIntersecting;if(run)requestAnimationFrame(draw)}).observe(cv);
+  let raf=0;const schedule=()=>{if(!raf&&run&&!document.hidden)raf=requestAnimationFrame(draw)};
+   new IntersectionObserver(es=>{run=es[0].isIntersecting;if(run)schedule();else if(raf){cancelAnimationFrame(raf);raf=0}}).observe(cv);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else schedule()});
   const img=cv.parentElement.querySelector('.holo-img');
-  function draw(now){if(!run&&!reduce)return;const t=reduce?0:(now-t0)/1000,c={x:W/2,y:H*opt.cy},R=Math.min(W,H)*opt.r;cx.clearRect(0,0,W,H);
-    if(img&&img.isConnected&&img.complete&&img.naturalWidth){opt.after&&opt.after(cx,c,R,t);if(!reduce)requestAnimationFrame(draw);return}
+  function draw(now){raf=0;if(!run||document.hidden)return;const t=reduce?0:(now-t0)/1000,c={x:W/2,y:H*opt.cy},R=Math.min(W,H)*opt.r;cx.clearRect(0,0,W,H);
+    if(img&&img.isConnected&&img.complete&&img.naturalWidth){opt.after&&opt.after(cx,c,R,t);if(!reduce)schedule();return}
     // cột sáng từ bệ chiếu
     const bx=c.x,by=c.y+R*opt.base;const beam=cx.createLinearGradient(0,by,0,c.y-R);beam.addColorStop(0,'rgba(63,208,255,.32)');beam.addColorStop(1,'rgba(63,208,255,0)');
     cx.fillStyle=beam;cx.beginPath();cx.moveTo(bx-R*.9,by);cx.lineTo(bx+R*.9,by);cx.lineTo(bx+R*.35,c.y-R*1.1);cx.lineTo(bx-R*.35,c.y-R*1.1);cx.fill();
@@ -36,8 +38,8 @@ function hologram(cv,opt){const cx=cv.getContext('2d');let W,H,D,run=true,t0=per
     // vòng quỹ đạo
     cx.strokeStyle='rgba(63,208,255,.35)';cx.lineWidth=1;cx.setLineDash([2,6]);cx.beginPath();cx.ellipse(c.x,c.y,R*1.45,R*.42,-.18,0,7);cx.stroke();cx.setLineDash([]);
     opt.after&&opt.after(cx,c,R,t);
-    if(!reduce)requestAnimationFrame(draw)}
-  requestAnimationFrame(draw);return {}}
+    if(!reduce)schedule()}
+  schedule();return {}}
 
 /* Hero: 6 AI quay quanh lõi; nhãn sáng xanh khi được nhắc, hồng khi vắng mặt */
 const AI=['ChatGPT','Gemini','Claude','Grok','DeepSeek','Perplexity'],HIT=[true,false,false,true,false,false],res=AI.map(()=>null);
@@ -50,7 +52,8 @@ hologram($('#hcv'),{points:1100,r:.235,cy:.335,base:1.45,shape:'sphere',hot:true
     cx.fillStyle=`rgba(${col},${front?1:.55})`;cx.shadowBlur=res[i]!=null?16:6;cx.shadowColor=`rgb(${col})`;cx.beginPath();cx.arc(x,y,front?5:3.5,0,7);cx.fill();cx.shadowBlur=0;
     const el=tagEls[i];el.style.left=(x/cx.canvas.clientWidth*100)+'%';el.style.top=(y/cx.canvas.clientHeight*100)+'%';el.style.transform=`translate(-50%,${front?'14px':'-140%'})`;el.style.opacity=front?1:.6;el.style.zIndex=front?2:1})}});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function cycle(){for(;;){res.fill(null);tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(c=>c.className='');tally.textContent='0/6';await wait(1200);let h=0;
+const visible=el=>!document.hidden&&el.getBoundingClientRect().bottom>0&&el.getBoundingClientRect().top<innerHeight;
+async function cycle(){for(;;){while(!visible(tagsEl.parentElement))await wait(500);res.fill(null);tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(c=>c.className='');tally.textContent='0/6';await wait(1200);let h=0;
   for(let i=0;i<6;i++){await wait(900);res[i]=HIT[i];const e=tagEls[i];e.classList.add(HIT[i]?'hit':'miss');if(chips[i])chips[i].className=HIT[i]?'hit':'miss';e.querySelector('b').textContent=HIT[i]?'✓':'✕';if(HIT[i])h++;tally.textContent=`${h}/${i+1}`}
   tally.textContent=`${h}/6`;await wait(4500)}}
 if(reduce){HIT.forEach((v,i)=>{res[i]=v;if(chips[i])chips[i].className=v?'hit':'miss';tagEls[i].classList.add(v?'hit':'miss');tagEls[i].querySelector('b').textContent=v?'✓':'✕'});tally.textContent='2/6'}else cycle();
@@ -61,7 +64,7 @@ if(reduce){HIT.forEach((v,i)=>{res[i]=v;if(chips[i])chips[i].className=v?'hit':'
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
   if(reduce){set('s-sent s-ans s-done');return}
   let on=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!on){on=true;loop()}},{threshold:.35}).observe(box);
-  async function loop(){for(;;){set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
+  async function loop(){for(;;){while(!visible(box))await wait(500);set('');st.textContent='sẵn sàng';txt.textContent='';await wait(500);
     for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
     txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
     set('s-sent s-ans');await wait(6*260+500);set('s-sent s-ans s-done');st.textContent='đã trả lời';await wait(6500)}}})();
@@ -79,7 +82,7 @@ if(!reduce)['.cards .card','.journey .step','.tower-list li','.pillars .pillar',
 /* Thanh so sánh chạy tới giá trị khi cuộn tới */
 const why=document.querySelector('.why');if(why){if(reduce)why.classList.add('on');else once(why,()=>why.classList.add('on'),.4)}
 /* Tháp 6 lớp: lắp từ dưới lên khi cuộn tới; hàng và tầng sáng cùng nhau */
-const tower=document.querySelector('.tower');if(tower){if(reduce)tower.classList.add('on');else once(tower,()=>tower.classList.add('on'),.25);
+const tower=document.querySelector('.tower');if(tower){if(reduce)tower.classList.add('on');else { once(tower,()=>tower.classList.add('on'),.25); tower.classList.add('anim-ready'); }
   const hl=(n,on)=>tower.querySelectorAll(`[data-l="${n}"]`).forEach(e=>e.classList.toggle('hl',on));
   tower.querySelectorAll('[data-l]').forEach(e=>{const n=e.dataset.l;e.addEventListener('pointerenter',()=>hl(n,true));e.addEventListener('pointerleave',()=>hl(n,false));e.addEventListener('click',()=>{tower.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));hl(n,true)})})}
 /* "Yêu cầu tư vấn ngay": cuộn mượt tới biểu mẫu rồi đặt con trỏ vào ô Họ tên */

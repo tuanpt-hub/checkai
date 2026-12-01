@@ -223,3 +223,6 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 
 /* ===== Màn hình lớn (trên 1.920px): phóng toàn trang theo tỉ lệ màn hình – mọi kích thước dùng rem nên lớn lên đều nhau ===== */
 @media screen and (min-width:1921px){html{font-size:clamp(16px,calc(16px + (100vw - 1920px) * .0052),26px)}}
+
+/* Health Check: distinct failed step state */
+.steps li.fail{color:#FFB3C1}.steps li.fail b{color:#FFB3C1;border-color:#FFB3C1}

@@ -30,7 +30,7 @@
     <span class="k-pill"><span class="k-dot"></span>AI HEALTH CHECK · MIỄN PHÍ</span>
     <h1 class="k-h1">AI đang nói gì về <span class="k-grad">thương hiệu của bạn?</span></h1>
     <p class="lead" style="margin:0">Hỏi 6 câu về thương hiệu trên từng nền tảng AI có tìm kiếm web, quét kỹ thuật website, rồi chấm điểm. Kết quả hiện ngay và gửi kèm về email.</p>
-    <div class="k-stats"><div><strong>6</strong><span>câu hỏi</span></div><div><strong id="engCount">5</strong><span>nền tảng AI</span></div><div><strong>2–3’</strong><span>có kết quả</span></div></div>
+    <div class="k-stats"><div><strong>6</strong><span>câu hỏi</span></div><div><strong id="engCount">–</strong><span>nền tảng AI</span></div><div><strong>2–3’</strong><span>có kết quả</span></div></div>
     <p class="k-label">Nền tảng AI sẽ được hỏi</p>
     <div class="chips" id="engines" aria-label="Nền tảng AI sẽ được hỏi"></div>
     <div class="k-gets"><div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FD0FF" style="color:#3FD0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 9 9h-9Z"></path></svg><div><b>Tỷ lệ AI nhận ra đúng</b><span>và mức mô tả đúng về bạn</span></div></div><div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FA0FF" style="color:#3FA0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5.1A8 8 0 1 1 21 12Z"></path></svg><div><b>AI đang nói gì</b><span>trích đoạn trên từng nền tảng</span></div></div><div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7FE6FF" style="color:#7FE6FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M10 20V6M16 20v-9M22 20H2"></path></svg><div><b>Website có được trích dẫn</b><span>kèm 7 kiểm tra kỹ thuật</span></div></div><div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#93C5FD" style="color:#93C5FD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4 10-10"></path></svg><div><b>3 việc nên làm trước</b><span>theo framework 6 lớp</span></div></div></div>
@@ -107,14 +107,16 @@
   var go = function (u) { if (location.pathname.indexOf('/site/') === 0) location.href = '/site/report.html?t=' + u.split('/').pop(); else location.href = u; };
   var running = false; window.addEventListener('beforeunload', function (e) { if (running) { e.preventDefault(); e.returnValue = ''; } });
   BAI.config().then(function (cfg) {
-    $('engines').innerHTML = (cfg.engines || []).map(function (e) { return '<span class="chip"><i></i>' + e.label + '</span>'; }).join(''); if (cfg.engines && cfg.engines.length) $('engCount').textContent = cfg.engines.length;
+    $('engines').innerHTML = (cfg.engines || []).map(function (e) { return '<span class="chip"><i></i>' + e.label + '</span>'; }).join(''); $('engCount').textContent = (cfg.engines || []).length;
     if (cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
-  });
+  }).catch(function (e) { BAI.msg($('formMsg'), e.message, 'err'); });
   // Đăng ký
   var form = $('hcForm'), msg = $('formMsg'), ts = null;
-  BAI.turnstile(form.querySelector('.ts-box')).then(function (x) { ts = x; }).catch(function () { BAI.msg(msg, 'Không tải được bước xác minh chống bot. Tải lại trang.', 'err'); });
+  var submit = form.querySelector('button[type=submit]'); submit.disabled = true;
+  BAI.turnstile(form.querySelector('.ts-box')).then(function (x) { ts = x; submit.disabled = false; }).catch(function () { BAI.msg(msg, 'Không tải được bước xác minh chống bot. Tải lại trang.', 'err'); });
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
+    if (!ts || submit.disabled) return;
     var v = function (n) { return String(form.elements[n].value || '').trim(); };
     if (v('brand').length < 2) return BAI.msg(msg, 'Vui lòng nhập tên thương hiệu.', 'err');
     if (!v('website')) return BAI.msg(msg, 'Vui lòng nhập website.', 'err');
@@ -124,6 +126,8 @@
     try {
       var a = BAI.attr();
       var r = await BAI.api('/api/hc?op=start', { brand: v('brand'), website: v('website'), email: v('email'), name: v('name'), company: v('company'), consent: true, turnstile: ts ? ts.token() : '', utm: a.utm, referrer: a.referrer });
+      if (!r.emailSent && !r.devVerifyUrl) throw new Error('Chưa gửi được email xác nhận. Vui lòng thử lại hoặc liên hệ NetSpace.');
+      ts.reset();
       $('mailTo').textContent = v('email'); show('stMail');
       if (r.devVerifyUrl) { var d = $('devLink'); d.classList.remove('hidden'); d.querySelector('a').href = r.devVerifyUrl.replace(/^https?:\/\/[^/]+/, ''); }
     } catch (e) { BAI.msg(msg, e.message || 'Chưa gửi được. Thử lại sau.', 'err'); if (ts) ts.reset(); }
@@ -131,16 +135,23 @@
   });
   // Chạy kiểm tra sau khi bấm đường dẫn trong email
   var m = location.hash.match(/v=([A-Za-z0-9_-]{30,100})/);
-  if (m) { history.replaceState(null, '', location.pathname); run(m[1]); }
-  window.addEventListener('hashchange', function () { var x = location.hash.match(/v=([A-Za-z0-9_-]{30,100})/); if (x) { history.replaceState(null, '', location.pathname); run(x[1]); } });
+  function remember(token) { try { sessionStorage.setItem('bai_hc_verify', token); } catch (_) {} }
+  function forget() { try { sessionStorage.removeItem('bai_hc_verify'); } catch (_) {} }
+  function openToken(token) { if (running) return; remember(token); history.replaceState(null, '', location.pathname); run(token); }
+  if (m) openToken(m[1]); else { try { var saved = sessionStorage.getItem('bai_hc_verify'); if (saved) run(saved); } catch (_) {} }
+  window.addEventListener('hashchange', function () { var x = location.hash.match(/v=([A-Za-z0-9_-]{30,100})/); if (x) openToken(x[1]); });
 
   function ring(p) { var C = 2 * Math.PI * 88; $('ringArc').setAttribute('stroke-dasharray', (C * p / 100).toFixed(1) + ' ' + C.toFixed(1)); $('ringPct').textContent = p + '%'; }
   async function run(token) {
+    if (running) return;
+    running = true; $('runRetry').classList.add('hidden'); $('pbar').style.width = '0%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 0);
+    ['s1','s2','s3'].forEach(function (id) { $(id).className = ''; });
+    function retry() { $('runRetry').classList.remove('hidden'); $('retryBtn').onclick = function () { run(token); }; }
     show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = '';
     var v;
     try { v = await BAI.api('/api/hc?op=verify', { token: token }); }
-    catch (e) { $('runTitle').textContent = 'Chưa chạy được kiểm tra'; $('runMsg').textContent = e.message || 'Đường dẫn không hợp lệ.'; return; }
-    if (v.done) { go(v.reportUrl); return; }
+    catch (e) { running = false; $('runTitle').textContent = 'Chưa chạy được kiểm tra'; $('runMsg').textContent = e.message || 'Đường dẫn không hợp lệ.'; if (['bad_link','link_expired','hc_failed'].includes(e.code)) { forget(); $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Đăng ký lại'; $('retryBtn').onclick = function () { location.reload(); }; } else retry(); return; }
+    if (v.done) { running = false; forget(); go(v.reportUrl); return; }
     $('runTitle').textContent = 'Đang kiểm tra ' + v.brand;
     var H = { 'X-HC-Session': v.session }, tasks = [], done = 0, failed = 0;
     $('matrix').innerHTML = '<div class="mrow"><span></span>' + v.qids.map(function (q) { return '<span class="cell" style="background:none">' + q + '</span>'; }).join('') + '</div>' +
@@ -148,7 +159,7 @@
     v.engines.forEach(function (e) { v.qids.forEach(function (q) { tasks.push({ e: e.id, q: q }); }); });
     var total = tasks.length + 2, step = function () { var p = Math.round((done + (scanDone ? 1 : 0)) / total * 100); $('pbar').style.width = p + '%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', p); ring(p); };
     var scanDone = false; running = true; $('s1').className = 'on'; $('s2').className = 'on';
-    var scanP = BAI.api('/api/hc?op=scan', {}, H).catch(function () { return null; }).then(function () { scanDone = true; $('s1').className = 'done'; step(); });
+    var scanP = BAI.api('/api/hc?op=scan', {}, H).catch(function () { return null; }).then(function (r) { scanDone = true; $('s1').className = r && r.ok ? 'done' : 'fail'; $('s1').lastChild.textContent = r && r.ok ? 'Quét kỹ thuật website' : 'Không quét được website'; step(); });
     var stop = null, i = 0;
     async function worker() {
       while (i < tasks.length && !stop) {
@@ -161,9 +172,9 @@
       }
     }
     await Promise.all([worker(), worker(), worker(), worker()]); await scanP;
-    if (stop && stop.code !== 'hc_limit') { running = false; $('runMsg').textContent = stop.message; return; }
-    $('s2').className = 'done'; $('s3').className = 'on';
-    try { var f = await BAI.api('/api/hc?op=finish', {}, H); running = false; $('s3').className = 'done'; $('pbar').style.width = '100%'; ring(100); go(f.reportUrl); }
+    if (stop && stop.code !== 'hc_limit') { running = false; $('runMsg').textContent = stop.message; retry(); return; }
+    $('s2').className = failed || stop ? 'fail' : 'done'; $('s3').className = 'on';
+    try { var f = await BAI.api('/api/hc?op=finish', {}, H); running = false; $('s3').className = 'done'; $('pbar').style.width = '100%'; ring(100); document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 100); forget(); go(f.reportUrl); }
     catch (e) { running = false; $('runMsg').textContent = (e.message || 'Chưa lập được báo cáo.') + ' Bấm "Chạy tiếp" để thử lại.'; $('runRetry').classList.remove('hidden'); $('retryBtn').onclick = function () { $('runRetry').classList.add('hidden'); run(token); }; }
   }
 })();
