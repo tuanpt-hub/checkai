@@ -48,6 +48,11 @@ try {
     const a = [...f.db.health_check_answers.values()][0]; assert.match(a.text || '', /./); assert.ok(!JSON.stringify(a).includes('bài luận'));
     assert.equal((await call('/api/hc?op=probe', { qid: 'B1', engine: 'claude' })).status, 401, 'session required');
   });
+  await t('finish: từ chối báo cáo khi chưa đủ câu trả lời', async () => {
+    const r = await call('/api/hc?op=finish', {}, H());
+    assert.equal(r.status, 409); assert.equal(r.data.error.code, 'insufficient_answers');
+    assert.equal([...f.db.health_checks.values()][0].status, 'running');
+  });
   await t('probe lặp lại không tốn thêm lượt; quét website; hỏi đủ 18 câu', async () => {
     const before = [...f.db.health_checks.values()][0].calls_used;
     assert.equal((await call('/api/hc?op=probe', { qid: 'B1', engine: 'claude' }, H())).data.cached, true);
@@ -61,6 +66,7 @@ try {
     const tg0 = nt.sent.telegram.length, em0 = nt.sent.emails.length;
     const r = await call('/api/hc?op=finish', {}, H()); assert.equal(r.status, 200, JSON.stringify(r.data)); reportUrl = r.data.reportUrl;
     const hc = [...f.db.health_checks.values()][0]; assert.equal(hc.status, 'done'); assert.ok(hc.calls_used <= hc.calls_limit);
+    assert.deepEqual(hc.report.coverage, { expected: 18, answered: 18, judged: 18 });
     assert.equal(hc.report.engines.length, 3); assert.equal(hc.report.recognition.n, 18); assert.ok(hc.report.actions.length >= 1 && hc.report.actions.length <= 3); assert.ok(hc.report.checks.some((c) => c.id === '1.1'));
     assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /AI Health Check xong: NetSpace/); assert.equal(nt.sent.telegram.at(-1).chat_id, '-100123');
     const mails = nt.sent.emails.slice(em0); assert.ok(mails.some((m) => m.to[0] === 'khach@congty.vn' && /brand\.ai\.vn\/r\//.test(m.text))); assert.ok(mails.some((m) => m.to[0] === 'sales@netspace.vn'));
