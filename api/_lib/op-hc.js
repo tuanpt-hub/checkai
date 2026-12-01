@@ -3,6 +3,8 @@ import { rest, rpc } from './supabase.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { waitUntil } from '@vercel/functions';
 import { email, mailBody, notifySales, telegram, siteUrl, appUrl } from './notify.js';
 import { ogPng } from './og.js';
 import { ask, PROBE_SYSTEM, MODELS } from './providers.js';
@@ -97,6 +99,7 @@ export const verify = route(async (req, res) => {
   if (Date.parse(hc.verify_expires_at) < Date.now()) throw new HttpError(410, 'link_expired', 'Đường dẫn đã quá 24 giờ. Hãy đăng ký lại.');
   const engines = hc.status === 'running' && hc.engines && hc.engines.length ? hc.engines : hcEngines();
   if (!engines.length) throw new HttpError(503, 'not_configured', 'Hệ thống tạm chưa sẵn sàng. Thử lại sau.');
+  const background = process.env.HC_BACKGROUND_ENABLED === '1';
   const session=newT(), sessionHash=hashT(session);
   if(hc.status==='pending'){
     const admitted=await rpc('hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
@@ -104,11 +107,16 @@ export const verify = route(async (req, res) => {
     if(admitted.json.code==='daily_cap')throw new HttpError(429,'daily_cap','Hôm nay đã hết lượt kiểm tra miễn phí. Vui lòng mở lại đường dẫn vào ngày mai nếu còn hạn.');
     if(admitted.json.code==='recent_check')throw new HttpError(409,'recent_check','Tên miền đã có lượt kiểm tra gần đây hoặc đang chạy.');
     if(admitted.json.code!=='ok')throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
-  }else{
+  }else if(!background){
     const up=await rest('PATCH',`health_checks?id=eq.${hc.id}&status=eq.running&verify_hash=eq.${hashT(token)}`,{body:{session_hash:sessionHash,session_expires_at:new Date(Date.now()+2*3600_000).toISOString()},prefer:'return=representation'});
     if(!rows(up)||!up.json.length)throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
   }
-  ok(res, { session, brand: hc.brand, website: hc.website, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), qids: QIDS });
+  if(background){
+    const enq=await rest('POST','hc_background_jobs?on_conflict=hc_id',{body:{hc_id:hc.id},prefer:'resolution=ignore-duplicates,return=minimal'});
+    if(enq.status>=300)throw new HttpError(503,'queue_unavailable','Chưa đưa được kiểm tra vào hàng đợi. Vui lòng thử lại.');
+    kickHealthCheck();
+  }
+  ok(res, { session: background ? null : session, background, brand: hc.brand, website: hc.website, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), qids: QIDS });
 });
 
 /** POST /api/hc?op=scan – quét kỹ thuật website (không tốn lượt AI). */
@@ -116,13 +124,17 @@ export const scan = route(async (req, res) => {
   allowMethods(req, ['POST']);
   sameOrigin(req);
   const hc = await hcFromSession(req);
-  if (hc.scan && !hc.scan.error) return ok(res, { ok: true, cached: true });
+  if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
+  ok(res, await scanCore(hc));
+});
+async function scanCore(hc) {
+  if (hc.scan && !hc.scan.error) return { ok: true, cached: true };
   let result;
   try { result = await runScan(normalizeTarget(hc.website)); } catch (e) { result = { error: String((e && e.message) || 'Không quét được website.').slice(0, 300) }; }
   const saved = await rest('PATCH', `health_checks?id=eq.${hc.id}`, { body: { scan: result } });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được kết quả quét.');
-  ok(res, { ok: !result.error });
-});
+  return { ok: !result.error };
+}
 
 /** POST /api/hc?op=probe – hỏi MỘT câu cố định tới MỘT AI. Câu hỏi do máy chủ tạo, không nhận văn bản tự do từ trình duyệt. */
 export const probe = route(async (req, res) => {
@@ -130,13 +142,17 @@ export const probe = route(async (req, res) => {
   sameOrigin(req);
   await limitIp(req, 'hc-probe', 80, 10 * 60_000);
   const hc = await hcFromSession(req);
-  const b = await readJson(req, 2_000), qid = String(b.qid || ''), engine = String(b.engine || '');
+  if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
+  ok(res, await probeCore(hc, await readJson(req, 2_000)));
+});
+async function probeCore(hc, b) {
+  const qid=String(b.qid||''), engine=String(b.engine||'');
   if (!QIDS.includes(qid) || !(hc.engines || []).includes(engine)) throw new HttpError(400, 'bad_probe', 'Câu hỏi hoặc AI không hợp lệ.');
   const prev = must(await rest('GET', `health_check_answers?hc_id=eq.${hc.id}&qid=eq.${qid}&engine=eq.${engine}&select=id,error`))[0];
-  if (prev && !prev.error) return ok(res, { qid, engine, ok: true, cached: true });
-  if (prev && b.retry !== true) return ok(res, { qid, engine, ok: false, cached: true });
+  if (prev && !prev.error) return { qid, engine, ok: true, cached: true };
+  if (prev && b.retry !== true) return { qid, engine, ok: false, cached: true };
   // Preserve enough calls for one judge attempt per engine.
-  if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return ok(res, { qid, engine, ok: false, cached: true, retryExhausted: true });
+  if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return { qid, engine, ok: false, cached: true, retryExhausted: true };
   await takeCall(hc.id, 'probe');
   let row;
   try {
@@ -147,14 +163,18 @@ export const probe = route(async (req, res) => {
   } catch (e) { row = { error: String((e && e.code) || 'error').slice(0, 60) }; }
   const saved = prev ? await rest('PATCH', `health_check_answers?id=eq.${prev.id}&error=not.is.null`, { body: row }) : await rest('POST', 'health_check_answers?on_conflict=hc_id,qid,engine', { body: { hc_id: hc.id, qid, engine, ...row }, prefer: 'resolution=ignore-duplicates,return=minimal' });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được câu trả lời AI.');
-  ok(res, { qid, engine, ok: !row.error });
-});
+  return { qid, engine, ok: !row.error };
+}
 
 /** POST /api/hc?op=finish – chấm, lập báo cáo, gửi email cho khách và báo sales. */
 export const finish = route(async (req, res) => {
   allowMethods(req, ['POST']);
   sameOrigin(req);
   const hc = await hcFromSession(req);
+  if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
+  ok(res, await finishCore(hc));
+});
+async function finishCore(hc) {
   const answers = must(await rest('GET', `health_check_answers?hc_id=eq.${hc.id}&select=qid,engine,text,sources,error`));
   if (!answers.some((a) => a.text && !a.error)) throw new HttpError(409, 'no_answers', 'Chưa có câu trả lời nào từ AI. Thử chạy lại.');
   const expected = (hc.engines || []).length * QIDS.length;
@@ -188,8 +208,8 @@ export const finish = route(async (req, res) => {
     email({ to: hc.email, subject: `Kết quả AI Health Check: ${hc.brand}`, ...mail }),
     notifySales(`AI Health Check xong: ${hc.brand}`, [report.summary, `Website: ${hc.website}`, `Email: ${hc.email}`, `Việc nên làm đầu tiên: ${report.actions[0]}`, `Báo cáo: ${url}`], hc.lead_id ? `${appUrl()}/?lead=${hc.lead_id}` : appUrl()),
   ]);
-  ok(res, { reportUrl: `/r/${token}` });
-});
+  return { reportUrl: `/r/${token}` };
+}
 
 /* ---------- báo cáo công khai ---------- */
 const TOKEN_RE = /^[A-Za-z0-9_-]{30,100}$/;
@@ -258,3 +278,52 @@ export const og = route(async (req, res) => {
   res.statusCode = 200; res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', live ? 'public, max-age=600, s-maxage=3600' : 'public, max-age=86400');
   res.end(png);
 });
+
+/* Public progress only: the email verification token remains the read capability. */
+export const progress = route(async(req,res)=>{
+  allowMethods(req,['POST']);sameOrigin(req);await limitIp(req,'hc-progress',120,10*60_000);
+  const b=await readJson(req,2000), token=String(b.token||'');
+  if(!TOKEN_RE.test(token))throw new HttpError(401,'bad_link','Đường dẫn không hợp lệ.');
+  const hc=must(await rest('GET','health_checks?verify_hash=eq.'+hashT(token)+'&select=*'))[0];
+  if(!hc||Date.parse(hc.verify_expires_at)<=Date.now())throw new HttpError(410,'link_expired','Đường dẫn đã hết hạn.');
+  if(hc.status==='done'&&isLive(hc))return ok(res,{done:true,reportUrl:'/r/'+hc.report_token});
+  const job=must(await rest('GET','hc_background_jobs?hc_id=eq.'+hc.id+'&select=status,error_code'))[0];
+  if(!job)throw new HttpError(409,'queue_unavailable','Chưa có tác vụ kiểm tra.');
+  const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
+  ok(res,{status:job.status,failed:job.status==='failed',scanDone:!!hc.scan,scanOk:!!hc.scan&&!hc.scan.error,answers:answers.map(a=>({engine:a.engine,qid:a.qid,ok:!a.error})),error:job.status==='failed'?'Kiểm tra chưa hoàn tất. Vui lòng liên hệ NetSpace.':null});
+});
+let hcWorker=null;
+function kickHealthCheck(){
+  if(hcWorker||process.env.HC_BACKGROUND_ENABLED!=='1'||!process.env.JOBS_SECRET)return;
+  hcWorker=runHealthCheckWorker().catch(e=>console.error('[hc-worker]',e.code||e.message)).finally(()=>{hcWorker=null;});
+  try{waitUntil(hcWorker);}catch{}
+}
+export const tick = route(async(req,res)=>{
+  allowMethods(req,['POST']);
+  const actual=String(req.headers['x-jobs-secret']||''),expected=process.env.JOBS_SECRET||'';
+  if(!expected||!crypto.timingSafeEqual(Buffer.from(hashT(actual)),Buffer.from(hashT(expected))))throw new HttpError(403,'forbidden','Yêu cầu bị từ chối.');
+  kickHealthCheck();ok(res,{ok:true});
+});
+async function runHealthCheckWorker(){
+  const lease=crypto.randomUUID(), claim=await rpc('hc_background_claim',{p_lease:lease});
+  if(claim.status!==200||!Array.isArray(claim.json))throw new HttpError(503,'queue_unavailable','Queue unavailable');
+  const job=claim.json[0];if(!job)return;
+  const patch=async(body)=>{const r=await rest('PATCH','hc_background_jobs?hc_id=eq.'+job.hc_id+'&lease_id=eq.'+lease,{body,prefer:'return=representation'});if(!rows(r)||!r.json.length)throw new Error('lease_lost');};
+  try{
+    const hc=must(await rest('GET','health_checks?id=eq.'+job.hc_id+'&select=*'))[0];
+    if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
+    if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
+    // One bounded stage per invocation; pg_cron provides durable recovery.
+    if(!hc.scan)await scanCore(hc);
+    else{
+      const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
+      const pending=hc.engines.flatMap(engine=>QIDS.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
+      if(pending.length)await Promise.allSettled(pending.slice(0,4).map(t=>probeCore(hc,t))).then(rs=>{const bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason;});
+      else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null});return;}
+    }
+    await patch({status:'queued',lock_until:null,lease_id:null,failures:0,next_run:new Date().toISOString()});
+  }catch(e){
+    const n=job.failures+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
+    await patch({status:terminal?'failed':'queued',error_code:String(e.code||'worker_error').slice(0,60),failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+30000).toISOString()});
+  }
+}
