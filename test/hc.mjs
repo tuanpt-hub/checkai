@@ -68,6 +68,8 @@ try {
     const r = await call('/api/hc?op=finish', {}, H()); assert.equal(r.status, 200, JSON.stringify(r.data)); reportUrl = r.data.reportUrl;
     const hc = [...f.db.health_checks.values()][0]; assert.equal(hc.status, 'done'); assert.ok(hc.calls_used <= hc.calls_limit);
     assert.deepEqual(hc.report.coverage, { expected: 18, answered: 18, judged: 18 });
+    assert.equal(f.db.hcJudgments.size, 3, 'one persisted judgment per engine');
+    assert.ok([...f.db.hcJudgments.values()].every(x=>Object.keys(x.result).length===6), 'complete judgments persisted');
     assert.equal(hc.report.engines.length, 3); assert.equal(hc.report.recognition.n, 18); assert.ok(hc.report.actions.length >= 1 && hc.report.actions.length <= 3); assert.ok(hc.report.checks.some((c) => c.id === '1.1'));
     assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /AI Health Check xong: NetSpace/); assert.equal(nt.sent.telegram.at(-1).chat_id, '-100123');
     const mails = nt.sent.emails.slice(em0); assert.ok(mails.some((m) => m.to[0] === 'khach@congty.vn' && /brand\.ai\.vn\/r\//.test(m.text))); assert.ok(mails.some((m) => m.to[0] === 'sales@netspace.vn'));
