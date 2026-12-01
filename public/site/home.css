@@ -484,3 +484,23 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 .lead a.inline{color:#fff;font-weight:600;text-decoration:underline;text-decoration-color:rgba(63,208,255,.6);text-underline-offset:3px}.lead a.inline:hover{color:var(--cyan)}
 .form .form-msg{margin:0;min-height:1.4em;font-size:.875rem;color:var(--soft)}
 .form .ts-box:empty{display:none}
+
+/* ===== Máy tính (từ 1.025px): chữ gọn hơn, khoảng cách giữa các khối đều và ngắn hơn ===== */
+@media (min-width:1025px){
+  :root{--t-hero:clamp(2.75rem,1.6rem + 1.8vw,3.25rem);--t-h2:clamp(2rem,1.3rem + 1.2vw,2.5rem);--t-h3:1.3125rem;--t-lead:1.0625rem;--t-body:1rem;--section:clamp(4.5rem,2rem + 3.5vw,6rem)}
+  /* mỗi mục chỉ có khoảng đệm phía trên → không cộng dồn hai lần giữa hai mục */
+  main > .section{padding-top:var(--section)!important;padding-bottom:0!important}
+  #dat-lich{padding-bottom:var(--section)!important}
+  .hero{padding-bottom:1.5rem;min-height:min(100svh,820px)}
+  .innov{align-items:start}
+  .title{margin-bottom:2.5rem}
+  .title h2::after,.title-l h2::after{margin-top:.75rem}
+  .hero .lead{margin-top:1.4rem}
+  .hero-cta{margin-top:2rem}
+  .card h3{font-size:1.3125rem}
+  .duo{margin-top:2.25rem}.duo-n b{font-size:5.25rem}.duo-n span{font-size:1rem}
+  .stat b{font-size:2.25rem}.stat{padding:1.3rem 1.4rem}
+  .step b,.tower-list .t b{font-size:1rem}
+  summary{font-size:1rem;padding:1rem 1.3rem}
+  .cta-box{padding:2.25rem}
+}
