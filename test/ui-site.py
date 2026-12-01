@@ -31,6 +31,16 @@ async def main():
         m = await ctx.new_page(); await m.set_viewport_size({"width": 390, "height": 800}); await m.goto(BASE + "/site/home.html"); await m.wait_for_timeout(500)
         check("landing trên điện thoại không tràn ngang", not await overflow(m))
         print("AI Health Check tự phục vụ")
+        # Keep font and form geometry stable on large desktop viewports.
+        desktop_sizes = []
+        for width in (1440, 1920, 2560, 3440, 3840):
+            d = await b.new_page(viewport={"width": width, "height": 900})
+            await d.goto(BASE + "/site/kiem-tra.html")
+            sizes = await d.evaluate("""() => {const css = s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize); return [css('html'), css('#stForm .k-h1'), css('#stForm .lead'), css('#hcForm input[name=brand]'), Math.round(document.querySelector('.k-main').getBoundingClientRect().width)]}""")
+            desktop_sizes.append(sizes)
+            check(f"Health Check {width}px: normal root font and no horizontal overflow", sizes[0] == 16 and not await overflow(d), sizes)
+            await d.close()
+        check("Health Check typography and content width do not grow beyond 1440px", all(s == desktop_sizes[0] for s in desktop_sizes), desktop_sizes)
         await pg.goto(BASE + "/site/kiem-tra.html"); await pg.wait_for_selector('#engines .chip')
         check("hiện các AI sẽ được hỏi", await pg.evaluate("document.querySelectorAll('#engines .chip').length") >= 3)
         await pg.fill('#hcForm [name=brand]', 'NetSpace'); await pg.fill('#hcForm [name=website]', 'http://127.0.0.1:3199'); await pg.fill('#hcForm [name=email]', 'khach@congty.vn')
