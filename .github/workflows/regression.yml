@@ -1,0 +1,39 @@
+name: Regression
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Browser tests
+        shell: bash
+        run: |
+          npm run dev:fake > /tmp/fake_site.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3100/site/home.html >/dev/null; then break; fi
+            sleep 1
+          done
+          python test/ui-landing.py
+          python test/ui-site.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fake-server-log
+          path: /tmp/fake_site.log
