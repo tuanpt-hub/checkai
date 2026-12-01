@@ -32,6 +32,14 @@ async def main():
         for w in (390, 820):
             m = await b.new_page(viewport={"width": w, "height": 844}); await m.goto(BASE + "/site/home.html"); await m.wait_for_timeout(800)
             check(f"landing {w}px không tràn ngang", not await m.evaluate("document.documentElement.scrollWidth>innerWidth+1")); await m.close()
+        for w in (1025, 1280, 1366, 1440, 1920, 2560, 3440, 3840):
+            d = await b.new_page(viewport={"width": w, "height": 900}, reduced_motion="reduce")
+            d.on('pageerror', lambda e: errs.append(str(e)))
+            await d.goto(BASE + "/site/home.html")
+            metrics = await d.evaluate("""() => ({wrap:document.querySelector('.hero-grid').getBoundingClientRect().width, width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth, nav:document.querySelector('.nav-in').scrollWidth})""")
+            check(f"desktop {w}px: full-width wrapper", metrics['wrap'] >= metrics['width'] - 2, metrics)
+            check(f"desktop {w}px: no horizontal overflow", metrics['scroll'] <= metrics['width'] + 1 and metrics['nav'] <= metrics['width'] + 1, metrics)
+            await d.close()
         check("không có lỗi JavaScript", not errs, errs)
         await b.close()
     print("\nTẤT CẢ ĐẠT" if ok else "\nCÓ LỖI"); sys.exit(0 if ok else 1)
