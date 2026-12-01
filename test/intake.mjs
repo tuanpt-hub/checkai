@@ -46,7 +46,8 @@ try {
   assert.equal((await team('/api/intake-submissions', 'POST', { id: q.data.submissions[0].id, action: 'rejected' })).status, 409, 'cannot review twice');
   assert.equal((await team('/api/intake-submissions?auditId=aud-intake')).data.submissions.length, 0);
   // giới hạn số lần gửi
-  await pub('/api/intake', token, 'POST', { fields: { market: 'VN' } }); await pub('/api/intake', token, 'POST', { fields: { market: 'VN' } });
+  const concurrent = await Promise.all(Array.from({length:3},()=>pub('/api/intake', token, 'POST', { fields: { market: 'VN' } })));
+  assert.deepEqual(concurrent.map(x=>x.status).sort(),[200,200,429]);
   assert.equal((await pub('/api/intake', token, 'POST', { fields: { market: 'VN' } })).status, 429, 'submission limit');
   // gợi ý bằng AI: giới hạn theo link, tính vào hạn mức người tạo link
   const ai1 = await pub('/api/intake-ai', token, 'POST', { kind: 'competitors', fields: { brand: 'NetSpace' } });
