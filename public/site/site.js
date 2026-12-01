@@ -30,7 +30,7 @@
       if (!cfg.turnstileSiteKey || !el) { if (el) el.hidden = true; return { required: false, token: function () { return ''; }, reset: function () {} }; }
       if (!tsPromise) tsPromise = new Promise(function (ok, fail) {
         var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
-        s.onload = function () { ok(window.turnstile); }; s.onerror = function () { fail(new Error('turnstile')); }; document.head.appendChild(s);
+        var timer=setTimeout(function(){s.remove();tsPromise=null;fail(new Error('turnstile_timeout'));},12000); s.onload = function () { clearTimeout(timer); if(window.turnstile)ok(window.turnstile);else{tsPromise=null;fail(new Error('turnstile'));} }; s.onerror = function () { clearTimeout(timer);s.remove();tsPromise=null;fail(new Error('turnstile')); }; document.head.appendChild(s);
       });
       var ts = await tsPromise, id = ts.render(el, { sitekey: cfg.turnstileSiteKey, theme: 'dark', language: 'auto' });
       return { required: true, token: function () { return ts.getResponse(id) || ''; }, reset: function () { ts.reset(id); } };
