@@ -140,7 +140,7 @@
       /* 5. AI đang nói gì */
       '<section class="r-sec"><span class="tag">04 · Trích đoạn</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Trích đoạn câu trả lời về thương hiệu. Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
         eng.filter(function (e) { return e.excerpt; }).map(function (e, i) {
-          return '<details class="card r-quote"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(e.label) + '</b><span>biết đúng ' + e.known + '/' + e.judged + ' · mô tả ' + dec(e.accuracy) + '/4</span><i aria-hidden="true">+</i></summary><blockquote>' + clean(e.excerpt) + '</blockquote>' +
+          return '<details class="card r-quote"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(e.label) + '</b><span>biết đúng ' + e.known + '/' + e.judged + ' · mô tả ' + dec(e.accuracy) + '/4</span><i aria-hidden="true">+</i></summary>' + (e.excerptQuestion ? '<p class="r-sub">' + esc(e.excerptQuestion) + '</p>' : '') + '<blockquote>' + clean(e.excerpt) + '</blockquote>' +
             ((e.confused || []).length ? '<p class="r-qconf">Có lúc nhầm với: ' + esc(e.confused.join(' · ')) + '</p>' : '') + '</details>';
         }).join('') + '</div></section>' +
 
