@@ -15,7 +15,7 @@ const call = async (path, body, headers = {}) => { const r = await fetch(base + 
 const lastLink = () => { const e = nt.sent.emails.at(-1); const m = e && e.text.match(/#v=([A-Za-z0-9_-]+)/); return m && m[1]; };
 let ok = true; const t = async (name, fn) => { try { await fn(); console.log('  ✓ ' + name); } catch (e) { ok = false; console.log('  ✗ ' + name + '\n    ' + String(e.message).split('\n').slice(0, 6).join('\n    ')); } };
 try {
-  const form = { brand: 'NetSpace', website: `http://127.0.0.1:${sitePort}`, email: 'khach@congty.vn', name: 'Chị Lan', consent: true, turnstile: 'ok-token', utm: { utm_source: 'chatgpt', utm_campaign: 'ra-mat' }, referrer: 'https://chatgpt.com/' };
+  const form = { brand: 'NetSpace', website: `http://127.0.0.1:${sitePort}`, email: 'khach@congty.vn', name: 'Chị Lan', phone: '0912 345 678', consent: true, turnstile: 'ok-token', utm: { utm_source: 'chatgpt', utm_campaign: 'ra-mat' }, referrer: 'https://chatgpt.com/' };
   let session, reportUrl;
   await t('config: khóa site Turnstile và AI sẽ hỏi', async () => {
     const r = await call('/api/hc'); assert.equal(r.status, 200); assert.equal(r.data.turnstileSiteKey, '0x-site-key'); assert.deepEqual(r.data.engines.map((e) => e.id), ['claude', 'openai', 'gemini']); assert.equal(r.data.open, true);
@@ -24,6 +24,7 @@ try {
     assert.equal((await call('/api/hc?op=start', { ...form, consent: false })).data.error.code, 'consent_required');
     assert.equal((await call('/api/hc?op=start', { ...form, turnstile: 'sai' })).data.error.code, 'captcha_failed');
     assert.equal((await call('/api/hc?op=start', { ...form, email: 'khong-phai-email' })).data.error.code, 'bad_email');
+    assert.equal((await call('/api/hc?op=start', { ...form, phone: 'abc' })).data.error.code, 'bad_phone');
     assert.equal((await call('/api/hc?op=start', form, { Origin: 'https://trang-la.example' })).status, 403, 'cross-site post blocked');
     assert.equal(f.db.health_checks.size, 0);
   });
@@ -32,7 +33,7 @@ try {
     const mail = nt.sent.emails.at(-1); assert.deepEqual(mail.to, ['khach@congty.vn']); assert.match(mail.text, /https:\/\/brand\.ai\.vn\/kiem-tra#v=/);
     const tok = lastLink(); const hc = [...f.db.health_checks.values()][0];
     assert.equal(hc.status, 'pending'); assert.ok(!JSON.stringify(hc).includes(tok), 'raw token never stored');
-    const lead = [...f.db.leads.values()][0]; assert.equal(lead.source, 'health_check'); assert.equal(lead.ai_referrer, 'ChatGPT'); assert.equal(lead.utm.utm_campaign, 'ra-mat'); assert.ok(lead.consent_at && lead.consent_text);
+    const lead = [...f.db.leads.values()][0]; assert.equal(lead.source, 'health_check'); assert.equal(lead.phone, form.phone); assert.equal(lead.ai_referrer, 'ChatGPT'); assert.equal(lead.utm.utm_campaign, 'ra-mat'); assert.ok(lead.consent_at && lead.consent_text);
   });
   await t('verify: link sai bị từ chối; link đúng mở phiên, đặt trần lượt gọi', async () => {
     assert.equal((await call('/api/hc?op=verify', { token: 'x'.repeat(43) })).status, 404);
@@ -87,7 +88,7 @@ try {
   });
   await t('cùng tên miền trong 30 ngày bị chặn; trần mỗi ngày', async () => {
     assert.equal((await call('/api/hc?op=start', { ...form, email: 'nguoi-khac@congty.vn' }, { 'X-Forwarded-For': '10.0.0.2' })).data.error.code, 'recent_check');
-    const r2 = await call('/api/hc?op=start', { ...form, website: 'http://localhost:' + sitePort, email: 'b@congty.vn' }, { 'X-Forwarded-For': '10.0.0.3' }); assert.equal(r2.status, 200, JSON.stringify(r2.data));
+    const r2 = await call('/api/hc?op=start', { ...form, website: 'http://localhost:' + sitePort, email: 'b@congty.vn', phone: '' }, { 'X-Forwarded-For': '10.0.0.3' }); assert.equal(r2.status, 200, JSON.stringify(r2.data));
     assert.equal((await call('/api/hc?op=verify', { token: lastLink() })).status, 200, 'second check today still under cap 2');
     const r3 = await call('/api/hc?op=start', { ...form, website: 'https://vi-du-thu-ba.vn', email: 'c@congty.vn' }, { 'X-Forwarded-For': '10.0.0.4' }); assert.equal(r3.status, 200);
     const v3 = await call('/api/hc?op=verify', { token: lastLink() }); assert.equal(v3.status, 429); assert.equal(v3.data.error.code, 'daily_cap');
