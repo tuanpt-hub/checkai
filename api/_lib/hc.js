@@ -79,9 +79,10 @@ export function cleanLeadForm(b) {
 }
 /** Dữ liệu biểu mẫu Health Check. */
 export function cleanHcForm(b) {
-  const out = { brand: s(b.brand, 120), website: cleanUrl(b.website), email: s(b.email, 200).toLowerCase(), name: s(b.name, 120), company: s(b.company, 200) };
+  const out = { brand: s(b.brand, 120), website: cleanUrl(b.website), email: s(b.email, 200).toLowerCase(), name: s(b.name, 120), company: s(b.company, 200), phone: s(b.phone, 30) };
   if (out.brand.length < 2) throw new HttpError(400, 'missing_brand', 'Vui lòng nhập tên thương hiệu.');
   if (!out.website) throw new HttpError(400, 'bad_website', 'Vui lòng nhập website của thương hiệu.');
+  if (out.phone && !PHONE_RE.test(out.phone)) throw new HttpError(400, 'bad_phone', 'Số điện thoại chưa đúng định dạng.');
   if (!EMAIL_RE.test(out.email)) throw new HttpError(400, 'bad_email', 'Email chưa đúng định dạng.');
   if (b.consent !== true) throw new HttpError(400, 'consent_required', 'Vui lòng đồng ý với việc xử lý dữ liệu cá nhân để nhận kết quả.');
   return out;
