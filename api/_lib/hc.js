@@ -101,8 +101,8 @@ export async function hcFromSession(req, statuses = ['running']) {
   return hc;
 }
 /** Trừ một lượt gọi AI; hết lượt thì dừng (bảo vệ chi phí). */
-export async function takeCall(id) {
-  const r = await rpc('hc_take_call', { p_id: id });
+export async function takeCall(id, kind = 'judge') {
+  const r = await rpc(kind === 'probe' ? 'hc_take_probe_call' : 'hc_take_call', { p_id: id });
   if (r.status >= 300) throw new HttpError(503, 'usage_unavailable', 'Không ghi được lượt sử dụng.');
   const v = Array.isArray(r.json) ? (r.json[0] && Object.values(r.json[0])[0]) : r.json;
   if (v === null || v === undefined || !Number.isFinite(Number(v))) throw new HttpError(429, 'hc_limit', 'Phiên kiểm tra đã dùng hết số lượt hỏi AI.');
