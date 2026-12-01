@@ -11,13 +11,13 @@ if(!reduce){const h1=document.querySelector('h1');const split=n=>{[...n.childNod
   $$('.title,.title-l h2,.cta-box h2').forEach(el=>{el.classList.add('rise');once(el,()=>el.classList.add('in'),.3)})}
 /* Radar: demo results only, not live AI requests. */
 const HIT=[true,false,false,true,false,false];
-const chips=[...document.querySelectorAll('.hero .engines span')], tagsEl=$('#tags'), tagEls=[...tagsEl.children], tally=$('#tally');
+const chips=[...document.querySelectorAll('.hero .engines span')], tagsEl=$('#tags'), tagEls=[...tagsEl.children];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const visible=el=>!document.hidden&&el.getBoundingClientRect().bottom>0&&el.getBoundingClientRect().top<innerHeight;
 async function activeWait(ms){while(ms>0){await wait(100);if(visible(tagsEl.parentElement))ms-=100;}}
 function showResult(i){const v=HIT[i], cls=v?'hit':'miss';tagEls[i].classList.add(cls);tagEls[i].querySelector('b').textContent=v?'✓':'×';if(chips[i])chips[i].classList.add(cls);}
-async function cycle(){for(;;){await activeWait(100);tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(e=>e.classList.remove('hit','miss'));tally.textContent='0/6';await activeWait(800);let hits=0;for(let i=0;i<6;i++){await activeWait(900);showResult(i);if(HIT[i])hits++;tally.textContent=hits+'/6';}await activeWait(4500);}}
-if(reduce){HIT.forEach((_,i)=>showResult(i));tally.textContent='2/6';}else cycle();
+async function cycle(){for(;;){await activeWait(100);tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(e=>e.classList.remove('hit','miss'));await activeWait(800);for(let i=0;i<6;i++){await activeWait(900);showResult(i);}await activeWait(4500);}}
+if(reduce){HIT.forEach((_,i)=>showResult(i));}else cycle();
 
 /* Địa cầu mạng lưới dưới khối chỉ số */
 /* Khung chat: khách hỏi AI, AI liệt kê đối thủ, thương hiệu của bạn vắng mặt */
