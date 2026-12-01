@@ -66,6 +66,13 @@ async def main():
         check("3 thẻ chỉ số xếp từ kém nhất đến tốt nhất", kp['reach'] == sorted(kp['reach']), kp)
         check("khối đặt lịch có nút Xem báo cáo Audit mẫu mở tab mới", await pg.evaluate("[...document.querySelectorAll('.r-cta a')].some(a=>a.getAttribute('href')==='/bao-cao-audit-mau'&&a.target==='_blank')"))
         check("báo cáo có nhãn tự động, chưa qua chuyên gia", "chưa qua chuyên gia" in body)
+        # Report header, main and footer share the landing desktop cap.
+        for width in (1280, 1440, 1920, 2560, 3840):
+            await pg.set_viewport_size({"width": width, "height": 900})
+            metrics = await pg.evaluate("""() => {const els=['.top .in','.k-main','.hc-footer-in'].map(s=>document.querySelector(s));return {widths:els.map(e=>Math.round(e.getBoundingClientRect().width)),gutters:els.map(e=>getComputedStyle(e).paddingLeft),viewport:document.documentElement.clientWidth,footer:els[2].innerText.includes('Bạch Mã'),links:[...els[2].querySelectorAll('nav a')].map(a=>a.getAttribute('href')),numbers:[...document.querySelectorAll('.r-todo-i .r-n')].map(n=>[n.textContent.trim(),getComputedStyle(n).color])}}""")
+            check(f"report {width}px: aligned layout and footer", all(abs(v-min(metrics['viewport'],1440))<=1 for v in metrics['widths']) and len(set(metrics['gutters']))==1 and metrics['footer'] and metrics['links']==['/#goi','/#hoi-dap','/#dat-lich'] and not await overflow(pg), metrics)
+            check(f"report {width}px: action numbers highlighted", bool(metrics['numbers']) and all(n==f'{i+1:02d}' and col=='rgb(63, 208, 255)' for i,(n,col) in enumerate(metrics['numbers'])), metrics['numbers'])
+        await pg.set_viewport_size({"width": 1440, "height": 900})
         mr = await ctx.new_page(); await mr.set_viewport_size({"width": 390, "height": 800}); await mr.goto(pg.url); await mr.wait_for_selector('h2', timeout=10000)
         check("báo cáo trên điện thoại không tràn ngang", not await overflow(mr)); await mr.screenshot(path='/tmp/site_report_m.png', full_page=True)
         await pg.screenshot(path='/tmp/site_report.png', full_page=True)
