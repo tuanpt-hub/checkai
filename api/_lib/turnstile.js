@@ -11,5 +11,7 @@ export async function verifyTurnstile(req, token) {
   const url = process.env.TURNSTILE_VERIFY_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
   const r = await httpJSON(url, { headers: { 'Content-Type': 'application/json' }, body: { secret, response: token, remoteip: getIp(req) }, timeoutMs: 8000, retries: 1 });
   if (r.status !== 200 || !r.json || r.json.success !== true) throw new HttpError(400, 'captcha_failed', 'Xác minh chống bot không thành công. Tải lại trang và thử lại.');
+  const hosts = (process.env.TURNSTILE_ALLOWED_HOSTS || 'brand.ai.vn,www.brand.ai.vn').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+  if (process.env.VERCEL === '1' && !hosts.includes(String(r.json.hostname || '').toLowerCase())) throw new HttpError(400, 'captcha_failed', 'Tên miền xác minh không hợp lệ.');
   return true;
 }

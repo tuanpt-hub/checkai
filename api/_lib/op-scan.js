@@ -23,19 +23,20 @@ export default route(async (req, res) => {
 
 /** Quét một website (dùng chung cho công cụ nội bộ và AI Health Check công khai). */
 export async function runScan(target, legal = '') {
-  const at = new Date().toISOString();
+  const at = new Date().toISOString(), deadline=Date.now()+45000;
+  const boundedFetch=(url,options={})=>safeFetch(url,{...options,deadline}).catch(()=>({ok:false,status:0,url:String(url),error:'fetch_failed'}));
 
-  const home = await safeFetch(target.href);
+  const home = await boundedFetch(target.href);
   const finalUrl = home.url, origin = new URL(finalUrl).origin;
   const homeA = page(home) ? analyzeHtml(home.text, finalUrl, { legal }) : null;
   const lastModified = h => (h && h.headers && h.headers.get('last-modified')) || null;
 
   const [robotsR, llmsR, aboutR, ...wafR] = await Promise.all([
-    safeFetch(origin + '/robots.txt', { accept: 'text/plain,*/*', maxBytes: 500_000 }),
-    safeFetch(origin + '/llms.txt', { accept: 'text/plain,*/*', maxBytes: 200_000 }),
-    homeA && homeA.aboutUrl ? safeFetch(homeA.aboutUrl) : Promise.resolve(null),
-    safeFetch(finalUrl, { userAgent: BROWSER, maxBytes: 64_000 }),
-    ...Object.values(BOT_UA).map(ua => safeFetch(finalUrl, { userAgent: ua, maxBytes: 64_000 })),
+    boundedFetch(origin + '/robots.txt', { accept: 'text/plain,*/*', maxBytes: 500_000 }),
+    boundedFetch(origin + '/llms.txt', { accept: 'text/plain,*/*', maxBytes: 200_000 }),
+    homeA && homeA.aboutUrl ? boundedFetch(homeA.aboutUrl) : Promise.resolve(null),
+    boundedFetch(finalUrl, { userAgent: BROWSER, maxBytes: 64_000 }),
+    ...Object.values(BOT_UA).map(ua => boundedFetch(finalUrl, { userAgent: ua, maxBytes: 64_000 })),
   ]);
 
   const robotsFound = robotsR.status === 200 && !/<html/i.test(robotsR.text || '');
@@ -44,13 +45,13 @@ export async function runScan(target, legal = '') {
 
   let sitemap = { found: false, urls: 0, latest: null, url: null };
   for (const sm of [...parsed.sitemaps.slice(0, 2), origin + '/sitemap.xml', origin + '/sitemap_index.xml']) {
-    let r; try { r = await safeFetch(sm, { accept: 'application/xml,text/xml,*/*', maxBytes: 3_000_000 }); } catch { continue; }
+    let r; try { r = await boundedFetch(sm, { accept: 'application/xml,text/xml,*/*', maxBytes: 3_000_000 }); } catch { continue; }
     if (r.status !== 200 || !/<(urlset|sitemapindex)\b/i.test(r.text || '')) continue;
     const p = parseSitemap(r.text);
     if (p.index && p.children[0]) {
       let urls = 0, latest = p.latest;
       for (const child of p.children.slice(0, 3)) {
-        try { const c = await safeFetch(child, { accept: 'application/xml,text/xml,*/*', maxBytes: 3_000_000 }); if (c.status === 200) { const q = parseSitemap(c.text); urls += q.urls; if (q.latest && (!latest || q.latest > latest)) latest = q.latest; } } catch { /* bỏ qua */ }
+        try { const c = await boundedFetch(child, { accept: 'application/xml,text/xml,*/*', maxBytes: 3_000_000 }); if (c.status === 200) { const q = parseSitemap(c.text); urls += q.urls; if (q.latest && (!latest || q.latest > latest)) latest = q.latest; } } catch { /* bỏ qua */ }
       }
       sitemap = { found: true, url: r.url, urls, latest, index: true, children: p.children.length };
     } else sitemap = { found: true, url: r.url, urls: p.urls, latest: p.latest };

@@ -1,5 +1,5 @@
 import { route, ok, allowMethods, readJson, HttpError } from './util.js';
-import { rest } from './supabase.js';
+import { rest, rpc } from './supabase.js';
 import { linkFromRequest, limitIp, cleanSubmission, checkSubmitter, FIELDS, AI_LIMIT, SUBMISSION_LIMIT } from './intake.js';
 
 /** Trang công khai cho thương hiệu: đọc hồ sơ hiện có và gửi thông tin vào hàng chờ duyệt. Không trả điểm hay dữ liệu audit khác. */
@@ -22,8 +22,8 @@ export default route(async (req, res) => {
   const sub = cleanSubmission(await readJson(req, 80_000));
   checkSubmitter(sub);
   if (!Object.values(sub.fields).some(v => v.trim()) && !sub.competitors.length) throw new HttpError(400, 'empty', 'Chưa có thông tin nào để gửi.');
-  const ins = await rest('POST', 'intake_submissions', { body: { audit_id: link.audit_id, link_id: link.id, data: sub }, prefer: 'return=minimal' });
-  if (ins.status >= 300) throw new HttpError(502, 'db_error', 'Chưa gửi được. Thử lại sau ít phút.');
-  await rest('PATCH', `intake_links?id=eq.${link.id}`, { body: { submissions: (link.submissions || 0) + 1, last_used_at: new Date().toISOString() } });
-  ok(res, { ok: true, submissionsLeft: Math.max(0, SUBMISSION_LIMIT() - (link.submissions || 0) - 1) });
+  const ins=await rpc('intake_submit_atomic',{p_link:link.id,p_data:sub,p_limit:SUBMISSION_LIMIT()});
+  if(ins.status>=300)throw new HttpError(502,'db_error','Chưa gửi được. Thử lại sau ít phút.');
+  if(ins.json==null)throw new HttpError(429,'submission_limit','Link đã hết lượt hoặc hết hạn.');
+  ok(res,{ok:true,submissionsLeft:Math.max(0,SUBMISSION_LIMIT()-Number(ins.json))});
 });
