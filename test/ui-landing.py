@@ -37,7 +37,7 @@ async def main():
             d.on('pageerror', lambda e: errs.append(str(e)))
             await d.goto(BASE + "/site/home.html")
             metrics = await d.evaluate("""() => ({wrap:document.querySelector('.hero-grid').getBoundingClientRect().width, width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth, nav:document.querySelector('.nav-in').scrollWidth})""")
-            check(f"desktop {w}px: fluid wrapper capped at 2560px", abs(metrics['wrap'] - min(metrics['width'], 2560)) <= 2, metrics)
+            check(f"desktop {w}px: fluid wrapper capped at 1440px", abs(metrics['wrap'] - min(metrics['width'], 1440)) <= 2, metrics)
             check(f"desktop {w}px: no horizontal overflow", metrics['scroll'] <= metrics['width'] + 1 and metrics['nav'] <= metrics['width'] + 1, metrics)
             await d.close()
         check("không có lỗi JavaScript", not errs, errs)
