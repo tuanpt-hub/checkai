@@ -35,6 +35,15 @@ try {
     assert.equal(hc.status, 'pending'); assert.ok(!JSON.stringify(hc).includes(tok), 'raw token never stored');
     const lead = [...f.db.leads.values()][0]; assert.equal(lead.source, 'health_check'); assert.equal(lead.phone, form.phone); assert.equal(lead.ai_referrer, 'ChatGPT'); assert.equal(lead.utm.utm_campaign, 'ra-mat'); assert.ok(lead.consent_at && lead.consent_text);
   });
+  await t('start: concurrent duplicate registration reuses existing lead and limits resend', async () => {
+    const hc=[...f.db.health_checks.values()][0], old=lastLink(), n=f.db.leads.size;
+    hc.verify_sent_at=new Date(Date.now()-61000).toISOString();
+    const rs=await Promise.all([1,2].map(i=>call('/api/hc?op=start',form,{'X-Forwarded-For':'10.19.0.'+i})));
+    assert.deepEqual(rs.map(r=>r.status).sort(),[200,429]);
+    assert.equal(f.db.leads.size,n);assert.equal(f.db.health_checks.size,1);
+    assert.notEqual(lastLink(),old);
+    assert.equal((await call('/api/hc?op=verify',{token:old})).status,404);
+  });
   await t('verify: link sai bị từ chối; link đúng mở phiên, đặt trần lượt gọi', async () => {
     assert.equal((await call('/api/hc?op=verify', { token: 'x'.repeat(43) })).status, 404);
     const r = await call('/api/hc?op=verify', { token: lastLink() }); assert.equal(r.status, 200, JSON.stringify(r.data));
@@ -80,7 +89,7 @@ try {
     const tok = reportUrl.split('/').pop(); const r = await call('/api/hc?op=report&t=' + tok); assert.equal(r.status, 200);
     assert.equal(r.data.brand, 'NetSpace'); assert.ok(!JSON.stringify(r.data).includes('khach@congty.vn'));
     assert.equal((await call('/api/hc?op=report&t=' + 'y'.repeat(43))).status, 404);
-    const firstTok = nt.sent.emails.map((m) => (m.text.match(/#v=([A-Za-z0-9_-]+)/) || [])[1]).find(Boolean);
+    const firstTok = nt.sent.emails.map((m) => (m.text.match(/#v=([A-Za-z0-9_-]+)/) || [])[1]).filter(Boolean).at(-1);
     const again = await call('/api/hc?op=verify', { token: firstTok }); assert.equal(again.status, 200, JSON.stringify(again.data));
     assert.equal(again.data.done, true); assert.equal(again.data.reportUrl, reportUrl);
   });

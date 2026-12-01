@@ -65,22 +65,21 @@ export const start = route(async (req, res) => {
   await verifyTurnstile(req, b.turnstile);
   const f = cleanHcForm(b), domain = domainOf(f.website), at = attribution(b);
   if (!hcEngines().length) throw new HttpError(503, 'not_configured', 'Dịch vụ kiểm tra chưa sẵn sàng.');
-  const since = new Date(Date.now() - cooldownDays() * 86400_000).toISOString();
-  if (must(await rest('GET', `health_checks?domain=eq.${encodeURIComponent(domain)}&status=eq.done&created_at=gte.${since}&select=id&limit=1`)).length)
-    throw new HttpError(409, 'recent_check', `Tên miền ${domain} đã được kiểm tra trong ${cooldownDays()} ngày qua; kết quả đã gửi về email đăng ký lúc đó. Cần phân tích sâu hơn, hãy đặt lịch tư vấn.`);
-  const day = new Date(Date.now() - 86400_000).toISOString();
-  if (must(await rest('GET', `health_checks?email=eq.${encodeURIComponent(f.email)}&created_at=gte.${day}&select=id`)).length >= 3)
-    throw new HttpError(429, 'too_many_requests', 'Email này đã đăng ký nhiều lần trong 24 giờ. Kiểm tra hộp thư (kể cả thư rác) hoặc thử lại sau.');
-  const leadRow = await insert1('leads', { source: 'health_check', name: f.name || null, company: f.company || null, brand: f.brand, website: f.website, email: f.email, phone: f.phone || null,
-    consent_at: new Date().toISOString(), consent_text: CONSENT_TEXT, ...at, ip_hash: ipHash(req) });
-  const token = newT();
-  await insert1('health_checks', { lead_id: leadRow.id, brand: f.brand, website: f.website, domain, email: f.email, status: 'pending',
-    verify_hash: hashT(token), verify_expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(), ip_hash: ipHash(req) });
+  const token = newT(), hash = hashT(token);
+  const registered = await rpc('hc_register',{p_lead:{...f,name:f.name||null,company:f.company||null,phone:f.phone||null,consent_text:CONSENT_TEXT,...at,ip_hash:ipHash(req)},p_domain:domain,p_hash:hash,p_days:cooldownDays()});
+  if(registered.status>=300||!registered.json?.code)throw new HttpError(502,'db_error','Chưa lưu được đăng ký. Vui lòng thử lại.');
+  const registration=registered.json;
+  if(registration.code==='recent_check')throw new HttpError(409,'recent_check',`Tên miền ${domain} đã được kiểm tra trong ${cooldownDays()} ngày qua. Vui lòng liên hệ NetSpace.`);
+  if(registration.code==='resend_wait')throw new HttpError(429,'resend_wait','Vui lòng đợi 60 giây trước khi gửi lại email.');
+  if(registration.code==='already_running')throw new HttpError(409,'already_running','Lượt kiểm tra đang chạy. Vui lòng mở lại đường dẫn trong email.');
+  if(registration.code==='too_many_requests')throw new HttpError(429,'too_many_requests','Email này đã đăng ký nhiều lần trong 24 giờ.');
+  if(registration.code!=='ok')throw new HttpError(502,'db_error','Chưa lưu được đăng ký.');
   const link = `${siteUrl()}/kiem-tra#v=${token}`;
   const body = mailBody(`Xác nhận để chạy AI Health Check cho ${f.brand}`, [
     `Chào ${f.name || 'anh/chị'},`, `Bấm nút dưới đây để bắt đầu kiểm tra ${f.brand} (${domain}) trên ${hcEngines().map((e) => ENGINE_LABEL[e]).join(', ')}. Quá trình mất khoảng 2–3 phút; hãy giữ trang mở đến khi xong.`,
     'Đường dẫn có hiệu lực trong 24 giờ. Nếu anh/chị không đăng ký, hãy bỏ qua email này.' ], { href: link, label: 'Bắt đầu kiểm tra' });
   const sent = await email({ to: f.email, subject: `Xác nhận AI Health Check cho ${f.brand}`, ...body });
+  if(!sent.sent) await rest('PATCH',`health_checks?id=eq.${registration.id}&verify_hash=eq.${hash}&status=eq.pending`,{body:{verify_sent_at:null}});
   ok(res, { ok: true, emailSent: sent.sent, ...(devMode() && !sent.sent ? { devVerifyUrl: link } : {}) });
 });
 
@@ -98,14 +97,17 @@ export const verify = route(async (req, res) => {
   if (Date.parse(hc.verify_expires_at) < Date.now()) throw new HttpError(410, 'link_expired', 'Đường dẫn đã quá 24 giờ. Hãy đăng ký lại.');
   const engines = hc.status === 'running' && hc.engines && hc.engines.length ? hc.engines : hcEngines();
   if (!engines.length) throw new HttpError(503, 'not_configured', 'Hệ thống tạm chưa sẵn sàng. Thử lại sau.');
-  const patch = { session_hash: null, session_expires_at: new Date(Date.now() + 2 * 3600_000).toISOString() };
-  if (hc.status === 'pending') {
-    if ((await usedToday()) >= dailyCap()) throw new HttpError(429, 'daily_cap', 'Hôm nay đã hết lượt kiểm tra miễn phí. Mở lại đường dẫn này vào ngày mai (trong 24 giờ kể từ khi đăng ký), hoặc đặt lịch để chuyên viên NetSpace kiểm tra.');
-    Object.assign(patch, { status: 'running', verified_at: new Date().toISOString(), verified_day: vnDay(), engines, calls_limit: engines.length * (QIDS.length + 3) });
+  const session=newT(), sessionHash=hashT(session);
+  if(hc.status==='pending'){
+    const admitted=await rpc('hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
+    if(admitted.status>=300||!admitted.json?.code)throw new HttpError(502,'db_error','Chưa mở được phiên kiểm tra.');
+    if(admitted.json.code==='daily_cap')throw new HttpError(429,'daily_cap','Hôm nay đã hết lượt kiểm tra miễn phí. Vui lòng mở lại đường dẫn vào ngày mai nếu còn hạn.');
+    if(admitted.json.code==='recent_check')throw new HttpError(409,'recent_check','Tên miền đã có lượt kiểm tra gần đây hoặc đang chạy.');
+    if(admitted.json.code!=='ok')throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
+  }else{
+    const up=await rest('PATCH',`health_checks?id=eq.${hc.id}&status=eq.running&verify_hash=eq.${hashT(token)}`,{body:{session_hash:sessionHash,session_expires_at:new Date(Date.now()+2*3600_000).toISOString()},prefer:'return=representation'});
+    if(!rows(up)||!up.json.length)throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
   }
-  const session = newT(); patch.session_hash = hashT(session);
-  const up = await rest('PATCH', `health_checks?id=eq.${hc.id}&status=eq.${hc.status}`, { body: patch, prefer: 'return=representation' });
-  if (!rows(up) || !up.json.length) throw new HttpError(409, 'conflict', 'Phiên đang được mở ở nơi khác. Tải lại trang.');
   ok(res, { session, brand: hc.brand, website: hc.website, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), qids: QIDS });
 });
 
