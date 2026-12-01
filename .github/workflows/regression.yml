@@ -1,6 +1,8 @@
 name: Regression
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,10 +32,20 @@ jobs:
             if curl -fsS http://localhost:3100/site/home.html >/dev/null; then break; fi
             sleep 1
           done
-          python test/ui-landing.py
-          python test/ui-site.py
+          curl -fsS http://localhost:3100/site/home.html >/dev/null || { cat /tmp/fake_site.log; exit 1; }
+          set +e
+          python -u test/ui-landing.py 2>&1 | tee /tmp/ui-landing.log
+          landing=${PIPESTATUS[0]}
+          python -u test/ui-site.py 2>&1 | tee /tmp/ui-site.log
+          site=${PIPESTATUS[0]}
+          exit $((landing != 0 || site != 0))
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fake-server-log
-          path: /tmp/fake_site.log
+          path: |
+            /tmp/fake_site.log
+            /tmp/ui-landing.log
+            /tmp/ui-site.log
+            /tmp/site_*.png
+            /tmp/site_*.pdf
