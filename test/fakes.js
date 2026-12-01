@@ -293,6 +293,27 @@ export async function startFakes() {
         if(req.method==='GET')return send(res,200,[...table.values()].filter(x=>['hc_id','engine','input_hash'].every(k=>!url.searchParams.has(k)||url.searchParams.get(k)==='eq.'+x[k])));
         if(req.method==='POST'){const b=await readBody(req),key=[b.hc_id,b.engine,b.input_hash].join('|');if(!table.has(key))table.set(key,b);return send(res,201,[]);}
       }
+      if(rest==='rpc/hc_register'){
+        const b=await readBody(req), p=b.p_lead, now=Date.now(), hs=[...db.health_checks.values()];
+        if(hs.some(x=>x.domain===b.p_domain&&x.status==='done'&&Date.parse(x.created_at)>=now-b.p_days*86400000))return send(res,200,{code:'recent_check'});
+        const h=hs.find(x=>x.email===p.email&&x.domain===b.p_domain&&x.status==='pending'&&Date.parse(x.verify_expires_at)>now);
+        const stamp=new Date(now).toISOString(),expires=new Date(now+86400000).toISOString();
+        if(h){if(Date.parse(h.verify_sent_at)>now-60000)return send(res,200,{code:'resend_wait'});Object.assign(h,{verify_hash:b.p_hash,verify_expires_at:expires,verify_sent_at:stamp});return send(res,200,{code:'ok',id:h.id,reused:true});}
+        if(hs.some(x=>x.email===p.email&&x.domain===b.p_domain&&x.status==='running'&&Date.parse(x.verify_expires_at)>now))return send(res,200,{code:'already_running'});
+        if(hs.filter(x=>x.email===p.email&&Date.parse(x.created_at)>=now-86400000).length>=3)return send(res,200,{code:'too_many_requests'});
+        const lid=crypto.randomUUID(), id=crypto.randomUUID();
+        db.leads.set(lid,{...p,id:lid,source:'health_check',status:'new',created_at:stamp,updated_at:stamp,consent_at:stamp});
+        db.health_checks.set(id,{id,lead_id:lid,brand:p.brand,website:p.website,email:p.email,domain:b.p_domain,status:'pending',created_at:stamp,verify_hash:b.p_hash,verify_expires_at:expires,verify_sent_at:stamp,ip_hash:p.ip_hash,calls_used:0,calls_limit:0,engines:[]});
+        return send(res,200,{code:'ok',id,reused:false});
+      }
+      if(rest==='rpc/hc_admit'){
+        const b=await readBody(req), h=db.health_checks.get(b.p_id),now=Date.now(),hs=[...db.health_checks.values()];
+        if(!h||h.verify_hash!==b.p_verify_hash||h.status!=='pending'||Date.parse(h.verify_expires_at)<=now)return send(res,200,{code:'conflict'});
+        if(hs.filter(x=>x.verified_day===b.p_day).length>=b.p_cap)return send(res,200,{code:'daily_cap'});
+        if(hs.some(x=>x.id!==h.id&&x.domain===h.domain&&((x.status==='done'&&Date.parse(x.created_at)>=now-b.p_days*86400000)||(x.status==='running'&&Date.parse(x.verify_expires_at)>now))))return send(res,200,{code:'recent_check'});
+        Object.assign(h,{status:'running',verified_at:new Date(now).toISOString(),verified_day:b.p_day,engines:b.p_engines,calls_limit:b.p_calls,session_hash:b.p_session_hash,session_expires_at:new Date(now+7200000).toISOString()});
+        return send(res,200,{code:'ok'});
+      }
       if (rest === 'rpc/hc_take_call' || rest === 'rpc/hc_take_probe_call') {
         const b = await readBody(req); const r = db.health_checks.get(b.p_id);
         if (!r || r.status !== 'running' || r.calls_used >= r.calls_limit - (rest==='rpc/hc_take_probe_call'?r.engines.length:0) || Date.parse(r.session_expires_at) < Date.now()) return send(res, 200, null);
