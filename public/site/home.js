@@ -82,7 +82,7 @@ if(!reduce)['.cards .card','.journey .step','.tower-list li','.pillars .pillar',
 /* Thanh so sánh chạy tới giá trị khi cuộn tới */
 const why=document.querySelector('.why');if(why){if(reduce)why.classList.add('on');else once(why,()=>why.classList.add('on'),.4)}
 /* Tháp 6 lớp: lắp từ dưới lên khi cuộn tới; hàng và tầng sáng cùng nhau */
-const tower=document.querySelector('.tower');if(tower){if(reduce)tower.classList.add('on');else once(tower,()=>tower.classList.add('on'),.25);
+const tower=document.querySelector('.tower');if(tower){if(reduce)tower.classList.add('on');else { once(tower,()=>tower.classList.add('on'),.25); tower.classList.add('anim-ready'); }
   const hl=(n,on)=>tower.querySelectorAll(`[data-l="${n}"]`).forEach(e=>e.classList.toggle('hl',on));
   tower.querySelectorAll('[data-l]').forEach(e=>{const n=e.dataset.l;e.addEventListener('pointerenter',()=>hl(n,true));e.addEventListener('pointerleave',()=>hl(n,false));e.addEventListener('click',()=>{tower.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));hl(n,true)})})}
 /* "Yêu cầu tư vấn ngay": cuộn mượt tới biểu mẫu rồi đặt con trỏ vào ô Họ tên */
