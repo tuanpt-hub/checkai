@@ -31,13 +31,13 @@ jobs:
           set -euo pipefail
           export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGDATABASE=hc_test
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-bootstrap.sql
-          for file in supabase/migrations/{003,004,011,012,013,015,016,018}_*.sql; do
+          for file in supabase/migrations/{003,004,011,012,013,015,016,018,019}_*.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "$file"
           done
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-acceptance.sql
           bash test/hc-db-concurrency.sh
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-fixture.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/017_hc_outbox_cron.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/020_hc_scheduler_environment.sql
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-acceptance.sql
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-performance.sql | tee /tmp/hc-db-performance.log
           bash test/hc-db-throughput.sh | tee /tmp/hc-db-throughput.log
