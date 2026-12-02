@@ -1,7 +1,8 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
-import { planProbes, retryDelay, usageNumbers } from './hc-reliability.js';
+import { planProbes, retryDelay, usageNumbers, summarizeUsage } from './hc-reliability.js';
+import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
@@ -366,7 +367,19 @@ export const monitor = route(async(req,res)=>{
   const ids=jobs.map(j=>j.hc_id).filter(id=>/^[0-9a-f-]{36}$/i.test(id));
   const checks=ids.length?must(await rest('GET','health_checks?id=in.('+ids.join(',')+')&select=id,calls_used,calls_limit,finished_at')):[];
   const byId=new Map(checks.map(h=>[h.id,h]));
-  ok(res,{scope:'latest_100',jobs:jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null}))});
+  const usage=new Map(), mail=new Map();
+  let usageAvailable=true,mailAvailable=true;
+  if(ids.length){
+    const mr=await rest('GET','hc_mail_outbox?hc_id=in.('+ids.join(',')+')&select=hc_id,status,attempts');
+    if(rows(mr))for(const m of mr.json)mail.set(m.hc_id,m);else mailAvailable=false;
+    for(let offset=0;;offset+=500){
+      const ur=await rest('GET','hc_usage_events?hc_id=in.('+ids.join(',')+')&select=id,hc_id,engine,model,input_tokens,output_tokens,searches&order=id.asc&limit=500&offset='+offset);
+      if(!rows(ur)){usageAvailable=false;break;}
+      for(const u of ur.json){if(!usage.has(u.hc_id))usage.set(u.hc_id,[]);usage.get(u.hc_id).push(u);}
+      if(ur.json.length<500)break;
+    }
+  }
+  ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,jobs:jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null}))});
 });
 
 function usageRecord(result){
