@@ -133,7 +133,13 @@ try {
     assert.equal(hcRow().view_count, 1); assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /mở báo cáo lần đầu: NetSpace/); assert.match(nt.sent.telegram.at(-1).text, /điện thoại/);
     await call('/api/hc?op=report&t=' + repTok(), null, ua); assert.equal(hcRow().view_count, 1, 'reload within 30 min not counted');
     await call('/api/hc?op=report&t=' + repTok(), null, { 'X-Forwarded-For': '10.1.1.2' }); assert.equal(hcRow().view_count, 2); assert.equal(nt.sent.telegram.length, tg0 + 1, 'only first view alerts');
-    await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, { 'X-Forwarded-For': '10.1.1.3' }); assert.equal(hcRow().view_count, 2, 'staff view not counted');
+    const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'X-ABR': '1' }, body: JSON.stringify({ email: 'staff@netspace.vn', password: USERS['staff@netspace.vn'] }) });
+    assert.equal(login.status, 200);
+    const S = { Cookie: login.headers.getSetCookie().map(c => c.split(';')[0]).join('; '), 'X-ABR': '1', 'X-Forwarded-For': '10.1.1.3' };
+    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, S)).status, 200);
+    assert.equal(hcRow().view_count, 2, 'authenticated staff view not counted');
+    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, { 'X-Forwarded-For': '10.1.1.4' })).status, 200);
+    assert.equal(hcRow().view_count, 3, 'anonymous nv=1 cannot bypass tracking');
     assert.ok(hcRow().first_viewed_at && hcRow().last_viewed_at);
   });
   await t('trang /r/<mã> có thẻ xem trước mang tên thương hiệu; không tính lượt xem; ảnh PNG 1200×630', async () => {
@@ -155,13 +161,13 @@ try {
     const pg = await (await fetch(base + '/api/hc?op=page&t=' + repTok())).text(); assert.ok(!pg.includes('Kết quả AI Health Check: NetSpace'), 'expired page shows no brand in preview');
     assert.equal((await call('/api/leads?op=report', { id: leadId, action: 'extend' }, { 'X-ABR': '1' })).status, 401, 'requires login'); assert.equal((await call('/api/leads?op=report', { id: leadId, action: 'extend' })).status, 403, 'csrf header required');
     const e1 = await call('/api/leads?op=report', { id: leadId, action: 'extend' }, S); assert.equal(e1.status, 200); assert.ok(Date.parse(e1.data.expiresAt) - Date.now() > 29 * 86400_000);
-    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1')).status, 200);
+    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, S)).status, 200);
     const rv = await call('/api/leads?op=report', { id: leadId, action: 'revoke' }, S); assert.equal(rv.data.revoked, true);
-    const r2 = await call('/api/hc?op=report&t=' + repTok() + '&nv=1'); assert.equal(r2.status, 410); assert.match(r2.data.error.message, /thu hồi/);
+    const r2 = await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, S); assert.equal(r2.status, 410); assert.match(r2.data.error.message, /thu hồi/);
     assert.equal((await call('/api/leads?op=report', { id: leadId, action: 'restore' }, S)).data.revoked, false);
-    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1')).status, 200);
+    assert.equal((await call('/api/hc?op=report&t=' + repTok() + '&nv=1', null, S)).status, 200);
     assert.equal((await call('/api/leads?op=report', { id: leadId, action: 'xoa' }, S)).status, 400);
-    const l = (await call('/api/leads', null, S)).data.leads.find((x) => x.id === leadId); assert.equal(l.hc.views, 2); assert.ok(l.hc.expiresAt); assert.equal(l.hc.revoked, false);
+    const l = (await call('/api/leads', null, S)).data.leads.find((x) => x.id === leadId); assert.equal(l.hc.views, 3); assert.ok(l.hc.expiresAt); assert.equal(l.hc.revoked, false);
   });
   await t('xóa khách tiềm năng: chỉ quản trị viên; xóa kèm Health Check, câu trả lời, lượt xem', async () => {
     const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'X-ABR': '1' }, body: JSON.stringify({ email: 'staff@netspace.vn', password: USERS['staff@netspace.vn'] }) });
@@ -205,11 +211,11 @@ try {
     let c = (await call('/api/leads', null, S)).data.counts; assert.equal(c.byOwner['staff@netspace.vn'], 1); assert.equal(c.total, c.unassigned + 1);
     assert.equal((await call('/api/leads?op=update', { id: first.id, assigned_to: '' }, S)).data.lead.assigned_to, null, 'bỏ giao');
     // phân trang: thêm 205 khách, trang đầu 200 + hasMore, trang sau phần còn lại, tổng đúng
-    const t0 = Date.now(); for (let i = 0; i < 205; i++) { const id = 'p' + String(i).padStart(4, '0') + '-0000-4000-8000-000000000000'; f.db.leads.set(id, { id, source: 'form', status: i % 3 ? 'contacted' : 'new', email: `k${i}@x.vn`, name: 'K' + i, created_at: new Date(t0 - i * 1000).toISOString(), utm: {} }); }
+    const t0 = Date.now(); for (let i = 0; i < 205; i++) { const id = String(i).padStart(8, '0') + '-0000-4000-8000-000000000000'; f.db.leads.set(id, { id, source: 'form', status: i % 3 ? 'contacted' : 'new', email: `k${i}@x.vn`, name: 'K' + i, created_at: new Date(t0 - i * 1000).toISOString(), utm: {} }); }
     const p1 = (await call('/api/leads', null, S)).data; assert.equal(p1.leads.length, 200); assert.equal(p1.hasMore, true); assert.ok(p1.counts.total >= 205);
-    const p2 = (await call('/api/leads?before=' + encodeURIComponent(p1.leads[199].created_at), null, S)).data;
+    const p2 = (await call('/api/leads?before=' + encodeURIComponent(p1.leads[199].created_at) + '&beforeId=' + encodeURIComponent(p1.leads[199].id), null, S)).data;
     const ids = new Set([...p1.leads, ...p2.leads].map((x) => x.id)); assert.equal(ids.size, p1.leads.length + p2.leads.length, 'không trùng'); assert.equal(ids.size, p1.counts.total, 'đủ toàn bộ');
-    assert.equal((await call('/api/leads?before=khong-hop-le', null, S)).data.leads.length, 200, 'tham số sai bị bỏ qua');
+    assert.equal((await call('/api/leads?before=khong-hop-le', null, S)).status, 400, 'invalid cursor rejected');
     for (const k of [...f.db.leads.keys()]) if (k.startsWith('p0') || k.startsWith('p01') || k.startsWith('p02')) f.db.leads.delete(k);
     // Chưa chạy SQL 006: đếm tổng vẫn đúng (không ra 0)
     f.db.noOwnerCol = true; const n = (await call('/api/leads', null, S)).data; f.db.noOwnerCol = false;
