@@ -230,9 +230,9 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 @media screen{
   .k-page{font-size:1rem}
   .k-page .lead{font-size:clamp(1rem,calc(.95rem + .2vw),1.125rem);line-height:1.65}
-  .k-h1{font-size:clamp(2rem,calc(1.5rem + 1.5vw),2.875rem);line-height:1.15}
-  .k-h1.k-mail-title{font-size:clamp(1.875rem,calc(1.4rem + 1.2vw),2.5rem)}
-  .k-h1.k-run-title{font-size:clamp(1.625rem,calc(1.2rem + 1vw),2.125rem);text-align:center;margin:0;overflow-wrap:anywhere}
+  .k-h1{font-size:clamp(2rem,calc(1.5rem + min(1.5vw,21.6px)),2.875rem);line-height:1.15}
+  .k-h1.k-mail-title{font-size:clamp(1.875rem,calc(1.4rem + min(1.2vw,17.28px)),2.5rem)}
+  .k-h1.k-run-title{font-size:clamp(1.625rem,calc(1.2rem + min(1vw,14.4px)),2.125rem);text-align:center;margin:0;overflow-wrap:anywhere}
   .k-page input[type=text],.k-page input[type=email],.k-page input[type=url],.k-page input[type=tel]{font-size:1rem}
   #engines .chip{font-size:.875rem}
 }
