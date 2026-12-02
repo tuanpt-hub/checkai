@@ -322,7 +322,16 @@ async function runHealthCheckWorker(){
     else{
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
       const pending=hc.engines.flatMap(engine=>QIDS.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
-      if(pending.length)await Promise.allSettled(pending.slice(0,4).map(t=>probeCore(hc,t))).then(rs=>{const bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason;});
+      // Finish every initial probe before spending the existing retry allowance.
+      // Each batch re-reads persisted quota; the existing atomic takeCall RPC is the hard cap.
+      const budget=Math.max(0,hc.calls_limit-hc.calls_used-hc.engines.length);
+      const retryable=answers.filter(a=>a.error&&['timeout','network','empty_response','rate_limit','provider_error'].includes(a.error));
+      const retryTasks=retryable.slice(0,Math.min(4,budget)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
+      const tasks=pending.length?pending.slice(0,4):retryTasks;
+      if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t))).then(rs=>{
+        const bad=rs.find(r=>r.status==='rejected'&&r.reason?.code!=='hc_limit');
+        if(bad)throw bad.reason;
+      });
       else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
     }
     await patch({status:'queued',lock_until:null,lease_id:null,failures:0,error_code:null,next_run:new Date().toISOString()});
