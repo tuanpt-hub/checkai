@@ -22,6 +22,8 @@ try {
     assert.equal((await login('A', 'staff@netspace.vn', USERS['staff@netspace.vn'])).status, 200);
     const me = await call('A', '/api/me'); assert.equal(me.data.isAdmin, false); assert.equal(me.data.role, 'member');
     assert.equal((await call('A', '/api/users')).status, 403);
+    assert.equal((await call('guest', '/api/hc?op=monitor')).status, 401);
+    assert.equal((await call('A', '/api/hc?op=monitor')).status, 403);
     assert.equal((await call('A', '/api/users?op=create', { email: 'x@y.vn', method: 'invite' })).status, 403);
   });
   process.env.ADMIN_EMAILS = 'staff@netspace.vn';
@@ -30,6 +32,19 @@ try {
     const me = r.data.users.find((u) => u.email === 'staff@netspace.vn'), out = r.data.users.find((u) => u.email === 'outsider@gmail.com');
     assert.equal(me.role, 'admin'); assert.equal(me.envAdmin, true); assert.equal(out.access, false); assert.equal(out.role, 'member');
     assert.equal((await login('O', 'outsider@gmail.com', USERS['outsider@gmail.com'])).status, 401);
+  });
+  await t('Health Check monitoring: admin sees operational data but no contact details or report tokens', async () => {
+    const id='12345678-1234-4234-8234-123456789abc';
+    f.db.health_checks.set(id,{id,calls_used:2,calls_limit:9,email:'fixture@example.invalid',report_token:'fixture-private-report'});
+    f.db.hc_background_jobs.set(id,{hc_id:id,status:'done',failures:0,created_at:'2026-12-01T00:00:00Z'});
+    f.db.hc_mail_outbox.set(id,{hc_id:id,status:'sent',attempts:2});
+    f.db.hc_usage_events.set(id,{id,hc_id:id,engine:'openai',model:'openai/gpt-5-mini',input_tokens:1000,output_tokens:500,searches:1});
+    try {
+      const r=await call('A','/api/hc?op=monitor');assert.equal(r.status,200,JSON.stringify(r.data));
+      const j=r.data.jobs.find(x=>x.id===id);assert.ok(j);assert.equal(j.callsUsed,2);assert.equal(j.mail.status,'sent');assert.equal(j.mail.attempts,2);
+      assert.equal(j.usage.events,1);assert.equal(j.usage.pricedEvents,1);assert.ok(Math.abs(j.usage.estimatedUsd-0.01125)<1e-10);
+      assert.ok(!JSON.stringify(r.data).includes('fixture@example.invalid'));assert.ok(!JSON.stringify(r.data).includes('fixture-private-report'));
+    } finally {for(const table of ['health_checks','hc_background_jobs','hc_mail_outbox','hc_usage_events'])f.db[table].delete(id);}
   });
   await t('mời qua email (email ngoài): gửi link, người được mời tự đặt mật khẩu và vào được', async () => {
     const e0 = nt.sent.emails.length;

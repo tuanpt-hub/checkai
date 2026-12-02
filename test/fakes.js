@@ -99,7 +99,7 @@ export function startFakeWiki() {
 }
 
 export async function startFakes() {
-  const db = { audits: new Map(), usage: new Map(), sessions: new Map(), intake_links: new Map(), intake_submissions: new Map(), leads: new Map(), health_checks: new Map(), health_check_answers: new Map(), staff: new Map(), ai_jobs: new Map(), ai_job_items: new Map(),
+  const db = { audits: new Map(), usage: new Map(), sessions: new Map(), intake_links: new Map(), intake_submissions: new Map(), leads: new Map(), health_checks: new Map(), health_check_answers: new Map(), hc_background_jobs: new Map(), hc_usage_events: new Map(), hc_mail_outbox: new Map(), staff: new Map(), ai_jobs: new Map(), ai_job_items: new Map(),
     authUsers: new Map(Object.entries(USERS).map(([email, password]) => [email, { id: 'u_' + email, email, password, created_at: '2026-11-01T00:00:00Z', last_sign_in_at: null, banned: false, user_metadata: {} }])) };
 
   const supabase = http.createServer(async (req, res) => {
@@ -232,7 +232,7 @@ export async function startFakes() {
         for(const x of db.leads.values()){counts.byStatus[x.status]=(counts.byStatus[x.status]||0)+1;if(x.assigned_to)counts.byOwner[x.assigned_to]=(counts.byOwner[x.assigned_to]||0)+1;else counts.unassigned++;}
         return send(res,200,counts);
       }
-      if (['leads', 'health_checks', 'health_check_answers'].includes(rest)) {
+      if (['leads', 'health_checks', 'health_check_answers', 'hc_background_jobs', 'hc_usage_events', 'hc_mail_outbox'].includes(rest)) {
         // Bảng kiểu PostgREST cho đợt A: lọc eq/gte/lt/in, sắp xếp, giới hạn, chèn (bỏ qua trùng), sửa trả bản ghi.
         const t = db[rest];
         const filters = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit','offset','or'].includes(k)).map(([k, v]) => [k, v.slice(0, v.indexOf('.')), v.slice(v.indexOf('.') + 1)]);
