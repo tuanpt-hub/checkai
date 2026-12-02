@@ -22,6 +22,8 @@ try {
     assert.equal((await login('A', 'staff@netspace.vn', USERS['staff@netspace.vn'])).status, 200);
     const me = await call('A', '/api/me'); assert.equal(me.data.isAdmin, false); assert.equal(me.data.role, 'member');
     assert.equal((await call('A', '/api/users')).status, 403);
+    assert.equal((await call('guest', '/api/hc?op=monitor')).status, 401);
+    assert.equal((await call('A', '/api/hc?op=monitor')).status, 403);
     assert.equal((await call('A', '/api/users?op=create', { email: 'x@y.vn', method: 'invite' })).status, 403);
   });
   process.env.ADMIN_EMAILS = 'staff@netspace.vn';
