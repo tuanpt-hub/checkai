@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
-import { startFakes, startFakeNotify } from './fakes.js';
+import { startFakes, startFakeNotify, startFakeSite } from './fakes.js';
 import { startServer } from '../scripts/dev.js';
 
 // All providers are local fakes; no production data or paid AI requests.
@@ -12,19 +12,20 @@ Object.assign(process.env,{
  ANTHROPIC_BASE_URL:'http://127.0.0.1:'+f.ports.anthropic,
  OPENAI_BASE_URL:'http://127.0.0.1:'+f.ports.openai,
  GEMINI_BASE_URL:'http://127.0.0.1:'+f.ports.gemini,
- HC_DAILY_LIMIT:'50',COOKIE_INSECURE:'1',SCAN_ALLOW_PRIVATE:'1',
+ HC_DAILY_LIMIT:'200',COOKIE_INSECURE:'1',SCAN_ALLOW_PRIVATE:'1',
  TURNSTILE_SECRET_KEY:'test-turnstile-secret',TURNSTILE_SITE_KEY:'0x-test',
  SITE_URL:'https://brand.ai.vn',APP_URL:'https://app.brand.ai.vn',...nt.env
 });
 delete process.env.VERCEL;delete process.env.AI_GATEWAY_API_KEY;delete process.env.HC_BACKGROUND_ENABLED;
 const server=await startServer(0),base='http://127.0.0.1:'+server.address().port;
 const results=[];
+const sites=[];
 async function batch(name,n,task){
  const started=performance.now();
  const rows=await Promise.all(Array.from({length:n},async(_,i)=>{
   const t=performance.now();
   try{const status=await task(i);return {status,ms:performance.now()-t};}
-  catch{return {status:0,ms:performance.now()-t};}
+  catch(e){console.error(name,i,String(e.message));return {status:0,ms:performance.now()-t};}
  }));
  const ms=rows.map(x=>x.ms).sort((a,b)=>a-b);
  const pct=p=>Math.round(ms[Math.ceil(n*p)-1]);
@@ -33,10 +34,11 @@ async function batch(name,n,task){
  results.push(summary);console.log(JSON.stringify(summary));
  assert.equal(status[200],n,name+' must succeed');
 }
-async function call(path,body,ip){
- const response=await fetch(base+path,{method:body?'POST':'GET',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json',...(ip?{'X-Forwarded-For':ip}:{})},body:body?JSON.stringify(body):undefined});
- await response.text();return response.status;
+async function request(path,body,ip,session){
+ const response=await fetch(base+path,{method:body?'POST':'GET',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json',...(ip?{'X-Forwarded-For':ip}:{}),...(session?{'X-HC-Session':session}:{})},body:body?JSON.stringify(body):undefined});
+ const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{}return {status:response.status,data};
 }
+const call=async(...args)=>(await request(...args)).status;
 try{
  for(const n of [1,10,50,100]){
   await batch('landing',n,()=>call('/site/home.html'));
@@ -49,5 +51,31 @@ try{
   },'10.'+n+'.0.'+(i+1)));
   assert.equal(f.db.health_checks.size-before,n,'one check per distinct registration');
  }
+ let ordinal=0;
+ for(const n of [1,10,50,100]){
+ await batch('hc-full-flow',n,async()=>{
+  const k=++ordinal,host='127.0.1.'+k;
+  const site=await startFakeSite(0,host);sites.push(site);
+  const port=site.address().port;
+  const email='full-flow-'+k+'@example.invalid',ip='10.200.0.'+k;
+  const reg=await request('/api/hc?op=start',{brand:'NetSpace',website:'http://'+host+':'+port,email,name:'Fixture',consent:true,turnstile:'ok-token'},ip);
+  assert.equal(reg.status,200);
+  const mail=nt.sent.emails.find(m=>m.to.includes(email)&&/#v=/.test(m.text));
+  const token=mail.text.match(/#v=([A-Za-z0-9_-]+)/)[1];
+  const v=await request('/api/hc?op=verify',{token},ip);assert.equal(v.status,200);
+  const session=v.data.session;
+  assert.equal((await request('/api/hc?op=scan',{},ip,session)).status,200);
+  for(const qid of v.data.qids)for(const e of v.data.engines){
+   const p=await request('/api/hc?op=probe',{qid,engine:e.id},ip,session);assert.equal(p.status,200);assert.equal(p.data.ok,true);
+  }
+  const done=await request('/api/hc?op=finish',{},ip,session);assert.equal(done.status,200);
+  const h=[...f.db.health_checks.values()].find(x=>x.email===email);
+  assert.equal(h.status,'done');assert.ok(h.calls_used<=h.calls_limit);
+  assert.equal(h.report.coverage.answered,h.report.coverage.expected);
+  assert.equal((await request('/api/hc?op=report&t='+done.data.reportUrl.split('/').pop(),null,ip)).status,200);
+  assert.ok(nt.sent.emails.some(m=>m.to.includes(email)&&/\/r\//.test(m.text)));
+  return 200;
+ });
+ }
  console.log('LOAD_BASELINE '+JSON.stringify(results));
-}finally{server.closeAllConnections();server.close();f.close();nt.server.closeAllConnections();nt.server.close();}
+}finally{for(const site of sites){site.closeAllConnections();site.close()}server.closeAllConnections();server.close();f.close();nt.server.closeAllConnections();nt.server.close();}

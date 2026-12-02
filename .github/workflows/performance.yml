@@ -1,0 +1,45 @@
+name: Performance lab
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node test/performance-assets.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Lighthouse and browser lab measurements
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/performance
+          npm run dev:fake > /tmp/performance/server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3100/site/home.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3100/site/home.html >/dev/null
+          python -u test/performance-browser.py | tee /tmp/performance/vitals.jsonl
+          for page in home kiem-tra; do
+            npx --yes lighthouse@12.8.2 "http://localhost:3100/site/$page.html" --only-categories=performance --chrome-flags="--headless --no-sandbox" --output=json --output-path="/tmp/performance/$page.json" --quiet
+          done
+          node --input-type=module -e 'import fs from "node:fs"; for(const page of ["home","kiem-tra"]){const r=JSON.parse(fs.readFileSync("/tmp/performance/"+page+".json"));const score=Math.round(r.categories.performance.score*100);console.log(JSON.stringify({page,score,target:90,targetMet:score>=90}));}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-lab
+          path: /tmp/performance

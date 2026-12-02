@@ -75,7 +75,7 @@ function claimJSON() {
 }
 
 /** Website và Wikidata giả cho chức năng quét (chỉ dùng khi chạy thử). */
-export function startFakeSite(port = 0) {
+export function startFakeSite(port = 0, host = '127.0.0.1') {
   const page = (body, ld = '') => `<!doctype html><html lang="vi"><head><title>NetSpace giả lập</title><meta name="description" content="Công ty công nghệ và truyền thông">${ld}</head><body>${body}</body></html>`;
   const s = http.createServer((req, res) => {
     const ua = req.headers['user-agent'] || '';
@@ -86,7 +86,7 @@ export function startFakeSite(port = 0) {
     if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(page(`<h1>NetSpace</h1><p>${'Nền tảng truyền thông số. '.repeat(60)}</p><a href="/gioi-thieu">Giới thiệu</a><a href="https://facebook.com/netspaceco">FB</a><a href="tel:0900000000">Gọi</a><p>Nhận tư vấn</p>`, '<script type="application/ld+json">{"@type":"Organization","name":"NetSpace","url":"https://netspace.vn"}</script>')); }
     res.writeHead(404); res.end('<html>404</html>');
   });
-  return new Promise((r) => s.listen(port, '127.0.0.1', () => r(s)));
+  return new Promise((r) => s.listen(port, host, () => r(s)));
 }
 export function startFakeWiki() {
   const s = http.createServer((req, res) => {

@@ -293,7 +293,7 @@
       ]
     },
     {
-      "source": "/(dashboard\\.css|sov\\.js|evidence\\.js|pillars\\.js|probe-core\\.js|cost\\.js|api-response\\.js)",
+      "source": "/(design-system\\\\.css|dashboard\\.css|sov\\.js|evidence\\.js|pillars\\.js|probe-core\\.js|cost\\.js|api-response\\.js)",
       "headers": [
         {
           "key": "Cache-Control",
