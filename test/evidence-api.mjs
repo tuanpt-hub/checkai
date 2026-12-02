@@ -6,7 +6,7 @@ import { isPrivateIp, safeFetch, normalizeTarget } from '../api/_lib/safe-fetch.
 import { parseRobots, robotsAllows, analyzeHtml, parseSitemap } from '../api/_lib/scan.js';
 
 /* ---------- đơn vị: chống SSRF ---------- */
-for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1']) assert.ok(isPrivateIp(ip), ip);
+for (const ip of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '0:0:0:0:0:0:0:1', '64:ff9b::7f00:1', '2002:7f00:1::', '2001:db8::1', '192.0.2.1']) assert.ok(isPrivateIp(ip), ip);
 for (const ip of ['8.8.8.8', '1.1.1.1', '2606:4700::1111']) assert.ok(!isPrivateIp(ip), ip);
 assert.throws(() => normalizeTarget('ftp://x.com'), /http/); assert.throws(() => normalizeTarget('https://u:p@x.com'), /http/);
 assert.throws(() => normalizeTarget('https://x.com:8080'), /cổng/); assert.equal(normalizeTarget('netspace.vn').href, 'https://netspace.vn/');
@@ -64,6 +64,14 @@ const wiki = http.createServer((req, res) => {
 });
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', r));
 await listen(site); await listen(wiki);
+const origin='http://127.0.0.1:'+site.address().port;
+const direct=await safeFetch(origin);
+assert.equal(direct.status,200);assert.equal(direct.redirects,1);assert.match(direct.text,/NetSpace/);
+const limited=await safeFetch(origin,{maxBytes:32});
+assert.equal(limited.truncated,true);assert.equal(limited.bytes,32);
+process.env.VERCEL='1';
+await assert.rejects(safeFetch(origin.replace(/:\d+$/,'')+'/'),/không được phép/);
+delete process.env.VERCEL;
 const f = await startFakes();
 Object.assign(process.env, { SUPABASE_URL: `http://127.0.0.1:${f.ports.supabase}`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', SUPABASE_SECRET_KEY: 'sb_secret_test', ALLOWED_EMAIL_DOMAINS: 'netspace.vn',
   AI_GATEWAY_API_KEY: 'gateway-evidence-test', COOKIE_INSECURE: '1', DAILY_CALL_LIMIT: '100', SCAN_ALLOW_PRIVATE: '1', WIKIDATA_API: `http://127.0.0.1:${wiki.address().port}/w/api.php` });
