@@ -19,7 +19,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node test/hc-load.mjs | tee /tmp/hc-load.log
+          for i in $(seq 1 161); do
+            printf '127.0.0.1 fixture-%s.localhost\n' "$i" | sudo tee -a /etc/hosts >/dev/null
+          done
+          node test/hc-load.mjs 2>&1 | tee /tmp/hc-load.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
