@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,retryDelay,usageNumbers} from '../api/_lib/hc-reliability.js';
+import {planProbes,retryDelay,usageNumbers,summarizeUsage} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -14,3 +14,17 @@ assert.equal(retryDelay(1),30000);assert.equal(retryDelay(2),60000);assert.equal
 assert.deepEqual(usageNumbers({usage:{in:0,out:20,searches:2}}),{inputTokens:0,outputTokens:20,searches:2});
 assert.deepEqual(usageNumbers({}),{inputTokens:null,outputTokens:null,searches:null});
 console.log('Health Check scheduling and quota recovery passed.');
+
+const catalog={openai:[{id:'example',input:1,output:2,search:10}]};
+const measured={engine:'openai',model:'example',input_tokens:1000,output_tokens:500,searches:1};
+const total=summarizeUsage([measured],catalog);
+assert.equal(total.events,1);assert.equal(total.pricedEvents,1);
+assert.ok(Math.abs(total.estimatedUsd-0.012)<1e-10);
+assert.equal(summarizeUsage([],catalog).estimatedUsd,null);
+assert.equal(summarizeUsage([{...measured,model:'unknown'}],catalog).estimatedUsd,null);
+assert.equal(summarizeUsage([{...measured,input_tokens:null}],catalog).estimatedUsd,null);
+assert.equal(summarizeUsage([{...measured,input_tokens:0,output_tokens:0,searches:0}],catalog).estimatedUsd,0);
+const partial=summarizeUsage([measured,{...measured,model:'unknown'}],catalog);
+assert.equal(partial.pricedEvents,1);assert.equal(partial.events,2);
+assert.equal(partial.inputTokens,2000);
+console.log('Health Check estimated cost and coverage passed.');
