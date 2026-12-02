@@ -3,10 +3,10 @@
 Status: preparation only. No production changes authorized by this document.
 
 ## R01 — staging
-Use separate Vercel preview and Supabase project, synthetic data and isolated notification destinations. Verify preview URL, auth, registration, email verification, scan, report, PDF, admin permissions and operations dashboard. Verify background worker and outbox end to end, including timeout and recovery. Do not route staging jobs to production: migrations 014 and 017 contain a hard-coded production endpoint; review environment-specific scheduler configuration before applying either.
+Use separate Vercel preview and Supabase project, synthetic data and isolated notification destinations. Verify preview URL, auth, registration, email verification, scan, report, PDF, admin permissions and operations dashboard. Verify background worker and outbox end to end, including timeout and recovery. Do not apply legacy scheduler migrations 014/017 to staging. Use 020 after its dependencies, configure hc_tick_url in Vault for the reviewed environment, and verify endpoint isolation before enabling admission. Missing or invalid endpoint disables dispatch.
 
 ## R02 — migration and configuration
-Inventory applied migration versions and existing schema before executing anything. Review 002–018 in numeric order, including prior manual migrations and dependencies. Validate 013/015/016/018 on staging and test 014/017 scheduling with actual extensions and a staging endpoint. Keep background admission disabled until worker and scheduler acceptance. Do not blindly replay migrations on existing data.
+Inventory applied migration versions and existing schema before executing anything. Review 002–020 in numeric order, including prior manual migrations and dependencies. Validate 013/015/016/018 on staging and test 019 retry cap and 020 scheduling with actual extensions and a staging endpoint. Keep background admission disabled until worker and scheduler acceptance. Do not blindly replay migrations on existing data.
 
 ## R03 — security
 Verify RLS and service-only RPC permissions; anonymous and ordinary authenticated callers must not see leads, reports, outbox or usage data except intended token-scoped public reports. Verify admin API denies non-admin. Review environment variable names against .env.example, without printing their values. Confirm callback URLs, cookie flags, rate limits and separation of staging/production credentials. Verify scheduler authorization without logging credentials.
@@ -21,7 +21,7 @@ Record previous Vercel deployment ID, schema version and tested restore point. V
 Record reviewed SHA, migration plan and rollback owner. Apply only approved missing migrations, confirm schema/permission checks, deploy approved app version, validate smoke checks. Keep background activation separate.
 
 ## R07 — controlled activation (approval required)
-Start with limited daily admissions and approved provider budget. Verify queue progress, lease recovery, quota, outbox and report completion. Increase admission only after stable observation. Pause new admissions if failures or cost exceed approved threshold; do not abandon admitted sessions.
+Start with limited daily admissions and approved provider budget. Verify queue progress, lease recovery, quota, outbox and report completion. Increase admission only after stable observation. Pause new admissions with HC_ADMISSION_PAUSED=1 while retaining HC_BACKGROUND_ENABLED=1 for drain/recovery; do not abandon admitted sessions. Apply configuration to every active instance. This application-level switch is not an atomic database-wide barrier during rolling deployment.
 
 ## R08 — monitoring
 Track queue age/backlog, failures, lease expiry, outbox retry/sent counts, report completion, calls used/limit and measured provider usage versus invoices. Proposed alert thresholds for review: any quota violation, oldest ready job >10 min, >5% failures over at least 20 completed jobs, any exhausted email retry. Track actual provider invoices separately from estimated usage. Assign owner and response procedure.
@@ -30,3 +30,6 @@ Track queue age/backlog, failures, lease expiry, outbox retry/sent counts, repor
 PR #77 full-flow local fake acceptance: 161/161 sessions, P95 99/507/1482/3439 ms at 1/10/50/100 concurrency. Database queue benchmark from #76: 100 unique claims, zero backlog, 51.68 jobs/s; not real AI throughput. Lighthouse #76: 89 landing, 88 check (target 90). These are synthetic results, not production guarantees.
 
 Release remains blocked until the staging, live worker, scheduler, budget, backup and signoff gates are satisfied.
+
+## Preflight and acceptance evidence
+Run `node --env-file=.env scripts/release-preflight.mjs --target=staging` or `--target=production` on the operator workstation with that environment's configuration. The script checks configuration only, never outputs values or makes network requests. Record the output, CI run IDs, actual scheduler destination (host only), and a backup/restore rehearsal before approval. Do not store credentials in the evidence. Set HC_BACKGROUND_ENABLED=0 for initial release; activate only with separate approval. The legacy migrations 014/017 are historical; do not run them against staging or re-run them after 020.
