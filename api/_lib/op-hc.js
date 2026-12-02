@@ -404,6 +404,7 @@ async function runMailWorker(){
  if(!hc||hc.status!=='done'||!isLive(hc)){await patch({status:'failed'});return;}
  const report=hc.report,url=siteUrl()+'/r/'+hc.report_token;
  const mail=mailBody('Kết quả AI Health Check của '+hc.brand,[report.summary,'Báo cáo gồm: AI nói gì về thương hiệu, mức AI hiểu đúng, website có được trích dẫn không, các kiểm tra kỹ thuật và 3 việc nên làm trước.','Đường dẫn có thời hạn; trên trang báo cáo có nút tải PDF để lưu lại.',report.caveat],{href:url,label:'Xem báo cáo'});
+ if(Date.parse(job.lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Mail lease expired');
  const result=await email({to:hc.email,subject:'Kết quả AI Health Check: '+hc.brand,...mail});
  await patch(result.sent?{status:'sent',sent_at:new Date().toISOString()}:{status:job.attempts>=5?'failed':'queued',next_run:new Date(Date.now()+retryDelay(job.attempts)).toISOString()});
 }
