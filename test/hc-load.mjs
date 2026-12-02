@@ -50,4 +50,4 @@ try{
   assert.equal(f.db.health_checks.size-before,n,'one check per distinct registration');
  }
  console.log('LOAD_BASELINE '+JSON.stringify(results));
-}finally{server.closeAllConnections();server.close();f.close();nt.close();}
+}finally{server.closeAllConnections();server.close();f.close();nt.server.closeAllConnections();nt.server.close();}
