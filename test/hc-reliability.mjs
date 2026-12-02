@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {planProbes,retryDelay,usageNumbers} from '../api/_lib/hc-reliability.js';
+const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
+const q=['B1','B2'];
+const a=[{engine:'openai',qid:'B1',error:'timeout'}];
+assert.equal(planProbes(hc,q,a).length,3);
+assert.ok(planProbes(hc,q,a).every(x=>!x.retry));
+const complete=[...a,{engine:'openai',qid:'B2',error:null},{engine:'claude',qid:'B1',error:'rate_limited'},{engine:'claude',qid:'B2',error:'auth_failed'}];
+assert.equal(planProbes(hc,q,complete).length,2);
+assert.equal(planProbes({...hc,calls_used:7},q,complete).length,1);
+assert.equal(planProbes({...hc,calls_used:8},q,complete).length,0);
+assert.equal(planProbes({...hc,calls_used:8},q,[]).length,0);
+assert.equal(retryDelay(1),30000);assert.equal(retryDelay(2),60000);assert.equal(retryDelay(30),3600000);
+assert.deepEqual(usageNumbers({usage:{in:0,out:20,searches:2}}),{inputTokens:0,outputTokens:20,searches:2});
+assert.deepEqual(usageNumbers({}),{inputTokens:null,outputTokens:null,searches:null});
+console.log('Health Check scheduling and quota recovery passed.');

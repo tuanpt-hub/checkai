@@ -15,7 +15,7 @@ export function judgeCandidates(primary) {
 }
 
 export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,deadline: requestedDeadline,validate}, deps={}) {
-  const {ask:call=ask,bump:charge=bump,now=Date.now,isCancelled=()=>false}=deps;
+  const {ask:call=ask,bump:charge=bump,now=Date.now,isCancelled=()=>false,onUsage=async()=>{}}=deps;
   const candidates=judgeCandidates(model),attempts=[],deadline=Math.min(now()+100_000,Number.isFinite(requestedDeadline)?requestedDeadline:Infinity);
   if(!candidates.length)throw new HttpError(503,'not_configured','Chưa có model khả dụng để chấm hoặc soạn nội dung.');
   for(let i=0;i<candidates.length;i++) {
@@ -27,6 +27,7 @@ export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,dead
     try {
       const r=await call(candidate.engine,{prompt,web:false,model:candidate.id,maxTokens,retries:0,maxRetries:0,
         deadline:Math.min(deadline,now()+Math.floor(remaining/(candidates.length-i)))});
+      await onUsage(r,candidate);
       if(!r.text?.trim())throw new HttpError(502,'empty_response','Model không trả văn bản.');
       if(r.truncated)throw new HttpError(502,'output_limit','Model chưa hoàn thành câu trả lời.');
       const parsed=json?extractJSON(r.text):undefined;
