@@ -36,6 +36,13 @@ async def main():
             d = await b.new_page(viewport={"width": w, "height": 900}, reduced_motion="reduce")
             d.on('pageerror', lambda e: errs.append(str(e)))
             await d.goto(BASE + "/site/home.html")
+            if w == 1440:
+                check("reduced motion chat status is complete", await d.locator('#aichat .ac-state').inner_text() == 'đã trả lời')
+                item = d.locator('.tower li[data-l]').first
+                await item.focus()
+                check("tower keyboard focus highlights matching layer", await item.evaluate("(e) => e.classList.contains('hl')"))
+                await item.press('Enter')
+                check("tower Enter keeps layer highlighted", await item.evaluate("(e) => e.classList.contains('hl')"))
             metrics = await d.evaluate("""() => ({wrap:document.querySelector('.hero-grid').getBoundingClientRect().width, width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth, nav:document.querySelector('.nav-in').scrollWidth})""")
             check(f"desktop {w}px: fluid wrapper capped at 1440px", abs(metrics['wrap'] - min(metrics['width'], 1440)) <= 2, metrics)
             check(f"desktop {w}px: no horizontal overflow", metrics['scroll'] <= metrics['width'] + 1 and metrics['nav'] <= metrics['width'] + 1, metrics)
