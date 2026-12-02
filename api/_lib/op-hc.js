@@ -203,7 +203,7 @@ async function finishCore(hc,lease=null) {
       const cache = must(await rest('GET', `health_check_judgments?hc_id=eq.${hc.id}&engine=eq.${e}&input_hash=eq.${inputHash}&select=result`))[0];
       if (cache) { judged[e] = cache.result; return; }
       const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt, json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length === list.length && new Set(x.map(v => v?.id)).size === list.length && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
-        { bump: async () => { await takeCall(hc.id); return {}; } });
+        { bump: async () => { if(lease)await assertWorkerLease(hc.id,lease);await takeCall(hc.id); return {}; }, onUsage:async(result,candidate)=>{if(lease)await saveUsage({id:crypto.randomUUID(),hc_id:hc.id,stage:'judge',engine:candidate.engine,model:result.model||candidate.id,...usageRecord(result)});} });
       const result = Object.fromEntries(r.json.map(x => [x.id,x]));
       const saved = await rest('POST','health_check_judgments?on_conflict=hc_id,engine,input_hash',{body:{hc_id:hc.id,engine:e,input_hash:inputHash,result},prefer:'resolution=ignore-duplicates,return=minimal'});
       if(saved.status>=300)throw new HttpError(502,'db_error','Chưa lưu được kết quả chấm điểm.');
