@@ -311,7 +311,7 @@ export const progress = route(async(req,res)=>{
 let hcWorker=null;
 function kickHealthCheck(){
   if(hcWorker||process.env.HC_BACKGROUND_ENABLED!=='1'||!process.env.JOBS_SECRET)return;
-  hcWorker=(async()=>{await runHealthCheckWorker();await runMailWorker();})().catch(e=>console.error('[hc-worker]',e instanceof HttpError?e.code:'worker_error')).finally(()=>{hcWorker=null;});
+  hcWorker=(async()=>{try{await runHealthCheckWorker();}finally{await runMailWorker();}})().catch(e=>console.error('[hc-worker]',e instanceof HttpError?e.code:'worker_error')).finally(()=>{hcWorker=null;});
   try{waitUntil(hcWorker);}catch{}
 }
 export const tick = route(async(req,res)=>{
