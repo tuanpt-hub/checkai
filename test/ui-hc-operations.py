@@ -1,0 +1,33 @@
+from playwright.sync_api import sync_playwright, expect
+BASE = "http://localhost:3100"
+jobs = [
+    {"id": "fixture-done", "status": "done", "callsUsed": 9, "callsLimit": 12, "failures": 0, "usage": {"events": 2, "pricedEvents": 1, "inputTokens": 1000, "outputTokens": 500, "estimatedUsd": 0.0123}, "mail": {"status": "sent", "attempts": 2}},
+    {"id": "fixture-failed", "status": "failed", "callsUsed": 2, "callsLimit": 12, "failures": 3, "errorCode": "<img src=x onerror=alert(1)>", "usage": None, "mail": None}
+]
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for width, height in [(1440, 900), (390, 844)]:
+        page = browser.new_page(viewport={"width": width, "height": height})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.route("**/api/hc?op=monitor", lambda route: route.fulfill(status=200, json={"jobs": jobs}))
+        page.goto(BASE + "/hc-operations.html")
+        expect(page.locator("#status")).to_contain_text("Cập nhật")
+        expect(page.locator("#jobs tr")).to_have_count(2)
+        expect(page.locator("#jobs")).to_contain_text("USD 0.0123 (1/2)")
+        expect(page.locator("#jobs")).to_contain_text("sent / 2")
+        expect(page.locator("#jobs img")).to_have_count(0)
+        page.locator("#filter").select_option("failed")
+        expect(page.locator("#jobs tr")).to_have_count(1)
+        expect(page.locator("#jobs")).to_contain_text("fixture-failed")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Page overflow"
+        page.unroute("**/api/hc?op=monitor")
+        page.route("**/api/hc?op=monitor", lambda route: route.fulfill(status=403, json={}))
+        page.locator("#refresh").click()
+        expect(page.locator("#status")).to_contain_text("Chỉ quản trị viên")
+        expect(page.locator("#jobs tr")).to_have_count(0)
+        assert not errors, errors
+        page.screenshot(path=f"/tmp/site_hc_operations_{width}.png")
+        page.close()
+    browser.close()
+print("Operations desktop/mobile browser checks passed.")
