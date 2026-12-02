@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {preflight} from '../scripts/release-preflight.mjs';
+const fixture={SUPABASE_URL:'https://db.example.invalid',SUPABASE_PUBLISHABLE_KEY:'fixture',SUPABASE_SECRET_KEY:'fixture',SITE_URL:'https://stage.example.invalid',APP_URL:'https://app-stage.example.invalid',TURNSTILE_SITE_KEY:'fixture',TURNSTILE_SECRET_KEY:'fixture',MAIL_FROM:'fixture',ADMIN_EMAILS:'fixture',RESEND_API_KEY:'fixture',AI_GATEWAY_API_KEY:'fixture',HC_BACKGROUND_ENABLED:'0',HC_ADMISSION_PAUSED:'0',HC_DAILY_LIMIT:'10',HC_DOMAIN_COOLDOWN_DAYS:'30',HC_REPORT_DAYS:'30'};
+assert.equal(preflight(fixture,'staging').ok,true);
+assert.equal(preflight({...fixture,SITE_URL:'https://brand.ai.vn'},'staging').ok,false);
+assert.equal(preflight({...fixture,SCAN_ALLOW_PRIVATE:'1'},'staging').ok,false);
+assert.equal(preflight({...fixture,HC_DAILY_LIMIT:'0'},'staging').ok,false);
+assert.equal(preflight({...fixture,HC_ADMISSION_PAUSED:'yes'},'staging').ok,false);
+assert.equal(preflight({...fixture,RESEND_API_KEY:''},'staging').ok,false);
+assert.equal(preflight(fixture,'production').ok,false);
+assert.equal(preflight({...fixture,SITE_URL:'https://brand.ai.vn',APP_URL:'https://app.brand.ai.vn'},'production').ok,true);
+assert.ok(!JSON.stringify(preflight({...fixture,SUPABASE_URL:'invalid-sensitive-value'},'staging')).includes('invalid-sensitive-value'));
+console.log('Offline release configuration preflight passed.');
