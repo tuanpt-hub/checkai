@@ -1,11 +1,12 @@
+@import url("/design-system.css");
 /* brand.ai.vn – landing (thiết kế hologram) */
 :root{
-  --bg0:#050D2E; --bg1:#07123A; --bg2:#0B1F66; --royal:#123AA8; --blue:#1E6BFF; --cyan:#3FD0FF; --violet:#9B5CFF; --pink:#FF5FB8;
+  --bg0:#050D2E; --bg1:#07123A; --bg2:#0B1F66; --royal:#123AA8; --blue:var(--ds-blue); --cyan:var(--ds-cyan); --violet:#9B5CFF; --pink:#FF5FB8;
   --text:#EAF1FF; --soft:#B7C6EE; --dim:#8396C8; --line:rgba(120,170,255,.22); --glass:rgba(20,45,120,.38);
   --f:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
   --t-hero:clamp(2.125rem,1.35rem + min(3vw,43.2px),3.625rem); --t-h2:clamp(1.75rem,1.2rem + min(2.3vw,33.12px),3rem); --t-h3:clamp(1.25rem,1.1rem + min(.6vw,8.64px),1.625rem);
   --t-lead:clamp(1rem,.95rem + min(.3vw,4.32px),1.1875rem); --t-body:clamp(1rem,.97rem + min(.12vw,1.728px),1.0625rem);
-  --section:clamp(4.5rem,2.8rem + min(6.5vw,93.6px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,43.2px),4rem); --wrap:75rem;
+  --section:clamp(4.5rem,2.8rem + min(6.5vw,93.6px),8.5rem); --gutter:clamp(1.25rem,.6rem + min(3vw,43.2px),4rem); --wrap:var(--ds-wrap);
 }
 *,*::before,*::after{box-sizing:border-box}
 html{overflow-x:clip;scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--bg0)}
@@ -573,7 +574,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 
 /* Fluid desktop: full viewport container, bounded readable text and artwork. */
 @media (min-width:1025px){
-  :root{--wrap:1440px;--gutter:clamp(1.5rem,min(3vw,43.2px),6rem);--t-hero:clamp(2.75rem,min(3.2vw,46.08px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,30.24px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,18px),2rem);--t-lead:clamp(1rem,min(1.15vw,16.56px),1.375rem);--t-body:clamp(1rem,min(1.05vw,15.12px),1.25rem)}
+  :root{--wrap:var(--ds-wrap);--gutter:var(--ds-gutter);--t-hero:clamp(2.75rem,min(3.2vw,46.08px),5.75rem);--t-h2:clamp(2rem,min(2.1vw,30.24px),3.75rem);--t-h3:clamp(1.25rem,min(1.25vw,18px),2rem);--t-lead:clamp(1rem,min(1.15vw,16.56px),1.375rem);--t-body:clamp(1rem,min(1.05vw,15.12px),1.25rem)}
   .wrap{width:100%;max-width:var(--wrap);margin-inline:auto}
   .nav-in{grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(.75rem,min(1.8vw,25.92px),3rem)}
   .nav ul{gap:clamp(.75rem,min(1.6vw,23.04px),2.75rem);flex-wrap:wrap}
@@ -758,3 +759,6 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 
 .brand-radar-v1 .radar-sweep{animation:none}.radar-paused .radar-hud-spin{animation-play-state:paused}.tower-list li:focus-visible{outline:2px solid #3fd0ff;outline-offset:3px}.radar-demo-label{font-size:.75rem;color:#a4b9d9;text-align:center}
 @media(min-width:1025px) and (max-width:1200px){#vi-sao .visibility-metrics{gap:.5rem}#vi-sao .visibility-metrics .stat small{font-size:.75rem;overflow-wrap:anywhere}#vi-sao .visibility-metrics .stat cite{overflow-wrap:anywhere}}
+
+@media screen{.foot.ds-footer-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--ds-space-8)} }
+@media screen and (max-width:1024px){.foot.ds-footer-inner{grid-template-columns:minmax(0,1fr);gap:var(--ds-space-4);justify-items:center;text-align:center}}
