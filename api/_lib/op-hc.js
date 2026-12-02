@@ -133,10 +133,11 @@ export const scan = route(async (req, res) => {
   if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
   ok(res, await scanCore(hc));
 });
-async function scanCore(hc) {
+async function scanCore(hc,lease=null) {
   if (hc.scan && !hc.scan.error) return { ok: true, cached: true };
   let result;
   try { result = await runScan(normalizeTarget(hc.website)); } catch (e) { result = { error: String((e && e.message) || 'Không quét được website.').slice(0, 300) }; }
+  if(lease){await fencedWrite('hc_save_scan',{p_id:hc.id,p_lease:lease,p_scan:result});return {ok:!result.error};}
   const saved = await rest('PATCH', `health_checks?id=eq.${hc.id}`, { body: { scan: result } });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được kết quả quét.');
   return { ok: !result.error };
@@ -205,6 +206,7 @@ async function finishCore(hc,lease=null) {
       const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt, json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length === list.length && new Set(x.map(v => v?.id)).size === list.length && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
         { bump: async () => { if(lease)await assertWorkerLease(hc.id,lease);await takeCall(hc.id); return {}; }, onUsage:async(result,candidate)=>{if(lease)await saveUsage({id:crypto.randomUUID(),hc_id:hc.id,stage:'judge',engine:candidate.engine,model:result.model||candidate.id,...usageRecord(result)});} });
       const result = Object.fromEntries(r.json.map(x => [x.id,x]));
+      if(lease){await fencedWrite('hc_save_judgment',{p_id:hc.id,p_lease:lease,p_engine:e,p_hash:inputHash,p_result:result});judged[e]=result;return;}
       const saved = await rest('POST','health_check_judgments?on_conflict=hc_id,engine,input_hash',{body:{hc_id:hc.id,engine:e,input_hash:inputHash,result},prefer:'resolution=ignore-duplicates,return=minimal'});
       if(saved.status>=300)throw new HttpError(502,'db_error','Chưa lưu được kết quả chấm điểm.');
       judged[e] = result;
@@ -215,8 +217,11 @@ async function finishCore(hc,lease=null) {
   const report = buildReport(hc, answers, judged), token = newT();
   if (report.coverage.judged < Math.ceil(expected / 2)) throw new HttpError(409, 'insufficient_judgments', 'Chưa đủ dữ liệu được chấm điểm. Vui lòng chạy tiếp hoặc liên hệ tư vấn.');
   if(lease)await assertWorkerLease(hc.id,lease);
+  if(lease)await fencedWrite('hc_complete_report',{p_id:hc.id,p_lease:lease,p_report:report,p_token:token,p_expires:new Date(Date.now()+REPORT_DAYS()*86400_000).toISOString()});
+  else {
   const up = await rest('PATCH', `health_checks?id=eq.${hc.id}&status=eq.running`, { body: { status: 'done', report, report_token: token, finished_at: new Date().toISOString(), report_expires_at: new Date(Date.now() + REPORT_DAYS() * 86400_000).toISOString(), session_hash: null }, prefer: 'return=representation' });
   if (!rows(up) || !up.json.length) throw new HttpError(409, 'conflict', 'Báo cáo đã được lập ở một phiên khác.');
+  }
   const url = `${siteUrl()}/r/${token}`;
   if (hc.lead_id) await rest('PATCH', `leads?id=eq.${hc.lead_id}&status=eq.new`, { body: { status: 'health_check', updated_at: new Date().toISOString() } });
   const mail = mailBody(`Kết quả AI Health Check của ${hc.brand}`, [report.summary, 'Báo cáo gồm: AI nói gì về thương hiệu, mức AI hiểu đúng, website có được trích dẫn không, các kiểm tra kỹ thuật và 3 việc nên làm trước.', `Đường dẫn có hiệu lực ${REPORT_DAYS()} ngày; trên trang báo cáo có nút tải PDF để lưu lại.`, report.caveat], { href: url, label: 'Xem báo cáo' });
@@ -334,7 +339,7 @@ async function runHealthCheckWorker(){
     if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
     if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
     // One bounded stage per invocation; pg_cron provides durable recovery.
-    if(!hc.scan){await assertWorkerLease(hc.id,lease);await scanCore(hc);}
+    if(!hc.scan){await assertWorkerLease(hc.id,lease);await scanCore(hc,lease);}
     else{
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
       const tasks=planProbes(hc,QIDS,answers);
@@ -386,3 +391,5 @@ async function runMailWorker(){
  const result=await email({to:hc.email,subject:'Kết quả AI Health Check: '+hc.brand,...mail});
  await patch(result.sent?{status:'sent',sent_at:new Date().toISOString()}:{status:job.attempts>=5?'failed':'queued',next_run:new Date(Date.now()+retryDelay(job.attempts)).toISOString()});
 }
+
+async function fencedWrite(name,args){const r=await rpc(name,args);if(r.status>=300)throw new HttpError(502,'db_error','Không lưu được kết quả.');if(r.json!==true)throw new HttpError(409,'lease_lost','Worker lease expired');}
