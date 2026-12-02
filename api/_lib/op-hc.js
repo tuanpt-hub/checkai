@@ -100,9 +100,10 @@ export const verify = route(async (req, res) => {
   const engines = hc.status === 'running' && hc.engines && hc.engines.length ? hc.engines : hcEngines();
   if (!engines.length) throw new HttpError(503, 'not_configured', 'Hệ thống tạm chưa sẵn sàng. Thử lại sau.');
   const background = process.env.HC_BACKGROUND_ENABLED === '1';
+  if(background&&!process.env.JOBS_SECRET)throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng.');
   const session=newT(), sessionHash=hashT(session);
   if(hc.status==='pending'){
-    const admitted=await rpc('hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
+    const admitted=await rpc(background?'hc_admit_background':'hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
     if(admitted.status>=300||!admitted.json?.code)throw new HttpError(502,'db_error','Chưa mở được phiên kiểm tra.');
     if(admitted.json.code==='daily_cap')throw new HttpError(429,'daily_cap','Hôm nay đã hết lượt kiểm tra miễn phí. Vui lòng mở lại đường dẫn vào ngày mai nếu còn hạn.');
     if(admitted.json.code==='recent_check')throw new HttpError(409,'recent_check','Tên miền đã có lượt kiểm tra gần đây hoặc đang chạy.');
@@ -112,9 +113,11 @@ export const verify = route(async (req, res) => {
     if(!rows(up)||!up.json.length)throw new HttpError(409,'conflict','Phiên đang được mở ở nơi khác. Tải lại trang.');
   }
   if(background){
-    if(!process.env.JOBS_SECRET)throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng.');
+    // Pending admissions already enqueue atomically. Repair missing jobs from older deployments on resume.
+    if(hc.status==='running'){
     const enq=await rest('POST','hc_background_jobs?on_conflict=hc_id',{body:{hc_id:hc.id},prefer:'resolution=ignore-duplicates,return=minimal'});
     if(enq.status>=300)throw new HttpError(503,'queue_unavailable','Chưa đưa được kiểm tra vào hàng đợi. Vui lòng thử lại.');
+    }
     kickHealthCheck();
   }
   ok(res, { session: background ? null : session, background, brand: hc.brand, website: hc.website, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), qids: QIDS });
