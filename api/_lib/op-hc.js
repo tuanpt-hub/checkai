@@ -1,5 +1,6 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
+import { requireUser } from './auth.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
@@ -325,11 +326,11 @@ async function runHealthCheckWorker(){
       // Finish every initial probe before spending the existing retry allowance.
       // Each batch re-reads persisted quota; the existing atomic takeCall RPC is the hard cap.
       const budget=Math.max(0,hc.calls_limit-hc.calls_used-hc.engines.length);
-      const retryable=answers.filter(a=>a.error&&['timeout','network','empty_response','rate_limit','provider_error'].includes(a.error));
+      const retryable=answers.filter(a=>a.error&&['timeout','network','empty_response','rate_limited','provider_error','provider_unavailable'].includes(a.error));
       const retryTasks=retryable.slice(0,Math.min(4,budget)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
-      const tasks=pending.length?pending.slice(0,4):retryTasks;
+      const tasks=pending.length?pending.slice(0,Math.min(4,budget)):retryTasks;
       if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t))).then(rs=>{
-        const bad=rs.find(r=>r.status==='rejected'&&r.reason?.code!=='hc_limit');
+        const bad=rs.find(r=>r.status==='rejected');
         if(bad)throw bad.reason;
       });
       else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
@@ -340,3 +341,15 @@ async function runHealthCheckWorker(){
     await patch({status:terminal?'failed':'queued',error_code:e instanceof HttpError?String(e.code).slice(0,60):'worker_error',failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+30000).toISOString()});
   }
 }
+
+/** Read-only operational snapshot; never expose report tokens or customer data. */
+export const monitor = route(async(req,res)=>{
+  allowMethods(req,['GET']);
+  const user=await requireUser(req,res);
+  if(!user.isAdmin)throw new HttpError(403,'forbidden','Chỉ quản trị viên được xem trạng thái hệ thống.');
+  const jobs=must(await rest('GET','hc_background_jobs?select=hc_id,status,failures,error_code,created_at,next_run,lock_until&order=created_at.desc&limit=100'));
+  const ids=jobs.map(j=>j.hc_id).filter(id=>/^[0-9a-f-]{36}$/i.test(id));
+  const checks=ids.length?must(await rest('GET','health_checks?id=in.('+ids.join(',')+')&select=id,calls_used,calls_limit,finished_at')):[];
+  const byId=new Map(checks.map(h=>[h.id,h]));
+  ok(res,{scope:'latest_100',jobs:jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null}))});
+});
