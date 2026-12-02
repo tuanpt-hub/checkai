@@ -13,9 +13,9 @@ export async function telegram(text) {
   try {
     // Telegram chỉ đọc nội dung khi có Content-Type JSON (thiếu thì báo "message text is empty").
     const r = await httpJSON(`${base}/bot${token}/sendMessage`, { headers: { 'Content-Type': 'application/json' }, body: { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }, timeoutMs: 8000, retries: 1 });
-    if (r.status !== 200) console.error('[notify] telegram', r.status, String(r.text || '').slice(0, 200));
+    if (r.status !== 200) console.error('[notify] telegram', r.status);
     return { sent: r.status === 200 };
-  } catch (e) { console.error('[notify] telegram', e && e.message); return { sent: false }; }
+  } catch (e) { console.error('[notify] telegram', e?.name || 'Error'); return { sent: false }; }
 }
 
 /** Nhà cung cấp email: Brevo (BREVO_API_KEY, hoặc khóa "xkeysib-…" lỡ đặt vào RESEND_API_KEY) hoặc Resend. */
@@ -51,9 +51,9 @@ export async function email({ to, subject, html, text, replyTo }) {
         timeoutMs: 10000, retries: 1,
       });
     }
-    if (r.status >= 300) console.error('[notify]', p.name, r.status, String(r.text || '').slice(0, 300));
+    if (r.status >= 300) console.error('[notify]', p.name, r.status);
     return { sent: r.status < 300, provider: p.name };
-  } catch (e) { console.error('[notify]', p.name, e && e.message); return { sent: false, provider: p.name }; }
+  } catch (e) { console.error('[notify]', p.name, e?.name || 'Error'); return { sent: false, provider: p.name }; }
 }
 
 /** Khung email đơn giản, chữ rõ, có bản text thuần. */

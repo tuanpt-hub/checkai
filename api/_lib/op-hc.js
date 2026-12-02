@@ -296,7 +296,7 @@ export const progress = route(async(req,res)=>{
 let hcWorker=null;
 function kickHealthCheck(){
   if(hcWorker||process.env.HC_BACKGROUND_ENABLED!=='1'||!process.env.JOBS_SECRET)return;
-  hcWorker=runHealthCheckWorker().catch(e=>console.error('[hc-worker]',e.code||e.message)).finally(()=>{hcWorker=null;});
+  hcWorker=runHealthCheckWorker().catch(e=>console.error('[hc-worker]',e instanceof HttpError?e.code:'worker_error')).finally(()=>{hcWorker=null;});
   try{waitUntil(hcWorker);}catch{}
 }
 export const tick = route(async(req,res)=>{
@@ -320,11 +320,11 @@ async function runHealthCheckWorker(){
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
       const pending=hc.engines.flatMap(engine=>QIDS.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
       if(pending.length)await Promise.allSettled(pending.slice(0,4).map(t=>probeCore(hc,t))).then(rs=>{const bad=rs.find(r=>r.status==='rejected');if(bad)throw bad.reason;});
-      else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null});return;}
+      else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
     }
-    await patch({status:'queued',lock_until:null,lease_id:null,failures:0,next_run:new Date().toISOString()});
+    await patch({status:'queued',lock_until:null,lease_id:null,failures:0,error_code:null,next_run:new Date().toISOString()});
   }catch(e){
-    const n=job.failures+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
-    await patch({status:terminal?'failed':'queued',error_code:String(e.code||'worker_error').slice(0,60),failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+30000).toISOString()});
+    const n=Number(job.failures||0)+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
+    await patch({status:terminal?'failed':'queued',error_code:e instanceof HttpError?String(e.code).slice(0,60):'worker_error',failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+30000).toISOString()});
   }
 }
