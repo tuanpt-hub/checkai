@@ -16,6 +16,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Verify registry integrity for patched package
+        shell: bash
+        run: |
+          npm view cross-spawn@7.1.0 dist.integrity --json
+          npm ci
       - name: Audit locked dependencies
         shell: bash
         run: |
