@@ -44,6 +44,19 @@ try {
     assert.notEqual(lastLink(),old);
     assert.equal((await call('/api/hc?op=verify',{token:old})).status,404);
   });
+  await t('admission pause: blocks new registration and pending verification', async () => {
+    const token=lastLink(), before=f.db.health_checks.size;
+    process.env.HC_ADMISSION_PAUSED='1';
+    try{
+      assert.equal((await call('/api/hc')).data.open,false);
+      const r=await call('/api/hc?op=start',form,{'X-Forwarded-For':'10.200.1.1'});
+      assert.equal(r.status,503);assert.equal(r.data.error.code,'admission_paused');
+      const v=await call('/api/hc?op=verify',{token},{'X-Forwarded-For':'10.200.1.2'});
+      assert.equal(v.status,503);assert.equal(v.data.error.code,'admission_paused');
+      assert.equal(f.db.health_checks.size,before);
+      assert.equal([...f.db.health_checks.values()][0].status,'pending');
+    }finally{delete process.env.HC_ADMISSION_PAUSED;}
+  });
   await t('verify: link sai bị từ chối; link đúng mở phiên, đặt trần lượt gọi', async () => {
     assert.equal((await call('/api/hc?op=verify', { token: 'x'.repeat(43) })).status, 404);
     const r = await call('/api/hc?op=verify', { token: lastLink() }); assert.equal(r.status, 200, JSON.stringify(r.data));
