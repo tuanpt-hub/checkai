@@ -1,0 +1,34 @@
+begin;
+do $$
+declare cmd text; h uuid:=gen_random_uuid(); n integer;
+begin
+ select command into strict cmd from cron.job where jobname='hc-background-tick' and schedule='* * * * *';
+ execute cmd;
+ if exists(select 1 from net.requests) then raise exception 'idle scheduler dispatched'; end if;
+ insert into public.health_checks(id,brand,website,domain,email,status) values(h,'Fixture','https://fixture.invalid','fixture.invalid','fixture@example.invalid','running');
+ insert into public.hc_background_jobs(hc_id) values(h);
+ execute cmd;
+ if exists(select 1 from net.requests) then raise exception 'dispatch without vault configuration'; end if;
+ insert into vault.decrypted_secrets values('jobs_secret','local-fixture');
+ execute cmd;
+ select count(*) into n from net.requests;
+ if n<>1 then raise exception 'ready worker did not dispatch'; end if;
+ update public.hc_background_jobs set status='running',lock_until=now()+interval '5 minutes' where hc_id=h;
+ execute cmd;
+ select count(*) into n from net.requests;
+ if n<>1 then raise exception 'active lease dispatched'; end if;
+ update public.hc_background_jobs set status='done' where hc_id=h;
+ insert into public.hc_mail_outbox(hc_id,next_run) values(h,now()+interval '5 minutes');
+ execute cmd;
+ select count(*) into n from net.requests;
+ if n<>1 then raise exception 'future mail dispatched'; end if;
+ update public.hc_mail_outbox set next_run=now() where hc_id=h;
+ execute cmd;
+ select count(*) into n from net.requests;
+ if n<>2 then raise exception 'ready mail did not dispatch'; end if;
+ update public.hc_mail_outbox set status='sent' where hc_id=h;
+ execute cmd;
+ select count(*) into n from net.requests;
+ if n<>2 then raise exception 'sent mail dispatched'; end if;
+end $$;
+rollback;
