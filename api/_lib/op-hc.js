@@ -39,7 +39,7 @@ const usedToday = async () => must(await rest('GET', `health_checks?verified_day
 export const config = route(async (req, res) => {
   allowMethods(req, ['GET']);
   const engines = hcEngines();
-  let open = engines.length > 0;
+  let open = engines.length > 0 && process.env.HC_ADMISSION_PAUSED !== '1';
   try { if (open) open = (await usedToday()) < dailyCap(); } catch { /* chỉ để hiển thị */ }
   ok(res, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), questions: QIDS.length, open });
 });
@@ -65,6 +65,7 @@ export const lead = route(async (req, res) => {
 export const start = route(async (req, res) => {
   allowMethods(req, ['POST']);
   sameOrigin(req);
+  if(process.env.HC_ADMISSION_PAUSED==='1')throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
   await limitIp(req, 'hc-start', 5, 10 * 60_000, { shared: true });
   const b = await readJson(req, 20_000);
   await verifyTurnstile(req, b.turnstile);
@@ -106,6 +107,7 @@ export const verify = route(async (req, res) => {
   if(background&&!process.env.JOBS_SECRET)throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng.');
   const session=newT(), sessionHash=hashT(session);
   if(hc.status==='pending'){
+    if(process.env.HC_ADMISSION_PAUSED==='1')throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
     const admitted=await rpc(background?'hc_admit_background':'hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
     if(admitted.status>=300||!admitted.json?.code)throw new HttpError(502,'db_error','Chưa mở được phiên kiểm tra.');
     if(admitted.json.code==='daily_cap')throw new HttpError(429,'daily_cap','Hôm nay đã hết lượt kiểm tra miễn phí. Vui lòng mở lại đường dẫn vào ngày mai nếu còn hạn.');
@@ -372,11 +374,12 @@ export const monitor = route(async(req,res)=>{
   if(ids.length){
     const mr=await rest('GET','hc_mail_outbox?hc_id=in.('+ids.join(',')+')&select=hc_id,status,attempts');
     if(rows(mr))for(const m of mr.json)mail.set(m.hc_id,m);else mailAvailable=false;
-    for(let offset=0;;offset+=500){
+    for(let offset=0;offset<10000;offset+=500){
       const ur=await rest('GET','hc_usage_events?hc_id=in.('+ids.join(',')+')&select=id,hc_id,engine,model,input_tokens,output_tokens,searches&order=id.asc&limit=500&offset='+offset);
       if(!rows(ur)){usageAvailable=false;break;}
       for(const u of ur.json){if(!usage.has(u.hc_id))usage.set(u.hc_id,[]);usage.get(u.hc_id).push(u);}
       if(ur.json.length<500)break;
+      if(offset===9500)usageAvailable=false;
     }
   }
   ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,jobs:jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null}))});
@@ -401,6 +404,7 @@ async function runMailWorker(){
  if(!hc||hc.status!=='done'||!isLive(hc)){await patch({status:'failed'});return;}
  const report=hc.report,url=siteUrl()+'/r/'+hc.report_token;
  const mail=mailBody('Kết quả AI Health Check của '+hc.brand,[report.summary,'Báo cáo gồm: AI nói gì về thương hiệu, mức AI hiểu đúng, website có được trích dẫn không, các kiểm tra kỹ thuật và 3 việc nên làm trước.','Đường dẫn có thời hạn; trên trang báo cáo có nút tải PDF để lưu lại.',report.caveat],{href:url,label:'Xem báo cáo'});
+ if(Date.parse(job.lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Mail lease expired');
  const result=await email({to:hc.email,subject:'Kết quả AI Health Check: '+hc.brand,...mail});
  await patch(result.sent?{status:'sent',sent_at:new Date().toISOString()}:{status:job.attempts>=5?'failed':'queued',next_run:new Date(Date.now()+retryDelay(job.attempts)).toISOString()});
 }

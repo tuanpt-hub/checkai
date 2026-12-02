@@ -11,8 +11,15 @@ begin
  if exists(select 1 from net.requests) then raise exception 'dispatch without vault configuration'; end if;
  insert into vault.decrypted_secrets values('jobs_secret','local-fixture');
  execute cmd;
+ if exists(select 1 from net.requests) then raise exception 'dispatch without endpoint'; end if;
+ insert into vault.decrypted_secrets values('hc_tick_url','http://fixture.invalid/api/hc?op=tick');
+ execute cmd;
+ if exists(select 1 from net.requests) then raise exception 'insecure endpoint dispatched'; end if;
+ update vault.decrypted_secrets set decrypted_secret='https://staging.example.invalid/api/hc?op=tick' where name='hc_tick_url';
+ execute cmd;
  select count(*) into n from net.requests;
  if n<>1 then raise exception 'ready worker did not dispatch'; end if;
+ if exists(select 1 from net.requests where url<>'https://staging.example.invalid/api/hc?op=tick') then raise exception 'wrong environment'; end if;
  update public.hc_background_jobs set status='running',lock_until=now()+interval '5 minutes' where hc_id=h;
  execute cmd;
  select count(*) into n from net.requests;
