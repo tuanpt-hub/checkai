@@ -36,3 +36,6 @@ jobs:
           done
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-acceptance.sql
           bash test/hc-db-concurrency.sh
+          psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/017_hc_outbox_cron.sql
+          psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-acceptance.sql
