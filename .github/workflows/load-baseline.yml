@@ -1,0 +1,27 @@
+name: Synthetic load baseline
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Run local fake-service load scenarios
+        shell: bash
+        run: |
+          set -o pipefail
+          node test/hc-load.mjs | tee /tmp/hc-load.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-load-baseline
+          path: /tmp/hc-load.log
