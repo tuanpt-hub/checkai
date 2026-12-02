@@ -3,10 +3,12 @@ import http from 'node:http';
 
 // Gửi email: Brevo (api-key, sender/to/htmlContent) và Resend (Bearer, from/to/html/text); tự nhận khóa Brevo "xkeysib-".
 const got = [];
+let outage = false;
 const srv = http.createServer((req, res) => { let d = ''; req.on('data', (c) => (d += c)); req.on('end', () => {
   got.push({ path: req.url, headers: req.headers, body: JSON.parse(d || '{}') });
   const brevoOk = req.url === '/brevo' && req.headers['api-key'] === 'xkeysib-test';
   const resendOk = req.url === '/resend' && req.headers.authorization === 'Bearer re_test';
+  if (outage) { res.writeHead(503, {'Content-Type':'application/json'}); res.end(JSON.stringify({message:'fixture outage'})); return; }
   res.writeHead(brevoOk ? 201 : resendOk ? 200 : 401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(brevoOk ? { messageId: '<m1@brevo>' } : resendOk ? { id: 'r1' } : { message: 'Key not found' }));
 }); });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
@@ -34,6 +36,13 @@ try {
   process.env.RESEND_API_KEY = 're_test';
   const r2 = await email({ to: ['a@x.vn', 'b@x.vn'], subject: 's', ...body }); assert.equal(r2.provider, 'resend'); assert.equal(r2.sent, true);
   assert.deepEqual(got.at(-1).body.to, ['a@x.vn', 'b@x.vn']); assert.equal(got.at(-1).body.reply_to, 'sales@netspace.vn');
+  // Provider outage and subsequent recovery; all requests remain local.
+  outage = true;
+  const down = await email({ to: 'fixture@example.invalid', subject: 'Outage test', ...body });
+  assert.equal(down.sent, false);
+  outage = false;
+  const recovered = await email({ to: 'fixture@example.invalid', subject: 'Recovery test', ...body });
+  assert.equal(recovered.sent, true);
   // Khóa sai: không ném lỗi, báo chưa gửi
   process.env.BREVO_API_KEY = 'xkeysib-sai'; const bad = await email({ to: 'a@x.vn', subject: 's', ...body }); assert.equal(bad.sent, false);
   console.log('Email: Brevo, Resend, key auto-detection and failure handling passed.');
