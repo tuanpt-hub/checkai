@@ -25,7 +25,7 @@ async function batch(name,n,task){
  const rows=await Promise.all(Array.from({length:n},async(_,i)=>{
   const t=performance.now();
   try{const status=await task(i);return {status,ms:performance.now()-t};}
-  catch{return {status:0,ms:performance.now()-t};}
+  catch(e){console.error(name,i,String(e.message));return {status:0,ms:performance.now()-t};}
  }));
  const ms=rows.map(x=>x.ms).sort((a,b)=>a-b);
  const pct=p=>Math.round(ms[Math.ceil(n*p)-1]);
@@ -35,7 +35,7 @@ async function batch(name,n,task){
  assert.equal(status[200],n,name+' must succeed');
 }
 async function request(path,body,ip,session){
- const response=await fetch(base+path,{method:body?'POST':'GET',signal:AbortSignal.timeout(20000),headers:{'Content-Type':'application/json',...(ip?{'X-Forwarded-For':ip}:{}),...(session?{'X-HC-Session':session}:{})},body:body?JSON.stringify(body):undefined});
+ const response=await fetch(base+path,{method:body?'POST':'GET',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json',...(ip?{'X-Forwarded-For':ip}:{}),...(session?{'X-HC-Session':session}:{})},body:body?JSON.stringify(body):undefined});
  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{}return {status:response.status,data};
 }
 const call=async(...args)=>(await request(...args)).status;
@@ -51,15 +51,14 @@ try{
   },'10.'+n+'.0.'+(i+1)));
   assert.equal(f.db.health_checks.size-before,n,'one check per distinct registration');
  }
- // Each synthetic session uses a unique loopback hostname, all resolving to the same local fixture.
- // Domain cooldown is intentionally preserved: one hostname per session.
- const site=await startFakeSite(0);sites.push(site);
- const port=site.address().port;
- // Different loopback IPs would require separate listeners; use unique DNS-free IPv4
- // addresses with one fixture bound to each address instead (see full-flow test below).
- await batch('hc-full-flow',1,async()=>{
-  const email='full-flow@example.invalid',ip='10.200.0.1';
-  const reg=await request('/api/hc?op=start',{brand:'NetSpace',website:'http://127.0.0.1:'+port,email,name:'Fixture',consent:true,turnstile:'ok-token'},ip);
+ let ordinal=0;
+ for(const n of [1,10,50,100]){
+ await batch('hc-full-flow',n,async()=>{
+  const k=++ordinal,host='127.0.1.'+k;
+  const site=await startFakeSite(0,host);sites.push(site);
+  const port=site.address().port;
+  const email='full-flow-'+k+'@example.invalid',ip='10.200.0.'+k;
+  const reg=await request('/api/hc?op=start',{brand:'NetSpace',website:'http://'+host+':'+port,email,name:'Fixture',consent:true,turnstile:'ok-token'},ip);
   assert.equal(reg.status,200);
   const mail=nt.sent.emails.find(m=>m.to.includes(email)&&/#v=/.test(m.text));
   const token=mail.text.match(/#v=([A-Za-z0-9_-]+)/)[1];
@@ -77,5 +76,6 @@ try{
   assert.ok(nt.sent.emails.some(m=>m.to.includes(email)&&/\/r\//.test(m.text)));
   return 200;
  });
+ }
  console.log('LOAD_BASELINE '+JSON.stringify(results));
 }finally{for(const site of sites){site.closeAllConnections();site.close()}server.closeAllConnections();server.close();f.close();nt.server.closeAllConnections();nt.server.close();}
