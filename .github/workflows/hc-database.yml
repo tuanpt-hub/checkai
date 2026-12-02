@@ -39,3 +39,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/017_hc_outbox_cron.sql
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-acceptance.sql
+          psql -X -v ON_ERROR_STOP=1 -f test/hc-db-performance.sql | tee /tmp/hc-db-performance.log
+          bash test/hc-db-throughput.sh | tee /tmp/hc-db-throughput.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hc-database-performance
+          path: /tmp/hc-db-*.log
