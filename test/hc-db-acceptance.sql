@@ -43,6 +43,13 @@ begin
  select count(*) into n from public.hc_claim_mail(m2);
  if n<>1 then raise exception 'mail recovery failed'; end if;
  if not exists(select 1 from public.hc_mail_outbox where hc_id=h and attempts=2 and lease_id=m2) then raise exception 'mail retry state incorrect'; end if;
+ update public.hc_mail_outbox set attempts=5,lock_until=clock_timestamp()+interval '1 minute' where hc_id=h;
+ select count(*) into n from public.hc_claim_mail(m1);
+ if n<>0 then raise exception 'active fifth attempt reclaimed'; end if;
+ update public.hc_mail_outbox set lock_until=clock_timestamp()-interval '1 second' where hc_id=h;
+ select count(*) into n from public.hc_claim_mail(m1);
+ if n<>0 then raise exception 'sixth attempt claimed'; end if;
+ if not exists(select 1 from public.hc_mail_outbox where hc_id=h and attempts=5 and status='failed' and lease_id is null) then raise exception 'exhausted mail not terminalized'; end if;
 end $$;
 reset role;
 do $$
