@@ -6,7 +6,7 @@ jobs = [
 ]
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    for width, height in [(1440, 900), (390, 844)]:
+    for width, height in [(1440, 900), (768, 1024), (390, 844)]:
         page = browser.new_page(viewport={"width": width, "height": height})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -14,6 +14,10 @@ with sync_playwright() as p:
         page.goto(BASE + "/hc-operations.html")
         expect(page.locator("#status")).to_contain_text("Cập nhật")
         expect(page.locator("#jobs tr")).to_have_count(2)
+        expect(page.locator("#status")).to_have_attribute("data-state", "success")
+        expect(page.locator("#empty")).to_be_hidden()
+        page.keyboard.press("Tab")
+        expect(page.locator(".ds-skip")).to_be_focused()
         expect(page.locator("#jobs")).to_contain_text("USD 0.0123 (1/2)")
         expect(page.locator("#jobs")).to_contain_text("sent / 2")
         expect(page.locator("#jobs img")).to_have_count(0)
@@ -21,10 +25,15 @@ with sync_playwright() as p:
         expect(page.locator("#jobs tr")).to_have_count(1)
         expect(page.locator("#jobs")).to_contain_text("fixture-failed")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Page overflow"
+        page.locator("#filter").select_option("queued")
+        expect(page.locator("#empty")).to_be_visible()
+        expect(page.locator("#jobs tr")).to_have_count(0)
         page.unroute("**/api/hc?op=monitor")
         page.route("**/api/hc?op=monitor", lambda route: route.fulfill(status=403, json={}))
         page.locator("#refresh").click()
         expect(page.locator("#status")).to_contain_text("Chỉ quản trị viên")
+        expect(page.locator("#status")).to_have_attribute("data-state", "error")
+        expect(page.locator("#empty")).to_be_hidden()
         expect(page.locator("#jobs tr")).to_have_count(0)
         assert not errors, errors
         page.screenshot(path=f"/tmp/site_hc_operations_{width}.png")

@@ -1,4 +1,5 @@
-:root{--bg:#030B1C;--bg2:#061433;--card:#0A1A3D;--line:#1D3667;--line2:#2A4C8C;--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;--blue:#1E6BFF;--cyan:#3FD0FF;--lime:#7FE6FF;--alert:#FF5FB8}
+@import url("/design-system.css");
+:root{--bg:#030B1C;--bg2:#061433;--card:#0A1A3D;--line:#1D3667;--line2:#2A4C8C;--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;--blue:var(--ds-blue);--cyan:var(--ds-cyan);--lime:#7FE6FF;--alert:#FF5FB8}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;font-size:1.0625rem;padding-bottom:env(safe-area-inset-bottom,0px)}
 h1,h2,h3{font-family:'Plus Jakarta Sans','Plus Jakarta Sans',sans-serif;line-height:1.1;margin:0}
@@ -240,7 +241,7 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 /* Health Check uses the same desktop wrapper and footer as home.css.
    Scoped to this page so report and sample report layouts stay unchanged. */
 @media screen {
- .hc-layout{--hc-wrap:75rem;--hc-gutter:clamp(1.25rem,.6rem + min(3vw,43.2px),4rem)}
+ .hc-layout{--hc-wrap:var(--ds-wrap);--hc-gutter:var(--ds-gutter)}
  .hc-layout .hc-footer{border-top:1px solid rgba(120,170,255,.22);padding:3rem 0 2.5rem;color:#B7C6EE;font-size:.875rem}
  .hc-layout .hc-footer::before{display:none}
  .hc-layout .hc-footer-in{width:100%;max-width:var(--hc-wrap);margin-inline:auto;padding-inline:var(--hc-gutter);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2rem;align-items:center}
@@ -254,7 +255,7 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
  .hc-layout #hcForm input[type=tel]{font-size:1rem;min-width:0}
 }
 @media screen and (min-width:1025px){
- .hc-layout{--hc-wrap:1440px;--hc-gutter:clamp(1.5rem,min(3vw,43.2px),6rem)}
+ .hc-layout{--hc-wrap:var(--ds-wrap);--hc-gutter:var(--ds-gutter)}
  .hc-layout .top .in,.hc-layout .k-main{width:100%;max-width:var(--hc-wrap);margin-inline:auto;padding-inline:var(--hc-gutter)}
 }
 @media screen and (max-width:1024px){
@@ -274,3 +275,10 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 }
 
 @media screen{.report-coverage{grid-column:1/-1;margin:0 0 1rem;padding:.75rem 1rem;border-left:2px solid #3fd0ff;color:#d7e3f7;background:rgba(63,208,255,.06)}}
+
+/* U02/U04: one public geometry for header, content and footer at every breakpoint. */
+@media screen{.hc-layout .top .in,.hc-layout .k-main,.hc-layout .hc-footer-in{width:100%;max-width:var(--ds-wrap);margin-inline:auto;padding-inline:var(--ds-gutter)}.hc-layout .hc-footer-in{gap:var(--ds-space-8)}.hc-layout .btn,.hc-layout .top .cta{min-height:var(--ds-target)}.hc-layout .k-main{min-width:0}.hc-layout .card{overflow-wrap:anywhere}}
+@media screen and (max-width:1024px){.hc-layout .hc-footer-in{gap:var(--ds-space-4)}}
+@media(prefers-reduced-motion:reduce){.hc-layout .cell.run,.hc-layout .k-dot,.hc-layout .pbar i{animation:none!important;transition:none!important}}
+/* U08: remove screen layout constraints from printable report, keep long sections splittable. */
+@media print{.hc-report-layout .k-page{min-height:0;overflow:visible;background:#fff!important}.hc-report-layout .k-main{width:auto;max-width:none;padding:0}.hc-report-layout .r-sec{break-inside:auto}.hc-report-layout .r-h2,.hc-report-layout h3{break-after:avoid}.hc-report-layout .r-todo-i{break-inside:avoid}.hc-report-layout p{orphans:3;widows:3}.hc-report-layout .ds-skip{display:none!important}}

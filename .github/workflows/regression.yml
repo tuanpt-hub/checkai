@@ -40,7 +40,9 @@ jobs:
           site=${PIPESTATUS[0]}
           python -u test/ui-hc-operations.py 2>&1 | tee /tmp/ui-hc-operations.log
           operations=${PIPESTATUS[0]}
-          exit $((landing != 0 || site != 0 || operations != 0))
+          python -u test/ui-design-system.py 2>&1 | tee /tmp/ui-design-system.log
+          design=${PIPESTATUS[0]}
+          exit $((landing != 0 || site != 0 || operations != 0 || design != 0))
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,5 +52,6 @@ jobs:
             /tmp/ui-landing.log
             /tmp/ui-site.log
             /tmp/ui-hc-operations.log
+            /tmp/ui-design-system.log
             /tmp/site_*.png
             /tmp/site_*.pdf
