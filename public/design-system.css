@@ -1,0 +1,26 @@
+/* Shared primitives. Public cyber and internal light surfaces retain separate palettes. */
+:root{
+ --ds-blue:#1e6bff;--ds-cyan:#3fd0ff;--ds-workspace-blue:#0a5cf5;
+ --ds-wrap:75rem;--ds-gutter:clamp(1.25rem,.6rem + min(3vw,43.2px),4rem);
+ --ds-space-1:.25rem;--ds-space-2:.5rem;--ds-space-3:.75rem;--ds-space-4:1rem;--ds-space-6:1.5rem;--ds-space-8:2rem;
+ --ds-radius-sm:.5rem;--ds-radius-md:.75rem;--ds-radius-lg:1.125rem;
+ --ds-target:2.75rem;--ds-focus:var(--ds-cyan);--ds-font-public:"Plus Jakarta Sans",system-ui,sans-serif;
+ --ds-font-workspace:"Be Vietnam Pro",system-ui,sans-serif;
+}
+@media(min-width:1025px){:root{--ds-wrap:1440px;--ds-gutter:clamp(1.5rem,min(3vw,43.2px),6rem)}}
+@media screen{
+ .ds-skip{position:fixed;left:1rem;top:-100px;z-index:999;background:#fff;color:#0b1528;padding:.75rem 1rem;border-radius:var(--ds-radius-sm)}
+ .ds-skip:focus{top:1rem}
+ .ds-footer-inner{width:100%;max-width:var(--ds-wrap);margin-inline:auto;padding-inline:var(--ds-gutter);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--ds-space-8);align-items:center}
+ .ds-footer-inner nav{display:flex;gap:1.25rem;flex-wrap:wrap;justify-content:center}
+ .ds-footer-inner nav a{min-height:var(--ds-target);display:inline-flex;align-items:center}
+ .ds-footer-inner .addr{overflow-wrap:anywhere}
+ .ds-state{padding:var(--ds-space-4);border:1px solid var(--ds-state-border,#cbd5e1);border-radius:var(--ds-radius-md);background:var(--ds-state-bg,#f8fafc);color:var(--ds-state-text,#334155)}
+ .ds-state[hidden]{display:none}
+ .ds-state[data-state="error"]{border-color:#e3a7a7;color:#9c2424;background:#fff4f4}
+ .ds-state[data-state="success"]{border-color:#a5d7c6;color:#17674f;background:#effbf6}
+ .ds-keyboard:focus-visible{outline:3px solid var(--ds-focus);outline-offset:3px}
+}
+@media screen and (max-width:1024px){.ds-footer-inner{grid-template-columns:minmax(0,1fr);text-align:center;justify-items:center;gap:var(--ds-space-4)}}
+@media(prefers-reduced-motion:reduce){.ds-motion{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.ds-skip{display:none!important}}
