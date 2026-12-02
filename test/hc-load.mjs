@@ -54,15 +54,15 @@ try{
  let ordinal=0;
  for(const n of [1,10,50,100]){
  await batch('hc-full-flow',n,async()=>{
-  const k=++ordinal,host='127.0.1.'+k;
-  const site=await startFakeSite(0,host);sites.push(site);
+  const k=++ordinal,host='fixture-'+k+'.localhost';
+  const site=await startFakeSite(0);sites.push(site);
   const port=site.address().port;
   const email='full-flow-'+k+'@example.invalid',ip='10.200.0.'+k;
   const reg=await request('/api/hc?op=start',{brand:'NetSpace',website:'http://'+host+':'+port,email,name:'Fixture',consent:true,turnstile:'ok-token'},ip);
-  assert.equal(reg.status,200);
+  assert.equal(reg.status,200,'registration: '+JSON.stringify(reg.data?.error||{}));
   const mail=nt.sent.emails.find(m=>m.to.includes(email)&&/#v=/.test(m.text));
   const token=mail.text.match(/#v=([A-Za-z0-9_-]+)/)[1];
-  const v=await request('/api/hc?op=verify',{token},ip);assert.equal(v.status,200);
+  const v=await request('/api/hc?op=verify',{token},ip);assert.equal(v.status,200,'verification: '+JSON.stringify(v.data?.error||{}));
   const session=v.data.session;
   assert.equal((await request('/api/hc?op=scan',{},ip,session)).status,200);
   for(const qid of v.data.qids)for(const e of v.data.engines){
