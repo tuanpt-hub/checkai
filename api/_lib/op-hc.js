@@ -1,6 +1,7 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
+import { planProbes, retryDelay, usageNumbers } from './hc-reliability.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
@@ -150,7 +151,7 @@ export const probe = route(async (req, res) => {
   if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
   ok(res, await probeCore(hc, await readJson(req, 2_000)));
 });
-async function probeCore(hc, b) {
+async function probeCore(hc, b, lease = null) {
   const qid=String(b.qid||''), engine=String(b.engine||'');
   if (!QIDS.includes(qid) || !(hc.engines || []).includes(engine)) throw new HttpError(400, 'bad_probe', 'Câu hỏi hoặc AI không hợp lệ.');
   const prev = must(await rest('GET', `health_check_answers?hc_id=eq.${hc.id}&qid=eq.${qid}&engine=eq.${engine}&select=id,error`))[0];
@@ -158,6 +159,7 @@ async function probeCore(hc, b) {
   if (prev && b.retry !== true) return { qid, engine, ok: false, cached: true };
   // Preserve enough calls for one judge attempt per engine.
   if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return { qid, engine, ok: false, cached: true, retryExhausted: true };
+  if(lease) await assertWorkerLease(hc.id,lease);
   await takeCall(hc.id, 'probe');
   let row;
   try {
@@ -166,6 +168,7 @@ async function probeCore(hc, b) {
     const text = String(r.text || '').trim().slice(0, 6000);
     row = text ? { text, sources: (r.sources || []).slice(0, 15), model: r.model || null, error: null } : { error: 'empty_response' };
   } catch (e) { row = { error: String((e && e.code) || 'error').slice(0, 60) }; }
+  if(lease) await assertWorkerLease(hc.id,lease);
   const saved = prev ? await rest('PATCH', `health_check_answers?id=eq.${prev.id}&error=not.is.null`, { body: row }) : await rest('POST', 'health_check_answers?on_conflict=hc_id,qid,engine', { body: { hc_id: hc.id, qid, engine, ...row }, prefer: 'resolution=ignore-duplicates,return=minimal' });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được câu trả lời AI.');
   return { qid, engine, ok: !row.error };
@@ -309,6 +312,10 @@ export const tick = route(async(req,res)=>{
   if(!expected||!crypto.timingSafeEqual(Buffer.from(hashT(actual)),Buffer.from(hashT(expected))))throw new HttpError(403,'forbidden','Yêu cầu bị từ chối.');
   kickHealthCheck();ok(res,{ok:true});
 });
+async function assertWorkerLease(id,lease){
+ const jobs=must(await rest('GET','hc_background_jobs?hc_id=eq.'+id+'&lease_id=eq.'+lease+'&status=eq.running&select=lock_until'));
+ if(!jobs.length||Date.parse(jobs[0].lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Worker lease expired');
+}
 async function runHealthCheckWorker(){
   const lease=crypto.randomUUID(), claim=await rpc('hc_background_claim',{p_lease:lease});
   if(claim.status!==200||!Array.isArray(claim.json))throw new HttpError(503,'queue_unavailable','Queue unavailable');
@@ -319,26 +326,21 @@ async function runHealthCheckWorker(){
     if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
     if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
     // One bounded stage per invocation; pg_cron provides durable recovery.
-    if(!hc.scan)await scanCore(hc);
+    if(!hc.scan){await assertWorkerLease(hc.id,lease);await scanCore(hc);}
     else{
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
-      const pending=hc.engines.flatMap(engine=>QIDS.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
-      // Finish every initial probe before spending the existing retry allowance.
-      // Each batch re-reads persisted quota; the existing atomic takeCall RPC is the hard cap.
-      const budget=Math.max(0,hc.calls_limit-hc.calls_used-hc.engines.length);
-      const retryable=answers.filter(a=>a.error&&['timeout','network','empty_response','rate_limited','provider_error','provider_unavailable'].includes(a.error));
-      const retryTasks=retryable.slice(0,Math.min(4,budget)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
-      const tasks=pending.length?pending.slice(0,Math.min(4,budget)):retryTasks;
-      if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t))).then(rs=>{
+      const tasks=planProbes(hc,QIDS,answers);
+      if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t,lease))).then(rs=>{
         const bad=rs.find(r=>r.status==='rejected');
         if(bad)throw bad.reason;
       });
-      else{await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
+      else{await assertWorkerLease(hc.id,lease);await finishCore(hc);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
     }
     await patch({status:'queued',lock_until:null,lease_id:null,failures:0,error_code:null,next_run:new Date().toISOString()});
   }catch(e){
+    if(e.code==='lease_lost'||e.message==='lease_lost')return;
     const n=Number(job.failures||0)+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
-    await patch({status:terminal?'failed':'queued',error_code:e instanceof HttpError?String(e.code).slice(0,60):'worker_error',failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+30000).toISOString()});
+    await patch({status:terminal?'failed':'queued',error_code:e instanceof HttpError?String(e.code).slice(0,60):'worker_error',failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+retryDelay(n)).toISOString()});
   }
 }
 
