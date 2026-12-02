@@ -33,7 +33,8 @@ export function route(fn) {
       await fn(req, res);
     } catch (e) {
       if (e instanceof HttpError) return fail(res, e.status, e.code, e.message, e.extra);
-      console.error('[api]', req.method, req.url, e && e.stack ? e.stack : e);
+      // Query strings can contain report tokens; never log them or upstream error payloads.
+      console.error('[api]', req.method, String(req.url || '').split('?')[0], e instanceof Error ? e.name : 'UnknownError');
       fail(res, 500, 'server_error', 'Lỗi máy chủ. Thử lại sau ít phút.');
     }
   };
@@ -41,8 +42,12 @@ export function route(fn) {
 
 export async function readJson(req, maxBytes = 4_000_000) {
   if (req.body !== undefined && req.body !== null) {
-    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      if (Buffer.byteLength(JSON.stringify(req.body), 'utf8') > maxBytes) throw new HttpError(413, 'too_large', 'Dữ liệu quá lớn.');
+      return req.body;
+    }
     const s = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : String(req.body);
+    if (Buffer.byteLength(s, 'utf8') > maxBytes) throw new HttpError(413, 'too_large', 'Dữ liệu quá lớn.');
     if (!s) return {};
     try { return JSON.parse(s); } catch { throw new HttpError(400, 'bad_json', 'Dữ liệu gửi lên không phải JSON hợp lệ.'); }
   }
@@ -95,7 +100,7 @@ export function parseCookies(req) {
 }
 
 export function cookie(name, value, { maxAge = 0 } = {}) {
-  const secure = process.env.COOKIE_INSECURE === '1' ? '' : '; Secure';
+  const secure = process.env.COOKIE_INSECURE === '1' && process.env.VERCEL !== '1' ? '' : '; Secure';
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
 }
 
