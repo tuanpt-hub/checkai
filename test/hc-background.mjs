@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { startFakes, startFakeSite, startFakeNotify } from './fakes.js';
+import { startServer } from '../scripts/dev.js';
+
+// Exercise the actual background worker HTTP route with local fake providers and database contracts.
+const f = await startFakes(), site = await startFakeSite(0), nt = await startFakeNotify();
+const sitePort = site.address().port;
+Object.assign(process.env, { SUPABASE_URL: `http://127.0.0.1:${f.ports.supabase}`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', SUPABASE_SECRET_KEY: 'sb_secret_test', ALLOWED_EMAIL_DOMAINS: 'netspace.vn',
+  ANTHROPIC_API_KEY: 'test-anthropic', OPENAI_API_KEY: 'test-openai', GEMINI_API_KEY: 'test-gemini', ANTHROPIC_BASE_URL: `http://127.0.0.1:${f.ports.anthropic}`, OPENAI_BASE_URL: `http://127.0.0.1:${f.ports.openai}`, GEMINI_BASE_URL: `http://127.0.0.1:${f.ports.gemini}`,
+  COOKIE_INSECURE: '1', SCAN_ALLOW_PRIVATE: '1', DAILY_CALL_LIMIT: '500', HC_DAILY_LIMIT: '2', TURNSTILE_SECRET_KEY: 'test-turnstile-secret', TURNSTILE_SITE_KEY: '0x-site-key',
+  SITE_URL: 'https://brand.ai.vn', APP_URL: 'https://app.brand.ai.vn', ...nt.env });
+delete process.env.AI_GATEWAY_API_KEY; delete process.env.VERCEL;
+const server = await startServer(0), base = `http://127.0.0.1:${server.address().port}`;
+const call = async (path, body, headers = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
+// Generate the scheduler test credential at runtime; no real credentials or external services.
+const {randomUUID}=await import('node:crypto');
+const tickKey=randomUUID();
+Object.assign(process.env,{HC_BACKGROUND_ENABLED:'1',HC_ADMISSION_PAUSED:'0',HC_ENGINES:'claude,openai,gemini',JOBS_SECRET:tickKey});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const tick=()=>call('/api/hc?op=tick',{}, {'x-jobs-secret':tickKey});
+const mailTo='worker@example.invalid';
+try{
+ const reg=await call('/api/hc?op=start',{brand:'NetSpace',website:'http://127.0.0.1:'+sitePort,email:mailTo,name:'Fixture',consent:true,turnstile:'ok-token'});
+ assert.equal(reg.status,200,JSON.stringify(reg.data));
+ const verification=nt.sent.emails.find(m=>m.to.includes(mailTo)&&/#v=/.test(m.text));
+ assert.ok(verification);
+ const token=verification.text.match(/#v=([A-Za-z0-9_-]+)/)[1];
+ assert.equal((await call('/api/hc?op=tick',{})).status,403);
+ const v=await call('/api/hc?op=verify',{token});
+ assert.equal(v.status,200,JSON.stringify(v.data));
+ assert.equal(v.data.background,true);
+ assert.equal(v.data.session,null);
+ const h=[...f.db.health_checks.values()][0],job=f.db.hc_background_jobs.get(h.id);
+ assert.ok(job,'atomic admission enqueued job');
+ // Pause admissions without stopping already admitted work.
+ process.env.HC_ADMISSION_PAUSED='1';
+ assert.equal((await call('/api/hc')).data.open,false);
+ const deadline=Date.now()+45000;
+ while(Date.now()<deadline){
+  if(job.status==='failed')throw Error('worker failed: '+job.error_code);
+  if(job.status==='done'&&f.db.hc_mail_outbox.get(h.id)?.status==='sent')break;
+  assert.equal((await tick()).status,200);
+  await sleep(100);
+ }
+ assert.equal(job.status,'done',JSON.stringify(job));
+ assert.equal(h.status,'done');
+ assert.equal(h.report.coverage.expected,18);
+ assert.equal(h.report.coverage.answered,18);
+ assert.equal(h.report.coverage.judged,18);
+ assert.ok(h.calls_used<=h.calls_limit);
+ assert.equal(f.db.health_check_answers.size,18);
+ assert.equal(f.db.hcJudgments.size,3);
+ assert.ok(f.db.hc_usage_events.size>=18);
+ const outbox=f.db.hc_mail_outbox.get(h.id);
+ assert.equal(outbox.status,'sent');
+ assert.equal(outbox.attempts,1);
+ assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
+ assert.equal((await call('/api/hc?op=report&t='+h.report_token)).status,200);
+ // A completed job must not produce a second notification on later ticks.
+ assert.equal((await tick()).status,200);
+ await sleep(150);
+ assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
+ console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail, drain and tick authorization');
+}finally{
+ server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();
+}
