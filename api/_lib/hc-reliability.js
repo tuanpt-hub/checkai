@@ -27,3 +27,25 @@ export function summarizeUsage(events,catalog){
  }
  return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,estimatedUsd:priced?estimate:null};
 }
+
+// Read-only warning policy for the latest-100 monitor sample, not a global queue SLO.
+export function monitorAlerts(jobs,now=Date.now(),{usageAvailable=true,mailAvailable=true}={}){
+ const alerts=[];
+ const push=(code,severity,count)=>alerts.push({code,severity,count});
+ const quota=jobs.filter(j=>Number.isFinite(j.callsUsed)&&Number.isFinite(j.callsLimit)&&j.callsUsed>j.callsLimit).length;
+ if(quota)push('quota_violation','critical',quota);
+ const ready=jobs.filter(j=>['queued','running'].includes(j.status)&&Number.isFinite(Date.parse(j.nextRun))&&Date.parse(j.nextRun)<=now&&(!j.lockUntil||Date.parse(j.lockUntil)<=now));
+ const overdue=ready.filter(j=>now-Date.parse(j.nextRun)>600000).length;
+ if(overdue)push('ready_overdue','warning',overdue);
+ const finished=jobs.filter(j=>['done','failed'].includes(j.status));
+ const failed=finished.filter(j=>j.status==='failed').length;
+ if(finished.length>=20&&failed/finished.length>.05)push('failure_rate','warning',failed);
+ const expired=jobs.filter(j=>j.status==='running'&&Number.isFinite(Date.parse(j.lockUntil))&&Date.parse(j.lockUntil)<=now).length;
+ if(expired)push('expired_leases','warning',expired);
+ if(mailAvailable){
+  const exhausted=jobs.filter(j=>j.mail?.status==='failed'&&j.mail.attempts>=5).length;
+  if(exhausted)push('mail_exhausted','warning',exhausted);
+ }else push('mail_unavailable','warning',null);
+ if(!usageAvailable)push('usage_unavailable','warning',null);
+ return {scope:'latest_100',ready:ready.length,finished:finished.length,failed,alerts};
+}
