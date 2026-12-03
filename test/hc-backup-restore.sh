@@ -10,9 +10,11 @@ values('00000000-0000-4000-8000-000000000123','Restore fixture','https://fixture
 insert into public.hc_background_jobs(hc_id,status) values('00000000-0000-4000-8000-000000000123','done');
 insert into public.hc_mail_outbox(hc_id,status,attempts) values('00000000-0000-4000-8000-000000000123','sent',1);
 SQL
-pg_dump --format=custom --file="$tmp/fixture.dump" hc_test
-createdb hc_restore_test
-pg_restore --exit-on-error --dbname=hc_restore_test "$tmp/fixture.dump"
+# Use tools from the same PostgreSQL image as the server, not runner defaults.
+: "${HC_CI_POSTGRES_CONTAINER:?CI service container required}"
+docker exec "$HC_CI_POSTGRES_CONTAINER" pg_dump -U postgres --format=custom hc_test > "$tmp/fixture.dump"
+docker exec "$HC_CI_POSTGRES_CONTAINER" createdb -U postgres hc_restore_test
+docker exec -i "$HC_CI_POSTGRES_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=hc_restore_test < "$tmp/fixture.dump"
 PGDATABASE=hc_restore_test psql -X -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 begin
