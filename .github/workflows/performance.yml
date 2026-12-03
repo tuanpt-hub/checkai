@@ -37,7 +37,7 @@ jobs:
           for page in home kiem-tra; do
             npx --yes lighthouse@12.8.2 "http://localhost:3100/site/$page.html" --only-categories=performance --chrome-flags="--headless --no-sandbox" --output=json --output-path="/tmp/performance/$page.json" --quiet
           done
-          node --input-type=module -e 'import fs from "node:fs"; for(const page of ["home","kiem-tra"]){const r=JSON.parse(fs.readFileSync("/tmp/performance/"+page+".json"));const score=Math.round(r.categories.performance.score*100);console.log(JSON.stringify({page,score,target:90,targetMet:score>=90}));}'
+          node scripts/performance-diagnostics.mjs /tmp/performance | tee /tmp/performance/diagnostics.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:

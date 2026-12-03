@@ -41,6 +41,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-acceptance.sql
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-performance.sql | tee /tmp/hc-db-performance.log
           bash test/hc-db-throughput.sh | tee /tmp/hc-db-throughput.log
+          bash test/hc-backup-restore.sh | tee /tmp/hc-db-restore.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
