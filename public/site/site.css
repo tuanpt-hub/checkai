@@ -1,4 +1,3 @@
-@import url("/design-system.css");
 :root{--bg:#030B1C;--bg2:#061433;--card:#0A1A3D;--line:#1D3667;--line2:#2A4C8C;--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;--blue:var(--ds-blue);--cyan:var(--ds-cyan);--lime:#7FE6FF;--alert:#FF5FB8}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;font-size:1.0625rem;padding-bottom:env(safe-area-inset-bottom,0px)}

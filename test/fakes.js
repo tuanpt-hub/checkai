@@ -306,13 +306,47 @@ export async function startFakes() {
         db.health_checks.set(id,{id,lead_id:lid,brand:p.brand,website:p.website,email:p.email,domain:b.p_domain,status:'pending',created_at:stamp,verify_hash:b.p_hash,verify_expires_at:expires,verify_sent_at:stamp,ip_hash:p.ip_hash,calls_used:0,calls_limit:0,engines:[]});
         return send(res,200,{code:'ok',id,reused:false});
       }
-      if(rest==='rpc/hc_admit'){
+      if(rest==='rpc/hc_admit'||rest==='rpc/hc_admit_background'){
         const b=await readBody(req), h=db.health_checks.get(b.p_id),now=Date.now(),hs=[...db.health_checks.values()];
         if(!h||h.verify_hash!==b.p_verify_hash||h.status!=='pending'||Date.parse(h.verify_expires_at)<=now)return send(res,200,{code:'conflict'});
         if(hs.filter(x=>x.verified_day===b.p_day).length>=b.p_cap)return send(res,200,{code:'daily_cap'});
         if(hs.some(x=>x.id!==h.id&&x.domain===h.domain&&((x.status==='done'&&Date.parse(x.created_at)>=now-b.p_days*86400000)||(x.status==='running'&&Date.parse(x.verify_expires_at)>now))))return send(res,200,{code:'recent_check'});
         Object.assign(h,{status:'running',verified_at:new Date(now).toISOString(),verified_day:b.p_day,engines:b.p_engines,calls_limit:b.p_calls,session_hash:b.p_session_hash,session_expires_at:new Date(now+7200000).toISOString()});
+        if(rest==='rpc/hc_admit_background')db.hc_background_jobs.set(h.id,{hc_id:h.id,status:'queued',next_run:new Date(now).toISOString(),created_at:new Date(now).toISOString(),lease_id:null,lock_until:null,failures:0});
         return send(res,200,{code:'ok'});
+      }
+      // Minimal RPC contract doubles; actual SQL concurrency and privileges are tested in hc-db-acceptance.
+      if(rest==='rpc/hc_background_claim'||rest==='rpc/hc_claim_mail'){
+        const b=await readBody(req),now=Date.now(),mail=rest==='rpc/hc_claim_mail';
+        const table=mail?db.hc_mail_outbox:db.hc_background_jobs;
+        const unlocked=j=>!j.lock_until||Date.parse(j.lock_until)<now;
+        const active=j=>['queued','running'].includes(j.status);
+        if(mail)for(const j of table.values())if(active(j)&&unlocked(j)&&j.attempts>=5)Object.assign(j,{status:'failed',lease_id:null,lock_until:null});
+        const row=[...table.values()].filter(j=>active(j)&&unlocked(j)&&Date.parse(j.next_run)<=now&&(!mail||j.attempts<5)).sort((a,b)=>a.next_run.localeCompare(b.next_run))[0];
+        if(!row)return send(res,200,[]);
+        Object.assign(row,{status:'running',lease_id:b.p_lease,lock_until:new Date(now+180000).toISOString()});
+        if(mail)row.attempts++;
+        return send(res,200,[row]);
+      }
+      if(['rpc/hc_save_scan','rpc/hc_save_probe','rpc/hc_save_judgment','rpc/hc_complete_report'].includes(rest)){
+        const b=await readBody(req),j=db.hc_background_jobs.get(b.p_id),h=db.health_checks.get(b.p_id);
+        if(!h||!j||j.status!=='running'||j.lease_id!==b.p_lease||Date.parse(j.lock_until)<=Date.now())return send(res,200,false);
+        if(rest==='rpc/hc_save_scan')h.scan=b.p_scan;
+        if(rest==='rpc/hc_save_probe'){
+          const prev=[...db.health_check_answers.values()].find(x=>x.hc_id===b.p_id&&x.engine===b.p_engine&&x.qid===b.p_qid);
+          if(prev){if(prev.error)Object.assign(prev,b.p_result);}
+          else{const id=crypto.randomUUID();db.health_check_answers.set(id,{id,hc_id:b.p_id,engine:b.p_engine,qid:b.p_qid,...b.p_result});}
+        }
+        if(rest==='rpc/hc_save_judgment'){
+          const t=db.hcJudgments||(db.hcJudgments=new Map()),key=[b.p_id,b.p_engine,b.p_hash].join('|');
+          if(!t.has(key))t.set(key,{hc_id:b.p_id,engine:b.p_engine,input_hash:b.p_hash,result:b.p_result});
+        }
+        if(rest==='rpc/hc_complete_report'){
+          if(h.status!=='running')return send(res,200,false);
+          Object.assign(h,{status:'done',report:b.p_report,report_token:b.p_token,report_expires_at:b.p_expires,finished_at:new Date().toISOString(),session_hash:null});
+          if(!db.hc_mail_outbox.has(h.id))db.hc_mail_outbox.set(h.id,{hc_id:h.id,status:'queued',attempts:0,next_run:new Date().toISOString(),lease_id:null,lock_until:null});
+        }
+        return send(res,200,true);
       }
       if (rest === 'rpc/hc_take_call' || rest === 'rpc/hc_take_probe_call') {
         const b = await readBody(req); const r = db.health_checks.get(b.p_id);
