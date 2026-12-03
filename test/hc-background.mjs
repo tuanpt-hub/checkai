@@ -22,6 +22,11 @@ const mailTo='worker@example.invalid';
 try{
  const form={brand:'NetSpace',website:'http://127.0.0.1:'+sitePort,email:mailTo,name:'Fixture',consent:true,turnstile:'ok-token'};
  f.db.hcSchemaUnavailable=true;
+ // Verify the test double really simulates an inaccessible table before testing the route.
+ for(const table of ['hc_background_jobs','hc_mail_outbox','hc_usage_events']){
+  const res=await fetch('http://127.0.0.1:'+f.ports.supabase+'/rest/v1/'+table+'?limit=1',{headers:{apikey:'sb_secret_test'}});
+  assert.equal(res.status,404,'missing-table fixture: '+table);
+ }
  assert.equal((await call('/api/hc')).data.open,false);
  const blocked=await call('/api/hc?op=start',form);
  assert.equal(blocked.status,503);assert.equal(blocked.data.error.code,'queue_unavailable');
