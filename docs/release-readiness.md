@@ -45,3 +45,17 @@ Lighthouse run 46900754272 measured landing 77 (CLS 0.225, render-blocking oppor
 
 ## Follow-up to PR #81
 Database CI run 47141731307 passed the synthetic logical restore rehearsal on PostgreSQL 17. Lighthouse run 47141731347 measured home 90 (CLS 0) and Health Check 88. Both pages now load shared CSS directly, and the report page was updated consistently. Optional fonts can retain a fallback on slow connections. The lab records three independent trials and median/minimum/maximum, still report-only. The local worker integration test exercises actual HTTP routes against fake providers/RPC contracts; real Supabase RPC acceptance is separate, and real staging provider calls remain unverified. No live credentials or infrastructure changes are required by these tests.
+
+## Follow-up to PR #82 and final operations checks
+All five PR #82 CI suites completed successfully. Regression run 47142643268 recorded HC_BACKGROUND_E2E_PASS (actual application worker using isolated local RPC/provider doubles). Lighthouse run 47142643375 measured home 89/89/89 and Health Check 88/88/88: stable, but below the target of 90. The remote font stylesheet is now non-render-blocking on these two pages, retaining optional font loading and a noscript fallback; slow connections can show the system fallback. Re-measure before signoff. The integration fixture now injects an expired job lease and a rejected email, advances only the fake retry schedule, and asserts successful recovery without a duplicate successful report email.
+
+R08: the admin-only Operations API and dashboard show warning counts for quota violations, ready jobs older than ten minutes, expired leases, failure rate above 5% with at least 20 terminal jobs, and exhausted email attempts. These alerts cover only the latest 100 jobs and only when the dashboard is loaded; incomplete usage/mail datasets are flagged. They are not global metrics or push notifications. The release owner must provision independent monitoring and verify alerts on staging before activation.
+
+Staging preflight now requires PRODUCTION_SUPABASE_URL as an independently verified HTTPS origin (hostname comparison only, not credentials), and rejects the same database hostname. Do not assume hostname comparison proves project isolation if custom aliases are used; verify project IDs directly.
+
+### Outstanding infrastructure acceptance (not authorized by a code PR)
+- Confirm the correct Vercel team/project, production mapping, deployment checks, and an isolated staging database and preview. Record project IDs/URLs, not credentials.
+- Record actual Supabase backup availability and a tested restore to an isolated target. The CI restore does not validate the real backup service.
+- Apply the reviewed missing migration sequence 013,015,016,018,019,020 to staging first, excluding historical production-fixed scheduler migrations 014/017; validate actual extensions, grants, and configuration. Record approved staging migration history and verify production separately.
+- Verify real provider calls, quota and invoice reconciliation under an approved test budget; verify the real scheduler and mail delivery. Keep admissions paused while draining existing jobs where needed.
+- Review exact candidate SHA and five CI results, three Lighthouse trials, staging QA, operational alert delivery, and rollback plan before authorizing production migrations, promotion, or background activation. No code PR itself grants that authorization.
