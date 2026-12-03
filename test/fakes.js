@@ -174,6 +174,7 @@ export async function startFakes() {
       }
       if (rest === 'intake_links' || rest === 'intake_submissions') {
         // Bảng chung kiểu PostgREST: lọc col=eq.x / lt.x, sắp xếp, chèn, sửa.
+        if(db.hcSchemaUnavailable&&['hc_background_jobs','hc_mail_outbox','hc_usage_events'].includes(rest))return send(res,404,{code:'PGRST205'});
         const t = db[rest];
         const filters = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit'].includes(k)).map(([k, v]) => [k, v.slice(0, v.indexOf('.')), v.slice(v.indexOf('.') + 1)]);
         const match = (row) => filters.every(([k, op, val]) => (op === 'eq' ? String(row[k]) === val : op === 'lt' ? Number(row[k]) < Number(val) : true));

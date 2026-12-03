@@ -1,5 +1,7 @@
 // Máy chủ chạy thử cục bộ (không cần Vercel CLI): node scripts/dev.js
 import http from 'node:http';
+import {createGzip} from 'node:zlib';
+import {pipeline} from 'node:stream';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -86,8 +88,19 @@ export async function startServer(port = Number(process.env.PORT) || 3000) {
       res.statusCode = 404;
       return res.end('Not found');
     }
-    res.setHeader('Content-Type', MIME[path.extname(file)] || 'application/octet-stream');
-    fs.createReadStream(file).pipe(res);
+    const mime=MIME[path.extname(file)]||'application/octet-stream';
+    res.setHeader('Content-Type',mime);
+    const compressible=/^(text\/|application\/(json|xml|javascript)|image\/svg\+xml)/.test(mime)&&fs.statSync(file).size>=1024;
+    if(compressible)res.setHeader('Vary','Accept-Encoding');
+    const accepted=String(req.headers['accept-encoding']||'').split(',').map(s=>s.trim().split(';'));
+    const gzip=accepted.find(([encoding])=>encoding.trim().toLowerCase()==='gzip')||accepted.find(([encoding])=>encoding.trim()==='*');
+    const enabled=gzip&&!gzip.slice(1).some(p=>/^\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(p));
+    if(compressible&&enabled)res.setHeader('Content-Encoding','gzip');
+    if(req.method==='HEAD')return res.end();
+    const stream=fs.createReadStream(file);
+    const onError=e=>{if(e&&!res.destroyed)res.destroy(e);};
+    if(compressible&&enabled)pipeline(stream,createGzip(),res,onError);
+    else pipeline(stream,res,onError);
   });
   await new Promise((r) => server.listen(port, r));
   return server;
