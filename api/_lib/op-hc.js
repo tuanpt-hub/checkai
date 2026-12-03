@@ -35,12 +35,31 @@ const sameOrigin = (req) => {
 };
 const usedToday = async () => must(await rest('GET', `health_checks?verified_day=eq.${vnDay()}&select=id`)).length;
 
+// Admission-only readiness gate. Reads metadata from the required tables, never
+// dispatches work. This is not a scheduler, mail delivery, or provider health probe.
+async function backgroundStorageReady(){
+  if(process.env.HC_BACKGROUND_ENABLED!=='1')return true;
+  if(!process.env.JOBS_SECRET)return false;
+  try{
+    const checks=await Promise.all([
+      rest('GET','hc_background_jobs?select=hc_id&limit=1'),
+      rest('GET','hc_mail_outbox?select=hc_id&limit=1'),
+      rest('GET','hc_usage_events?select=id&limit=1')
+    ]);
+    return checks.every(r=>rows(r)!==null);
+  }catch{return false;}
+}
+async function requireBackgroundStorage(){
+  if(!await backgroundStorageReady())throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng. Vui lòng thử lại sau.');
+}
+
+
 /** GET /api/hc?op=config – khóa site Turnstile (công khai), AI sẽ hỏi, còn lượt hôm nay không. */
 export const config = route(async (req, res) => {
   allowMethods(req, ['GET']);
   const engines = hcEngines();
   let open = engines.length > 0 && process.env.HC_ADMISSION_PAUSED !== '1';
-  try { if (open) open = (await usedToday()) < dailyCap(); } catch { /* chỉ để hiển thị */ }
+  try { if(open)open=(await backgroundStorageReady())&&(await usedToday())<dailyCap(); } catch { open=false; }
   ok(res, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), questions: QIDS.length, open });
 });
 
@@ -71,6 +90,7 @@ export const start = route(async (req, res) => {
   await verifyTurnstile(req, b.turnstile);
   const f = cleanHcForm(b), domain = domainOf(f.website), at = attribution(b);
   if (!hcEngines().length) throw new HttpError(503, 'not_configured', 'Dịch vụ kiểm tra chưa sẵn sàng.');
+  await requireBackgroundStorage();
   const token = newT(), hash = hashT(token);
   const registered = await rpc('hc_register',{p_lead:{...f,name:f.name||null,company:f.company||null,phone:f.phone||null,consent_text:CONSENT_TEXT,...at,ip_hash:ipHash(req)},p_domain:domain,p_hash:hash,p_days:cooldownDays()});
   if(registered.status>=300||!registered.json?.code)throw new HttpError(502,'db_error','Chưa lưu được đăng ký. Vui lòng thử lại.');
@@ -108,6 +128,7 @@ export const verify = route(async (req, res) => {
   const session=newT(), sessionHash=hashT(session);
   if(hc.status==='pending'){
     if(process.env.HC_ADMISSION_PAUSED==='1')throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
+    await requireBackgroundStorage();
     const admitted=await rpc(background?'hc_admit_background':'hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
     if(admitted.status>=300||!admitted.json?.code)throw new HttpError(502,'db_error','Chưa mở được phiên kiểm tra.');
     if(admitted.json.code==='daily_cap')throw new HttpError(429,'daily_cap','Hôm nay đã hết lượt kiểm tra miễn phí. Vui lòng mở lại đường dẫn vào ngày mai nếu còn hạn.');
