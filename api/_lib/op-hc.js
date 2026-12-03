@@ -1,7 +1,7 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
-import { planProbes, retryDelay, usageNumbers, summarizeUsage } from './hc-reliability.js';
+import { planProbes, retryDelay, usageNumbers, summarizeUsage, monitorAlerts } from './hc-reliability.js';
 import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
@@ -382,7 +382,8 @@ export const monitor = route(async(req,res)=>{
       if(offset===9500)usageAvailable=false;
     }
   }
-  ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,jobs:jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null}))});
+  const snapshot=jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null}));
+  ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,jobs:snapshot,health:monitorAlerts(snapshot,Date.now(),{usageAvailable,mailAvailable})});
 });
 
 function usageRecord(result){

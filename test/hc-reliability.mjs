@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,retryDelay,usageNumbers,summarizeUsage} from '../api/_lib/hc-reliability.js';
+import {planProbes,retryDelay,usageNumbers,summarizeUsage,monitorAlerts} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -28,3 +28,13 @@ const partial=summarizeUsage([measured,{...measured,model:'unknown'}],catalog);
 assert.equal(partial.pricedEvents,1);assert.equal(partial.events,2);
 assert.equal(partial.inputTokens,2000);
 console.log('Health Check estimated cost and coverage passed.');
+
+const now=Date.parse('2026-12-03T00:00:00Z'),ago=ms=>new Date(now-ms).toISOString();
+const finished=Array.from({length:20},(_,i)=>({status:i<2?'failed':'done'}));
+const warning=monitorAlerts([...finished,{status:'queued',nextRun:ago(601000),callsUsed:3,callsLimit:2},{status:'running',nextRun:ago(1000),lockUntil:ago(1),mail:{status:'failed',attempts:5}}],now);
+assert.equal(warning.ready,2);assert.equal(warning.finished,20);
+assert.deepEqual(warning.alerts.map(a=>a.code),['quota_violation','ready_overdue','failure_rate','expired_leases','mail_exhausted']);
+assert.equal(monitorAlerts([{status:'queued',nextRun:ago(600000)},{status:'running',nextRun:ago(700000),lockUntil:ago(-1000)}],now).alerts.length,0);
+assert.equal(monitorAlerts([{status:'failed'}],now).alerts.length,0);
+assert.deepEqual(monitorAlerts([],now,{mailAvailable:false,usageAvailable:false}).alerts.map(a=>a.code),['mail_unavailable','usage_unavailable']);
+console.log('Scoped operations alert policy passed.');

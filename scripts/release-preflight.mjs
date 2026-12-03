@@ -11,6 +11,15 @@ export function preflight(env,target){
   catch{errors.push(k+': expected HTTPS origin');}
  }
  if(target==='staging'&&['SITE_URL','APP_URL'].some(k=>['brand.ai.vn','app.brand.ai.vn'].includes(hosts[k])))errors.push('staging: production host configured');
+ // Require an independently supplied production database origin in staging, so
+ // a production database cannot pass preflight merely with a preview hostname.
+ if(target==='staging'){
+  try{
+   const prod=new URL(env.PRODUCTION_SUPABASE_URL);
+   if(prod.protocol!=='https:'||prod.username||prod.password||prod.pathname!=='/'||prod.search||prod.hash)throw Error();
+   if(hosts.SUPABASE_URL===prod.hostname.toLowerCase())errors.push('staging: production database host configured');
+  }catch{errors.push('PRODUCTION_SUPABASE_URL: expected production HTTPS origin for isolation comparison');}
+ }
  if(target==='production'&&(hosts.SITE_URL!=='brand.ai.vn'||hosts.APP_URL!=='app.brand.ai.vn'))errors.push('production: unexpected public hosts');
  if(env.SCAN_ALLOW_PRIVATE==='1'||env.COOKIE_INSECURE==='1')errors.push('unsafe development settings enabled');
  if(!env.RESEND_API_KEY&&!env.BREVO_API_KEY)errors.push('mail provider: missing');

@@ -11,12 +11,24 @@ header,.controls{display:flex;gap:var(--ds-space-4);flex-wrap:wrap;align-items:c
 .table{overflow:auto;max-width:100%;border:1px solid #e6ecf5;border-radius:var(--ds-radius-md);margin-top:1rem;background:white}table{border-collapse:collapse;width:100%;min-width:800px}
 td,th{padding:.75rem;text-align:left;border-bottom:1px solid #e6ecf5;overflow-wrap:anywhere}th{color:#475569;background:#f8fafc}
 .done{color:#17674f}.failed{color:#9c2424}.running{color:#0848c2}.queued{color:#885b12}small{color:#5b6b85}
+.alerts{border:1px solid #f0d8a8;background:#fffaf0;color:#704813;border-radius:var(--ds-radius-md);padding:1rem;margin:1rem 0}.alerts h2{font-size:1rem;margin:0 0 .5rem}.alerts ul{margin:.25rem 0;padding-left:1.4rem}.alerts .critical{color:#9c2424;font-weight:700}.alerts[hidden]{display:none}
 @media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:.75rem}header>div{flex:1 1 100%}}
-</style></head><body><a class="ds-skip" href="#operations-main">Chuyển đến nội dung chính</a><main id="operations-main" tabindex="-1"><header><div><a href="/">← Công cụ nội bộ</a><h1>Health Check Operations</h1><small>100 job gần nhất · Chỉ quản trị viên · Chỉ đọc · Chi phí chỉ tính trên usage ghi nhận, không phải hóa đơn</small></div><button id="refresh">Làm mới</button></header><p id="status" class="ds-state" data-state="loading" role="status" aria-live="polite">Đang tải...</p><section class="metrics" id="metrics" aria-label="Thống kê"></section><div class="controls"><label>Trạng thái <select id="filter"><option value="">Tất cả</option><option value="queued">Chờ</option><option value="running">Đang xử lý</option><option value="done">Hoàn thành</option><option value="failed">Thất bại</option></select></label></div><p id="empty" class="ds-state" hidden>Không có job phù hợp.</p><div class="table" tabindex="0" role="region" aria-label="Danh sách Health Check Job"><table><thead><tr><th>Job ID</th><th>Trạng thái</th><th>AI calls</th><th>Số lỗi</th><th>Mã lỗi</th><th>Tạo lúc</th><th>Lease hết hạn</th><th>Token in/out</th><th>USD ước tính</th><th>Email</th></tr></thead><tbody id="jobs"></tbody></table></div></main><script type="module">
-const $=id=>document.getElementById(id);let jobs=[], loaded=false;
+</style></head><body><a class="ds-skip" href="#operations-main">Chuyển đến nội dung chính</a><main id="operations-main" tabindex="-1"><header><div><a href="/">← Công cụ nội bộ</a><h1>Health Check Operations</h1><small>100 job gần nhất · Chỉ quản trị viên · Chỉ đọc · Chi phí chỉ tính trên usage ghi nhận, không phải hóa đơn</small></div><button id="refresh">Làm mới</button></header><p id="status" class="ds-state" data-state="loading" role="status" aria-live="polite">Đang tải...</p><section id="alerts" class="alerts" aria-label="Cảnh báo vận hành" hidden><h2>Cảnh báo vận hành · 100 job gần nhất</h2><ul id="alert-list"></ul><small>Không phải số liệu toàn hệ thống; cảnh báo chỉ hiển thị khi tải dữ liệu.</small></section><section class="metrics" id="metrics" aria-label="Thống kê"></section><div class="controls"><label>Trạng thái <select id="filter"><option value="">Tất cả</option><option value="queued">Chờ</option><option value="running">Đang xử lý</option><option value="done">Hoàn thành</option><option value="failed">Thất bại</option></select></label></div><p id="empty" class="ds-state" hidden>Không có job phù hợp.</p><div class="table" tabindex="0" role="region" aria-label="Danh sách Health Check Job"><table><thead><tr><th>Job ID</th><th>Trạng thái</th><th>AI calls</th><th>Số lỗi</th><th>Mã lỗi</th><th>Tạo lúc</th><th>Lease hết hạn</th><th>Token in/out</th><th>USD ước tính</th><th>Email</th></tr></thead><tbody id="jobs"></tbody></table></div></main><script type="module">
+const $=id=>document.getElementById(id);let jobs=[], loaded=false, health=null;
 const labels={queued:'Chờ',running:'Đang xử lý',done:'Hoàn thành',failed:'Thất bại'};
 const time=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('vi-VN'):'—';
+const alertLabels={quota_violation:'Vượt hạn mức AI',ready_overdue:'Job sẵn sàng chờ quá 10 phút',failure_rate:'Tỷ lệ lỗi vượt 5% (ít nhất 20 job kết thúc)',expired_leases:'Lease đã hết hạn',mail_exhausted:'Email đã hết lượt gửi lại',mail_unavailable:'Không đủ dữ liệu email',usage_unavailable:'Không đủ dữ liệu usage'};
 function render(){
+ const alerts=Array.isArray(health?.alerts)?health.alerts:[];
+ $('alerts').hidden=!loaded||!alerts.length;
+ $('alert-list').replaceChildren();
+ for(const a of alerts){
+  if(!Object.hasOwn(alertLabels,a.code))continue;
+  const li=document.createElement('li');
+  if(a.severity==='critical')li.className='critical';
+  li.textContent=alertLabels[a.code]+(Number.isFinite(a.count)?': '+a.count:'');
+  $('alert-list').append(li);
+ }
  const metrics=$('metrics');metrics.replaceChildren();
  for(const key of ['total',...Object.keys(labels)]){
   const box=document.createElement('div');box.className='metric';box.append(document.createTextNode(key==='total'?'Tổng số job':labels[key]));
@@ -38,8 +50,8 @@ async function load(){
   const r=await fetch('/api/hc?op=monitor',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error(r.status===401?'Vui lòng đăng nhập công cụ nội bộ.':r.status===403?'Chỉ quản trị viên được truy cập.':'Không tải được trạng thái hệ thống.');
   const data=await r.json();if(!Array.isArray(data.jobs))throw new Error('Dữ liệu không hợp lệ.');
-  jobs=data.jobs;loaded=true;render();$('status').dataset.state='success';$('status').textContent='Cập nhật: '+new Date().toLocaleString('vi-VN');
- }catch(e){jobs=[];loaded=false;render();$('status').dataset.state='error';$('status').textContent=e.message}finally{$('refresh').disabled=false}
+  jobs=data.jobs;health=data.health||null;loaded=true;render();$('status').dataset.state='success';$('status').textContent='Cập nhật: '+new Date().toLocaleString('vi-VN');
+ }catch(e){jobs=[];health=null;loaded=false;render();$('status').dataset.state='error';$('status').textContent=e.message}finally{$('refresh').disabled=false}
 }
 $('filter').addEventListener('change',render);$('refresh').addEventListener('click',load);load();
 </script></body></html>

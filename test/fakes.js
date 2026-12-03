@@ -444,7 +444,7 @@ export async function startFakeNotify() {
   const s = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x'); const b = req.method === 'POST' ? await readBody(req) : null;
     if (u.pathname === '/turnstile') { sent.captcha.push(b); return send(res, 200, { success: b && b.secret === 'test-turnstile-secret' && b.response === 'ok-token' }); }
-    if (u.pathname === '/emails') { if (req.headers.authorization !== 'Bearer test-resend') return send(res, 401, { message: 'bad key' }); sent.emails.push(b); return send(res, 200, { id: 'em_' + sent.emails.length }); }
+    if (u.pathname === '/emails') { if (req.headers.authorization !== 'Bearer test-resend') return send(res, 401, { message: 'bad key' }); if(sent.rejectRecipientOnce&&b.to?.includes(sent.rejectRecipientOnce)){sent.rejectRecipientOnce=null;return send(res,400,{message:'fixture rejection'});} sent.emails.push(b); return send(res, 200, { id: 'em_' + sent.emails.length }); }
     if (u.pathname === '/last-email') return send(res, 200, sent.emails.at(-1) || null);
     if (/^\/bot[^/]+\/sendMessage$/.test(u.pathname)) {
       // Giống Telegram thật: thiếu Content-Type JSON thì không đọc được nội dung.
