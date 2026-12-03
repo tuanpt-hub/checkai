@@ -35,9 +35,22 @@ try{
  // Pause admissions without stopping already admitted work.
  process.env.HC_ADMISSION_PAUSED='1';
  assert.equal((await call('/api/hc')).data.open,false);
+ nt.sent.rejectRecipientOnce=mailTo;
+ let recoveredLease=false,retriedMail=false;
  const deadline=Date.now()+45000;
  while(Date.now()<deadline){
   if(job.status==='failed')throw Error('worker failed: '+job.error_code);
+  // Inject a previously crashed worker's expired lease between stages.
+  if(!recoveredLease&&job.status==='queued'&&h.scan){
+   Object.assign(job,{status:'running',lease_id:randomUUID(),lock_until:new Date(Date.now()-1000).toISOString()});
+   recoveredLease=true;
+  }
+  const mail=f.db.hc_mail_outbox.get(h.id);
+  if(!retriedMail&&mail?.status==='queued'&&mail.attempts===1){
+   assert.ok(Date.parse(mail.next_run)>Date.now(),'failed send was backed off');
+   mail.next_run=new Date(Date.now()-1000).toISOString(); // advance fixture only
+   retriedMail=true;
+  }
   if(job.status==='done'&&f.db.hc_mail_outbox.get(h.id)?.status==='sent')break;
   assert.equal((await tick()).status,200);
   await sleep(100);
@@ -53,14 +66,16 @@ try{
  assert.ok(f.db.hc_usage_events.size>=18);
  const outbox=f.db.hc_mail_outbox.get(h.id);
  assert.equal(outbox.status,'sent');
- assert.equal(outbox.attempts,1);
+ assert.equal(outbox.attempts,2);
+ assert.ok(recoveredLease,'expired lease recovery exercised');
+ assert.ok(retriedMail,'email retry exercised');
  assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
  assert.equal((await call('/api/hc?op=report&t='+h.report_token)).status,200);
  // A completed job must not produce a second notification on later ticks.
  assert.equal((await tick()).status,200);
  await sleep(150);
  assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
- console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail, drain and tick authorization');
+ console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail retry, expired lease recovery, drain and tick authorization');
 }finally{
  server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();
 }
