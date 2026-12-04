@@ -189,7 +189,7 @@ async function probeCore(hc, b, lease = null, workerDeadline = Infinity) {
   let row, usageEvent;
   try {
     const r = await ask(engine, { prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web: true,
-      maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Math.min(Date.now() + 100_000, workerDeadline), ...(lease ? { retries:0,maxRetries:0 } : {}) });
+      maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Math.min(Date.now() + 100_000, workerDeadline), ...(lease ? { retries:0,maxRetries:0, ...(engine==='grok'?{searchSteps:process.env.HC_GROK_SEARCH_STEPS}:{}) } : {}) });
     if(lease) usageEvent={id:crypto.randomUUID(),hc_id:hc.id,stage:'probe',engine,model:r.model||hcModel(engine),...usageRecord(r)};
     const text = String(r.text || '').trim().slice(0, 6000);
     row = text ? { text, sources: (r.sources || []).slice(0, 15), model: r.model || null, error: null } : { error: 'empty_response' };

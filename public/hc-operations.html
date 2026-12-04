@@ -39,8 +39,9 @@ function render(){
  $('empty').hidden=!loaded||visible.length>0;
  for(const j of visible){
   const tr=document.createElement('tr');
-  const cost=Number.isFinite(j.usage?.estimatedUsd)?'USD '+j.usage.estimatedUsd.toFixed(4)+' ('+j.usage.pricedEvents+'/'+j.usage.events+')':'—';
-  const values=[j.id,labels[j.status]||j.status,(j.callsUsed??'—')+'/'+(j.callsLimit??'—'),j.failures??'—',j.errorCode||'—',time(j.createdAt),time(j.lockUntil),j.usage?.events?j.usage.inputTokens+'/'+j.usage.outputTokens:'—',cost,j.mail?j.mail.status+' / '+j.mail.attempts:'—'];
+  const cost=Number.isFinite(j.usage?.estimatedUsd)?'USD '+j.usage.estimatedUsd.toFixed(4)+' ('+j.usage.pricedEvents+'/'+j.usage.events+')'+(j.usage.pricedEvents<j.usage.events?' · một phần':''):'—';
+  const usage=j.usage?.events?j.usage.inputTokens+'/'+j.usage.outputTokens+(j.usage.missingTokenEvents?' · thiếu token: '+j.usage.missingTokenEvents:'')+(j.usage.missingSearchEvents?' · thiếu search: '+j.usage.missingSearchEvents:''):'—';
+  const values=[j.id,labels[j.status]||j.status,(j.callsUsed??'—')+'/'+(j.callsLimit??'—'),j.failures??'—',j.errorCode||'—',time(j.createdAt),time(j.lockUntil),usage,cost,j.mail?j.mail.status+' / '+j.mail.attempts:'—'];
   values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1&&Object.hasOwn(labels,j.status))td.className=j.status;tr.append(td)});body.append(tr);
  }
 }

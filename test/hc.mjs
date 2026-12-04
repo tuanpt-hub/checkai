@@ -1,4 +1,12 @@
 import assert from 'node:assert/strict';
+import {buildReport} from '../api/_lib/hc.js';
+// Citation v2 counts only flagged official sources, not retrieval or lookalike domains.
+const citationFixture={brand:'Fixture',website:'https://fixture.example',domain:'fixture.example',engines:['openai']};
+const fixtureRows=[{qid:'B1',url:'https://fixture.example',cited:false},{qid:'B2',url:'https://fixture.example'},{qid:'B3',url:'https://fixture.example.evil.example',cited:true},{qid:'B4',url:'https://docs.fixture.example/page',cited:true}].map(({qid,url,cited})=>({engine:'openai',qid,text:'fixture',sources:[{url,cited}]}));
+const fixtureReport=buildReport(citationFixture,fixtureRows,{});
+assert.deepEqual(fixtureReport.citation,{k:1,n:4,rate:.25,found:3,method:'source_marked_cited'});
+assert.equal(fixtureReport.v,2);
+
 import { startFakes, startFakeSite, startFakeNotify, USERS } from './fakes.js';
 import { startServer } from '../scripts/dev.js';
 

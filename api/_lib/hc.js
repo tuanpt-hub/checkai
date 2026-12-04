@@ -133,17 +133,20 @@ export function buildReport(hc, answers, judged) {
     const j = rows.map((a) => ({ a, v: (judged[e] || {})[a.qid] })).filter((x) => x.v && typeof x.v.knows === 'boolean' && typeof x.v.accuracy === 'number' && Number.isFinite(x.v.accuracy) && x.v.accuracy >= 0 && x.v.accuracy <= 4);
     const known = j.filter((x) => x.v.knows === true).length;
     const acc = j.map((x) => Number(x.v.accuracy)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 4);
-    const cites = rows.filter((a) => (a.sources || []).some((src) => { const d = globalThis.CheckAISov.domainOf(src); return d === brandDomain || d.endsWith('.' + brandDomain); })).length;
+    const official = src => { const d=globalThis.CheckAISov.domainOf(src); return !!brandDomain && (d===brandDomain || d.endsWith('.'+brandDomain)); };
+    // Retrieved links and unknown historical attribution are not confirmed citations.
+    const cites = rows.filter(a => (a.sources || []).some(src => src?.cited===true && official(src))).length;
+    const found = rows.filter(a => (a.sources || []).some(official)).length;
     const confused = [...new Set(j.map((x) => s(x.v.confused_with, 80)).filter(Boolean))].slice(0, 3);
     const b1 = rows.find((a) => a.qid === 'B1') || rows[0];
     return { engine: e, label: ENGINE_LABEL[e], answered: rows.length, judged: j.length, known, accuracy: acc.length ? Math.round(acc.reduce((x, y) => x + y, 0) / acc.length * 10) / 10 : null,
-      cites, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: answers.filter((a) => a.engine === e && a.error).length };
+      cites, found, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: answers.filter((a) => a.engine === e && a.error).length };
   });
   const n = per.reduce((t, p) => t + p.judged, 0), k = per.reduce((t, p) => t + p.known, 0);
   const ci = W(k, n);
   const accAll = per.filter((p) => p.accuracy != null);
   const accuracy = accAll.length ? Math.round(accAll.reduce((t, p) => t + p.accuracy * p.judged, 0) / accAll.reduce((t, p) => t + p.judged, 0) * 10) / 10 : null;
-  const answered = per.reduce((t, p) => t + p.answered, 0), cited = per.reduce((t, p) => t + p.cites, 0);
+  const answered = per.reduce((t, p) => t + p.answered, 0), cited = per.reduce((t, p) => t + p.cites, 0), found = per.reduce((t,p)=>t+p.found,0);
   const ev = hc.scan && !hc.scan.error ? globalThis.CheckAIEvidence.fromScan(hc.scan) : {};
   const CHECK_NAMES = { '1.1': 'Bot tìm kiếm AI được phép truy cập', '1.2': 'AI đọc được nội dung website', '2.2': 'Dữ liệu có cấu trúc về tổ chức', '2.4': 'Liên kết tới kênh chính thức', '3.3': 'Dữ liệu có cấu trúc về dịch vụ, hỏi–đáp', '6.6': 'Đường dẫn hành động (gọi, email, form)' };
   const checks = Object.keys(CHECK_NAMES).map((id) => ({ id, name: CHECK_NAMES[id], score: ev[id] ? ev[id][0] : null, note: ev[id] ? s(ev[id][1], 300) : 'Chưa quét được website.' }));
@@ -164,12 +167,12 @@ export function buildReport(hc, answers, judged) {
   if (!actions.length && (n < engines.length * QIDS.length || !hc.scan || hc.scan.error)) actions.push('Chưa đủ dữ liệu để đánh giá nền tảng. Cần kiểm tra lại.');
   if (!actions.length) actions.push('Nền tảng đã tốt. Bước tiếp theo là đo AI có đề xuất bạn khi khách hỏi mua trong ngành (AI Brand Audit đầy đủ).');
   return {
-    v: 1, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),
+    v: 2, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),
     engines: per,
     coverage: { expected: engines.length * QIDS.length, answered, judged: n },
     recognition: { k, n, rate: n ? k / n : null, lo: ci ? ci.lo : null, hi: ci ? ci.hi : null, target: 0.75 },
     accuracy: { avg: accuracy, target: 3.5 },
-    citation: { k: cited, n: answered, rate: answered ? cited / answered : null },
+    citation: { k: cited, n: answered, rate: answered ? cited / answered : null, found, method: 'source_marked_cited' },
     checks, actions,
     summary: n ? `${pct(k / n)}% câu trả lời cho thấy AI biết đúng về ${hc.brand} (${k}/${n} câu, ${per.filter((p) => p.judged).length} AI).` : 'Chưa đủ câu trả lời để đánh giá.',
     caveat: 'Kết quả tự động, chưa qua chuyên gia NetSpace rà soát. Câu trả lời của AI thay đổi theo thời điểm và cách hỏi; đây là ảnh chụp nhanh với 6 câu hỏi về chính thương hiệu, chưa đo việc AI đề xuất bạn khi khách hỏi mua.',
