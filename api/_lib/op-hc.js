@@ -1,7 +1,7 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
-import { planProbes, retryDelay, usageNumbers, summarizeUsage, monitorAlerts } from './hc-reliability.js';
+import { planProbes, drainStages, probeBatchSize, retryDelay, usageNumbers, summarizeUsage, monitorAlerts } from './hc-reliability.js';
 import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
@@ -176,7 +176,7 @@ export const probe = route(async (req, res) => {
   if(process.env.HC_BACKGROUND_ENABLED==='1')throw new HttpError(409,'background_enabled','Kiểm tra đang chạy trên máy chủ. Mở lại email để theo dõi.');
   ok(res, await probeCore(hc, await readJson(req, 2_000)));
 });
-async function probeCore(hc, b, lease = null) {
+async function probeCore(hc, b, lease = null, workerDeadline = Infinity) {
   const qid=String(b.qid||''), engine=String(b.engine||'');
   if (!QIDS.includes(qid) || !(hc.engines || []).includes(engine)) throw new HttpError(400, 'bad_probe', 'Câu hỏi hoặc AI không hợp lệ.');
   const prev = must(await rest('GET', `health_check_answers?hc_id=eq.${hc.id}&qid=eq.${qid}&engine=eq.${engine}&select=id,error`))[0];
@@ -189,7 +189,7 @@ async function probeCore(hc, b, lease = null) {
   let row, usageEvent;
   try {
     const r = await ask(engine, { prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web: true,
-      maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Date.now() + 100_000 });
+      maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Math.min(Date.now() + 100_000, workerDeadline), ...(lease ? { retries:0,maxRetries:0 } : {}) });
     if(lease) usageEvent={id:crypto.randomUUID(),hc_id:hc.id,stage:'probe',engine,model:r.model||hcModel(engine),...usageRecord(r)};
     const text = String(r.text || '').trim().slice(0, 6000);
     row = text ? { text, sources: (r.sources || []).slice(0, 15), model: r.model || null, error: null } : { error: 'empty_response' };
@@ -340,7 +340,16 @@ export const progress = route(async(req,res)=>{
 let hcWorker=null;
 function kickHealthCheck(){
   if(hcWorker||process.env.HC_BACKGROUND_ENABLED!=='1'||!process.env.JOBS_SECRET)return;
-  hcWorker=(async()=>{try{await runHealthCheckWorker();}finally{await runMailWorker();}})().catch(e=>console.error('[hc-worker]',e instanceof HttpError?e.code:'worker_error')).finally(()=>{hcWorker=null;});
+  hcWorker=(async()=>{
+    const fast=process.env.HC_WORKER_DRAIN==='1',deadline=Date.now()+95000;
+    try{
+      if(fast)await drainStages(runHealthCheckWorker,{deadline});
+      else await runHealthCheckWorker();
+    }finally{
+      // Keep time for mail retries; cron will wake a deferred outbox.
+      if(!fast||deadline-Date.now()>=25000)await runMailWorker();
+    }
+  })().catch(e=>console.error('[hc-worker]',e instanceof HttpError?e.code:'worker_error')).finally(()=>{hcWorker=null;});
   try{waitUntil(hcWorker);}catch{}
 }
 export const tick = route(async(req,res)=>{
@@ -353,7 +362,7 @@ async function assertWorkerLease(id,lease){
  const jobs=must(await rest('GET','hc_background_jobs?hc_id=eq.'+id+'&lease_id=eq.'+lease+'&status=eq.running&select=lock_until'));
  if(!jobs.length||Date.parse(jobs[0].lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Worker lease expired');
 }
-async function runHealthCheckWorker(){
+async function runHealthCheckWorker({deadline=Infinity,first=true}={}){
   const lease=crypto.randomUUID(), claim=await rpc('hc_background_claim',{p_lease:lease});
   if(claim.status!==200||!Array.isArray(claim.json))throw new HttpError(503,'queue_unavailable','Queue unavailable');
   const job=claim.json[0];if(!job)return;
@@ -362,18 +371,21 @@ async function runHealthCheckWorker(){
     const hc=must(await rest('GET','health_checks?id=eq.'+job.hc_id+'&select=*'))[0];
     if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
     if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
-    // One bounded stage per invocation; pg_cron provides durable recovery.
+    // A fast invocation may drain several cheap stages. Expensive finalization starts only on a fresh invocation.
+    const defer=async()=>{await patch({status:'queued',lock_until:null,lease_id:null});return false;};
+    if(deadline-Date.now()<55000)return await defer();
     if(!hc.scan){await assertWorkerLease(hc.id,lease);await scanCore(hc,lease);}
     else{
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
-      const tasks=planProbes(hc,QIDS,answers);
-      if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t,lease))).then(rs=>{
+      const tasks=planProbes(hc,QIDS,answers,probeBatchSize(process.env.HC_WORKER_BATCH_SIZE));
+      if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t,lease,deadline-5000))).then(rs=>{
         const bad=rs.find(r=>r.status==='rejected');
         if(bad)throw bad.reason;
       });
-      else{await assertWorkerLease(hc.id,lease);await finishCore(hc,lease);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
+      else{if(!first||deadline-Date.now()<85000)return await defer();await assertWorkerLease(hc.id,lease);await finishCore(hc,lease);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
     }
     await patch({status:'queued',lock_until:null,lease_id:null,failures:0,error_code:null,next_run:new Date().toISOString()});
+    return true;
   }catch(e){
     if(e.code==='lease_lost'||e.message==='lease_lost')return;
     const n=Number(job.failures||0)+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);

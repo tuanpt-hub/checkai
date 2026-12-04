@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { askGateway } from '../api/_lib/gateway.js';
+import { askGateway, normalizeGateway } from '../api/_lib/gateway.js';
 import { configured, MODELS, askClaude } from '../api/_lib/providers.js';
 
 process.env.AI_GATEWAY_API_KEY = 'gateway-test-secret';
@@ -65,3 +65,12 @@ try {
   assert.equal(r.text, '[]'); assert.equal(requests, 1);
 } finally { globalThis.fetch = originalFetch; }
 console.log('Gateway: config, native search (incl. Grok), DeepSeek Search sources, judge routing, SDK transport and errors passed.');
+
+// Grounding can be present only on the final result; duplicate metadata is not double-counted.
+const grounding={google:{groundingMetadata:{webSearchQueries:['NetFoto','NetFoto']}}};
+const normalized=normalizeGateway({text:'test',steps:[{sources:[]}],providerMetadata:grounding,totalUsage:{inputTokens:20,outputTokens:5}},{web:true});
+assert.deepEqual(normalized.queries,['NetFoto']);assert.equal(normalized.usage.searches,1);
+const unknown=normalizeGateway({text:'test',sources:[{sourceType:'url',url:'https://netfoto.vn'}]},{web:true});
+assert.equal(unknown.usage.searches,null);assert.equal(unknown.usage.in,null);assert.equal(unknown.sources.length,1);
+assert.equal(normalizeGateway({text:'judge'},{web:false}).usage.searches,0);
+console.log('Gateway final grounding and unknown usage checks passed.');
