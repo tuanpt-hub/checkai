@@ -1,11 +1,22 @@
 // Pure scheduling policy. No provider calls or database access.
 export const TRANSIENT = new Set(['timeout','network','empty_response','rate_limited','provider_error','provider_unavailable']);
-export function planProbes(hc,qids,answers){
+export function probeBatchSize(value){
+ const n=Number(value);
+ return Number.isInteger(n)&&n>=4&&n<=8?n:4;
+}
+// Optional bounded drain: never start more than four stages per invocation.
+export async function drainStages(run,{deadline,now=Date.now,maxStages=4}={}){
+ for(let i=0;i<maxStages;i++){
+  if(deadline-now()<55000)return;
+  if(!await run({deadline,first:i===0}))return;
+ }
+}
+export function planProbes(hc,qids,answers,batchSize=4){
  const engines=hc.engines||[];
  const budget=Math.max(0,Number(hc.calls_limit)-Number(hc.calls_used)-engines.length);
  const pending=engines.flatMap(engine=>qids.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
  const retry=answers.filter(a=>engines.includes(a.engine)&&qids.includes(a.qid)&&TRANSIENT.has(a.error)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
- return (pending.length?pending:retry).slice(0,Math.min(4,budget));
+ return (pending.length?pending:retry).slice(0,Math.min(probeBatchSize(batchSize),budget));
 }
 export function retryDelay(attempt){return Math.min(3600000,30000*2**Math.max(0,attempt-1));}
 export function usageNumbers(r){
@@ -15,17 +26,18 @@ export function usageNumbers(r){
 
 // Estimates use the repository catalog; unavailable measurements are not zero.
 export function summarizeUsage(events,catalog){
- let input=0,output=0,searches=0,estimate=0,priced=0;
+ let input=0,output=0,searches=0,estimate=0,priced=0,missingSearchEvents=0,missingTokenEvents=0;
  for(const e of events){
   const values=[e.input_tokens,e.output_tokens,e.searches];
   if(Number.isFinite(values[0]))input+=values[0];
   if(Number.isFinite(values[1]))output+=values[1];
-  if(Number.isFinite(values[2]))searches+=values[2];
+  if(Number.isFinite(values[2])&&values[2]>=0)searches+=values[2];else missingSearchEvents++;
+  if(!values.slice(0,2).every(v=>Number.isFinite(v)&&v>=0))missingTokenEvents++;
   const p=catalog[e.engine]?.find(x=>x.id===e.model);
   if(!p||!values.every(v=>Number.isFinite(v)&&v>=0)||![p.input,p.output,p.search].every(Number.isFinite))continue;
   estimate+=(values[0]*p.input+values[1]*p.output)/1e6+values[2]*p.search/1000;priced++;
  }
- return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,estimatedUsd:priced?estimate:null};
+ return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,missingSearchEvents,missingTokenEvents,estimatedUsd:priced?estimate:null};
 }
 
 // Read-only warning policy for the latest-100 monitor sample, not a global queue SLO.

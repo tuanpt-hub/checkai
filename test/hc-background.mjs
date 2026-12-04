@@ -62,6 +62,8 @@ try{
   if(!recoveredLease&&job.status==='queued'&&h.scan){
    Object.assign(job,{status:'running',lease_id:randomUUID(),lock_until:new Date(Date.now()-1000).toISOString()});
    recoveredLease=true;
+   // Exercise the opt-in fast path after the original slow-path lease recovery fixture.
+   process.env.HC_WORKER_DRAIN='1';process.env.HC_WORKER_BATCH_SIZE='6';
   }
   const mail=f.db.hc_mail_outbox.get(h.id);
   if(!retriedMail&&mail?.status==='queued'&&mail.attempts===1){

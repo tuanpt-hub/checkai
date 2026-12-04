@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,retryDelay,usageNumbers,summarizeUsage,monitorAlerts} from '../api/_lib/hc-reliability.js';
+import {planProbes,probeBatchSize,drainStages,retryDelay,usageNumbers,summarizeUsage,monitorAlerts} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -38,3 +38,17 @@ assert.equal(monitorAlerts([{status:'queued',nextRun:ago(600000)},{status:'runni
 assert.equal(monitorAlerts([{status:'failed'}],now).alerts.length,0);
 assert.deepEqual(monitorAlerts([],now,{mailAvailable:false,usageAvailable:false}).alerts.map(a=>a.code),['mail_unavailable','usage_unavailable']);
 console.log('Scoped operations alert policy passed.');
+
+// Fast worker policy: clamp concurrency, retain judge reserve and stop on a time boundary.
+assert.equal(probeBatchSize('8'),8);assert.equal(probeBatchSize('99'),4);assert.equal(probeBatchSize('2'),4);
+const five={engines:['claude','openai','gemini','grok','deepseek'],calls_limit:45,calls_used:0};
+assert.equal(planProbes(five,['1','2','3','4','5','6'],[],8).length,8);
+assert.equal(planProbes({...five,calls_used:39},['1','2'],[],8).length,1);
+let clock=0,stages=[];
+await drainStages(async ({first,deadline})=>{stages.push({first,deadline});clock+=15000;return true;},{deadline:95000,now:()=>clock});
+assert.deepEqual(stages.map(s=>s.first),[true,false,false]);
+clock=0;let count=0;await drainStages(async()=>{count++;return false;},{deadline:95000,now:()=>clock});assert.equal(count,1);
+count=0;await drainStages(async()=>{count++;return true;},{deadline:95000,now:()=>clock});assert.equal(count,4);
+const incomplete=summarizeUsage([{...measured,searches:null,input_tokens:null}],catalog);
+assert.equal(incomplete.missingSearchEvents,1);assert.equal(incomplete.missingTokenEvents,1);assert.equal(incomplete.estimatedUsd,null);
+console.log('Bounded drain, batch cap and incomplete usage coverage passed.');

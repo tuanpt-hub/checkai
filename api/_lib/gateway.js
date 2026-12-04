@@ -35,9 +35,10 @@ export function searchTools(engine) {
 
 const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
 
-export function normalizeGateway(result) {
+export function normalizeGateway(result,{web=true}={}) {
   const sources = new Map(), queries = new Set(), retrieved = new Map();
-  for (const step of result.steps || [result]) {
+  // Some SDK/provider combinations expose grounding only on the final result.
+  for (const step of [...(result.steps || []),result]) {
     for (const s of step.sources || []) {
       if (s.sourceType === 'url' && /^https?:\/\//i.test(s.url)) {
         sources.set(s.url, { url: s.url, title: String(s.title || '').slice(0, 200), cited: true });
@@ -47,7 +48,7 @@ export function normalizeGateway(result) {
       if (typeof call.input?.query === 'string') queries.add(call.input.query.slice(0, 200));
     }
     const grounding = step.providerMetadata?.google?.groundingMetadata;
-    for (const q of grounding?.webSearchQueries || []) queries.add(String(q).slice(0, 200));
+    for (const q of grounding?.webSearchQueries || []) if(typeof q==='string'&&q.trim())queries.add(q.slice(0,200));
     for (const tr of step.toolResults || []) {
       const action = tr.output?.action;
       if (typeof action?.query === 'string') queries.add(action.query.slice(0, 200));
@@ -69,7 +70,8 @@ export function normalizeGateway(result) {
   const u = result.totalUsage || result.usage || {};
   return { text, sources: [...sources.values()], queries: [...queries],
     truncated: result.finishReason === 'length',
-    usage: { in: u.inputTokens || 0, out: u.outputTokens || 0, searches: queries.size } };
+    // A citation does not prove how many searches were billed. Preserve missing counters.
+    usage: { in: Number.isFinite(u.inputTokens)&&u.inputTokens>=0?u.inputTokens:null, out: Number.isFinite(u.outputTokens)&&u.outputTokens>=0?u.outputTokens:null, searches: queries.size || (web ? null : 0) } };
 }
 
 export async function askGateway(engine, { prompt, system, web = false, maxTokens = 1500, model, deadline, maxRetries = 1 }, generate = generateText) {
@@ -87,7 +89,7 @@ export async function askGateway(engine, { prompt, system, web = false, maxToken
         store: false, reasoningEffort: process.env.OPENAI_REASONING_EFFORT || 'low',
       } } } : {}),
     });
-    const out = normalizeGateway(result);
+    const out = normalizeGateway(result,{web});
     if (!out.text) throw new HttpError(502, 'empty_response', 'AI Gateway không trả về nội dung.');
     return { engine, model: modelId, ms: Date.now() - started, ...out };
   } catch (e) {
