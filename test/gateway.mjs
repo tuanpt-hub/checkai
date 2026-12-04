@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { askGateway, normalizeGateway } from '../api/_lib/gateway.js';
+import { askGateway, normalizeGateway, gatewaySearchSteps } from '../api/_lib/gateway.js';
 import { configured, MODELS, askClaude } from '../api/_lib/providers.js';
 
 process.env.AI_GATEWAY_API_KEY = 'gateway-test-secret';
@@ -74,3 +74,6 @@ const unknown=normalizeGateway({text:'test',sources:[{sourceType:'url',url:'http
 assert.equal(unknown.usage.searches,null);assert.equal(unknown.usage.in,null);assert.equal(unknown.sources.length,1);
 assert.equal(normalizeGateway({text:'judge'},{web:false}).usage.searches,0);
 console.log('Gateway final grounding and unknown usage checks passed.');
+
+assert.equal(gatewaySearchSteps('2'),2);assert.equal(gatewaySearchSteps(3),3);assert.equal(gatewaySearchSteps('99'),3);assert.equal(gatewaySearchSteps(undefined),3);
+console.log('Opt-in SDK search step bound passed (not a native search count cap).');

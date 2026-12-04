@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright, expect
 BASE = "http://localhost:3100"
 jobs = [
-    {"id": "fixture-done", "status": "done", "callsUsed": 9, "callsLimit": 12, "failures": 0, "usage": {"events": 2, "pricedEvents": 1, "inputTokens": 1000, "outputTokens": 500, "estimatedUsd": 0.0123}, "mail": {"status": "sent", "attempts": 2}},
+    {"id": "fixture-done", "status": "done", "callsUsed": 9, "callsLimit": 12, "failures": 0, "usage": {"events": 2, "pricedEvents": 1, "inputTokens": 1000, "outputTokens": 500, "estimatedUsd": 0.0123, "missingSearchEvents": 1, "missingTokenEvents": 1}, "mail": {"status": "sent", "attempts": 2}},
     {"id": "fixture-failed", "status": "failed", "callsUsed": 2, "callsLimit": 12, "failures": 3, "errorCode": "<img src=x onerror=alert(1)>", "usage": None, "mail": None}
 ]
 with sync_playwright() as p:
@@ -21,7 +21,9 @@ with sync_playwright() as p:
         expect(page.locator("#empty")).to_be_hidden()
         page.keyboard.press("Tab")
         expect(page.locator(".ds-skip")).to_be_focused()
-        expect(page.locator("#jobs")).to_contain_text("USD 0.0123 (1/2)")
+        expect(page.locator("#jobs")).to_contain_text("USD 0.0123 (1/2) · một phần")
+        expect(page.locator("#jobs")).to_contain_text("thiếu search: 1")
+        expect(page.locator("#jobs")).to_contain_text("thiếu token: 1")
         expect(page.locator("#jobs")).to_contain_text("sent / 2")
         expect(page.locator("#jobs img")).to_have_count(0)
         page.locator("#filter").select_option("failed")
