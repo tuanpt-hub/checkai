@@ -1,0 +1,24 @@
+name: HC production lock sentinel
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: hc-production-lock-sentinel
+  cancel-in-progress: true
+jobs:
+  public-lock-check:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.HC_LOCK_SENTINEL_ENABLED == '1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read public production configuration
+        run: node scripts/hc-production-sentinel.mjs
