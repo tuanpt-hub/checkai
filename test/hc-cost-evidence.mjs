@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {gatewayGenerationIds,summarizeBudgetEvidence,summarizeGenerationCoverage} from '../api/_lib/hc-cost-evidence.js';
+import {gatewayGenerationIds,summarizeBudgetEvidence,summarizeGenerationCoverage,reconcileGenerationExport,searchSavingsRequirement} from '../api/_lib/hc-cost-evidence.js';
 const meta=id=>({providerMetadata:{gateway:{generationId:id}}});
 assert.deepEqual(gatewayGenerationIds({...meta('gen_2'),steps:[meta('gen_1'),meta('gen_2'),meta('invalid / id'),{response:{id:'msg_123'}}]}),['gen_1','gen_2']);
 assert.deepEqual(gatewayGenerationIds({response:{id:'msg_123'}}),[]);
@@ -15,3 +15,27 @@ assert.equal(summarizeBudgetEvidence({budget_limit_microusd:null,budget_reserved
 assert.deepEqual(summarizeGenerationCoverage([{gateway_generation_ids:['gen_1','gen_2']},{gateway_generation_ids:['gen_2']},{}]),{usageEvents:3,eventsWithReferences:2,distinctGenerationIds:2,billedMicrousd:null});
 assert.equal(summarizeGenerationCoverage(null),null);
 console.log('HC_COST_EVIDENCE_PASS: metadata references, reservation reconciliation, missing data and no invoice inference');
+
+const ev=[{id:'evt_1',gateway_generation_ids:['gen_1','gen_2','gen_2']},{id:'evt_2',gateway_generation_ids:['gen_3']}];
+const charges=[{generation_id:'gen_1',cost_microusd:100000},{generation_id:'gen_2',cost_microusd:0},{generation_id:'gen_3',cost_microusd:50000}];
+const input={events:ev,charges,expectedCalls:2,exportComplete:true};
+const matched=reconcileGenerationExport(input);
+assert.equal(matched.state,'matched_export');assert.equal(matched.fullyMatchedMicrousd,150000);assert.equal(matched.matchedReferences,3);assert.equal(matched.invoiceVerified,false);
+assert.equal(reconcileGenerationExport({...input,exportComplete:false}).fullyMatchedMicrousd,null);
+assert.equal(reconcileGenerationExport({...input,expectedCalls:3}).state,'partial');
+assert.equal(reconcileGenerationExport({...input,charges:charges.slice(0,2)}).missingReferences,1);
+assert.equal(reconcileGenerationExport({...input,charges:[...charges,charges[0]]}).state,'invalid');
+assert.equal(reconcileGenerationExport({...input,events:[ev[0],{id:'evt_2',gateway_generation_ids:['gen_2']}]}).ambiguousReferences,1);
+assert.equal(reconcileGenerationExport({...input,events:[ev[0],ev[0]]}).state,'invalid');
+assert.equal(reconcileGenerationExport({...input,charges:[...charges,{generation_id:'other',cost_microusd:10}]}).fullyMatchedMicrousd,null);
+assert.equal(reconcileGenerationExport({...input,charges:[{generation_id:'gen_1',cost_microusd:-1}]}).state,'invalid');
+assert.equal(reconcileGenerationExport({...input,events:[ev[0],{id:'evt_2'}]}).unreferencedEvents,1);
+assert.equal(reconcileGenerationExport({events:[],charges:[],expectedCalls:0,exportComplete:true}).fullyMatchedMicrousd,null);
+assert.equal(reconcileGenerationExport({events:null,charges:[],expectedCalls:0}).state,'unavailable');
+const required=searchSavingsRequirement({knownSearchUsd:.5855,knownTokenUsd:.49710665,tokenReduction:.5});
+assert.ok(Math.abs(required.requiredSearchReduction-(1-(.5-.49710665*.5)/.5855))<1e-12);
+assert.equal(required.qualityVerified,false);
+assert.equal(searchSavingsRequirement({knownSearchUsd:1,knownTokenUsd:1,targetUsd:.5}).requiredSearchReduction,null);
+assert.equal(searchSavingsRequirement({knownSearchUsd:0,knownTokenUsd:0,targetUsd:.5}).requiredSearchReduction,0);
+assert.throws(()=>searchSavingsRequirement({knownSearchUsd:1,knownTokenUsd:1,tokenReduction:2}),RangeError);
+console.log('HC_OFFLINE_RECONCILIATION_PASS: exact ID matches, unknown/duplicate/missing charges, no invoice inference, cost sensitivity');
