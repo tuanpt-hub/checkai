@@ -21,8 +21,12 @@ h3{font-size:var(--t-h3)}
 p{margin:0;max-width:58ch}
 .grad{background:linear-gradient(100deg,#2A63FF 0%,#3FA0FF 35%,#BDF3FF 50%,#3FA0FF 65%,#2A63FF 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s ease-in-out infinite}
 @keyframes sheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
-.w{display:inline-block;opacity:0;filter:blur(0.625rem);transform:translateY(.35em);transition:opacity .7s,filter .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
-.w.in{opacity:1;filter:none;transform:none}
+/* Stable geometry from the initial HTML; no DOM rewrite or blur on the LCP text. */
+.w{display:inline-block;opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ .hero h1 .w{animation:hero-word-in .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--word,0)*35ms)}
+}
+@keyframes hero-word-in{from{opacity:.82;transform:translateY(.12em)}to{opacity:1;transform:none}}
 .rise{opacity:0;transform:translateY(1.125rem);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}.rise.in{opacity:1;transform:none}
 .lead{font-size:var(--t-lead);color:var(--soft)}
 .wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gutter)}

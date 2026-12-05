@@ -5,10 +5,9 @@ if(window.BAI)BAI.leadForm(document.getElementById('leadForm'));
  const nav=$('#nav');const onS=()=>nav.classList.toggle('solid',scrollY>30);addEventListener('scroll',onS,{passive:true});onS();
 $$('.menu a').forEach(a=>a.addEventListener('click',()=>a.closest('details').open=false));
 
-/* Tiêu đề đầu trang hiện từng từ (mờ nhòe → rõ); tiêu đề mục trượt lên khi cuộn tới */
-if(!reduce){const h1=document.querySelector('h1');const split=n=>{[...n.childNodes].forEach(ch=>{if(ch.nodeType===3){const f=document.createDocumentFragment();ch.textContent.split(/(\s+)/).forEach(t=>{if(!t)return;if(/^\s+$/.test(t))f.append(t);else{const s=document.createElement('span');s.className='w';s.textContent=t;f.append(s)}});ch.replaceWith(f)}else if(ch.nodeType===1&&!ch.matches('.grad,.ask'))split(ch);else if(ch.nodeType===1){ch.classList.add('w')}})};
-  split(h1);[...h1.querySelectorAll('.w')].forEach((w,i)=>setTimeout(()=>w.classList.add('in'),120+i*70));
-  $$('.title,.title-l h2,.cta-box h2').forEach(el=>{el.classList.add('rise');once(el,()=>el.classList.add('in'),.3)})}
+/* Hero words are already in HTML, so late script execution cannot reflow the headline.
+   Below-fold headings retain their viewport reveal effect. */
+if(!reduce)$$('.title,.title-l h2,.cta-box h2').forEach(el=>{el.classList.add('rise');once(el,()=>el.classList.add('in'),.3)});
 /* Radar: demo results only, not live AI requests. */
 const HIT=[true,false,false,true,false,false];
 const chips=[...document.querySelectorAll('.hero .engines span')], tagsEl=$('#tags'), tagEls=[...tagsEl.children];
@@ -16,11 +15,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const visible=el=>!document.hidden&&el.getBoundingClientRect().bottom>0&&el.getBoundingClientRect().top<innerHeight;
 function showResult(i){const v=HIT[i], cls=v?'hit':'miss';tagEls[i].classList.add(cls);tagEls[i].querySelector('b').textContent=v?'✓':'×';if(chips[i])chips[i].classList.add(cls);}
 const sweep=document.querySelector('.radar-sweep'),stage=tagsEl.parentElement,angles=[310,50,90,270,230,130];let elapsed=0,last=null,frame=0,cycleId=-1;
-function tick(t){frame=0;if(!visible(stage)){last=null;return}if(last!==null)elapsed+=Math.min(t-last,100);last=t;const id=Math.floor(elapsed/5400),angle=(elapsed%5400)/15;
+let stageOn=false;
+function tick(t){frame=0;if(!stageOn||document.hidden){last=null;return}if(last!==null)elapsed+=Math.min(t-last,100);last=t;const id=Math.floor(elapsed/5400),angle=(elapsed%5400)/15;
 if(id!==cycleId){cycleId=id;tagEls.forEach(e=>{e.classList.remove('hit','miss');e.querySelector('b').textContent=''});chips.forEach(e=>e.classList.remove('hit','miss'))}
 sweep.style.transform='rotate('+angle+'deg)';angles.forEach((a,i)=>{if(angle>=a&&!tagEls[i].classList.contains('hit')&&!tagEls[i].classList.contains('miss'))showResult(i)});frame=requestAnimationFrame(tick)}
-function sync(){const on=visible(stage);stage.classList.toggle('radar-paused',!on);if(on&&!frame)frame=requestAnimationFrame(tick);else if(!on&&frame){cancelAnimationFrame(frame);frame=0;last=null}}
-if(reduce){HIT.forEach((_,i)=>showResult(i));}else{if('IntersectionObserver'in window)new IntersectionObserver(sync).observe(stage);addEventListener('scroll',sync,{passive:true});document.addEventListener('visibilitychange',sync);sync()}
+function sync(){const on=stageOn&&!document.hidden;stage.classList.toggle('radar-paused',!on);if(on&&!frame)frame=requestAnimationFrame(tick);else if(!on&&frame){cancelAnimationFrame(frame);frame=0;last=null}}
+if(reduce){HIT.forEach((_,i)=>showResult(i));}else{
+  // IntersectionObserver owns visibility; do not force a layout read on each animation frame.
+  if('IntersectionObserver'in window){stageOn=visible(stage);new IntersectionObserver(es=>{stageOn=es[0].isIntersecting;sync()}).observe(stage);}
+  else{const update=()=>{stageOn=visible(stage);sync()};addEventListener('scroll',update,{passive:true});addEventListener('resize',update,{passive:true});update();}
+  document.addEventListener('visibilitychange',sync);sync();
+}
 
 /* Địa cầu mạng lưới dưới khối chỉ số */
 /* Khung chat: khách hỏi AI, AI liệt kê đối thủ, thương hiệu của bạn vắng mặt */
