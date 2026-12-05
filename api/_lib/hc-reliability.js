@@ -34,9 +34,18 @@ export function usageNumbers(r){
  return {inputTokens:value('in'),outputTokens:value('out'),searches:value('searches')};
 }
 
+// Opt-in HC worker only; never change the native tool or number of questions.
+// Fewer returned results may reduce repeated context, not the billed search count.
+export function hcSearchOptions(engine,env=process.env){
+ if(engine==='grok')return {searchSteps:env.HC_GROK_SEARCH_STEPS};
+ if(engine==='deepseek'&&env.HC_DEEPSEEK_SEARCH_COUNT==='4')return {searchResultCount:4};
+ return {};
+}
+
 // Estimates use the repository catalog; unavailable measurements are not zero.
 export function summarizeUsage(events,catalog){
  let input=0,output=0,searches=0,estimate=0,priced=0,missingSearchEvents=0,missingTokenEvents=0;
+ let componentCost=0,componentCount=0;const components={input:0,output:0,search:0};const byEngine=Object.create(null);
  for(const e of events){
   const values=[e.input_tokens,e.output_tokens,e.searches];
   if(Number.isFinite(values[0]))input+=values[0];
@@ -44,10 +53,23 @@ export function summarizeUsage(events,catalog){
   if(Number.isFinite(values[2])&&values[2]>=0)searches+=values[2];else missingSearchEvents++;
   if(!values.slice(0,2).every(v=>Number.isFinite(v)&&v>=0))missingTokenEvents++;
   const p=catalog[e.engine]?.find(x=>x.id===e.model);
-  if(!p||!values.every(v=>Number.isFinite(v)&&v>=0)||![p.input,p.output,p.search].every(Number.isFinite))continue;
+  const eKey=e.engine;
+  if(typeof eKey==='string'&&['claude','openai','gemini','grok','deepseek'].includes(eKey)){
+   const row=byEngine[eKey]??={events:0,pricedComponents:0,componentEstimatedUsd:null,inputUsd:null,outputUsd:null,searchUsd:null};row.events++;
+   for(const [i,key] of ['input','output','search'].entries()){
+    const v=values[i],rate=p?.[key];
+    if(!Number.isFinite(v)||v<0||!Number.isFinite(rate)||rate<0)continue;
+    const amount=v*rate/(i===2?1000:1e6);
+    if(!Number.isFinite(amount))continue;
+    components[key]+=amount;componentCost+=amount;componentCount++;
+    row.pricedComponents++;row.componentEstimatedUsd=(row.componentEstimatedUsd??0)+amount;
+    const field=key+'Usd';row[field]=(row[field]??0)+amount;
+   }
+  }
+  if(!p||!values.every(v=>Number.isFinite(v)&&v>=0)||![p.input,p.output,p.search].every(v=>Number.isFinite(v)&&v>=0))continue;
   estimate+=(values[0]*p.input+values[1]*p.output)/1e6+values[2]*p.search/1000;priced++;
  }
- return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,missingSearchEvents,missingTokenEvents,estimatedUsd:priced?estimate:null};
+ return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,missingSearchEvents,missingTokenEvents,estimatedUsd:priced?estimate:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents:events.length*3,byEngine};
 }
 
 // Read-only warning policy for the latest-100 monitor sample, not a global queue SLO.
@@ -76,13 +98,15 @@ export function monitorAlerts(jobs,now=Date.now(),{usageAvailable=true,mailAvail
 export function summarizeMonitorSample(jobs){
  const terminal=jobs.filter(j=>['done','failed'].includes(j.status));
  let logicalCalls=0,events=0,pricedEvents=0,estimatedUsd=0,unreconciledJobs=0,unknownJobs=0;
- const durations=[];
+ const durations=[];let componentCost=0,componentCount=0,totalComponents=0;
  for(const j of terminal){
   const calls=j.callsUsed, u=j.usage;
   if(Number.isFinite(calls)&&calls>=0)logicalCalls+=calls;
   if(!u||!Number.isFinite(calls)||calls<0){unknownJobs++;continue;}
   events+=u.events;pricedEvents+=u.pricedEvents;
   if(Number.isFinite(u.estimatedUsd))estimatedUsd+=u.estimatedUsd;
+  if(Number.isFinite(u.componentEstimatedUsd)&&Number.isSafeInteger(u.pricedComponents)&&u.pricedComponents>0){componentCost+=u.componentEstimatedUsd;componentCount+=u.pricedComponents;}
+  totalComponents+=u.events*3;
   if(calls!==u.events||u.pricedEvents!==u.events)unreconciledJobs++;
  }
  for(const j of terminal.filter(j=>j.status==='done')){
@@ -90,5 +114,5 @@ export function summarizeMonitorSample(jobs){
  }
  durations.sort((a,b)=>a-b);
  const median=durations.length?(durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2:null;
- return {scope:'latest_100_terminal',terminalJobs:terminal.length,logicalCalls,events,pricedEvents,estimatedUsd:pricedEvents?estimatedUsd:null,unreconciledJobs,unknownJobs,completedDurationSamples:durations.length,medianDurationMs:median};
+ return {scope:'latest_100_terminal',terminalJobs:terminal.length,logicalCalls,events,pricedEvents,estimatedUsd:pricedEvents?estimatedUsd:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents,unreconciledJobs,unknownJobs,completedDurationSamples:durations.length,medianDurationMs:median};
 }

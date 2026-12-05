@@ -233,8 +233,8 @@ export async function ask(engine, opts) {
   if (engine === 'gemini') return askGemini({ ...opts, model: opts.model || m.gemini });
   if (GATEWAY_ONLY.includes(engine)) {
     if (!gatewayEnabled()) throw new HttpError(503, 'not_configured', 'Grok và DeepSeek chạy qua AI Gateway: cần cấu hình AI_GATEWAY_API_KEY.');
-    const { prompt, system, web, maxTokens, deadline, maxRetries, searchSteps } = opts;
-    return askGateway(engine, { prompt, system, web, maxTokens, model: opts.model || m[engine], deadline, maxRetries, searchSteps });
+    const { prompt, system, web, maxTokens, deadline, maxRetries, searchSteps, searchResultCount } = opts;
+    return askGateway(engine, { prompt, system, web, maxTokens, model: opts.model || m[engine], deadline, maxRetries, searchSteps, searchResultCount });
   }
   throw new HttpError(400, 'bad_engine', 'AI không được hỗ trợ.');
 }

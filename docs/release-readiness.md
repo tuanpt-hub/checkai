@@ -111,3 +111,6 @@ PR94 merged d7afe484 with 5/5 CI PASS. Adapter fixture contract 47514775959 logg
 
 ## NetCMS soft-cap native canary preparation (2026-12-05)
 Owner chose B, accepted residual overshoot risk, target $5 and early stop $2. PR96 merged 05f036b7, CI 5/5. No active jobs/mail, no NetCMS within cooldown, production open=false, five engines. Add single-job soft estimate guard scoped by HC_SOFT_CANARY_ID; deny unpriced request or unavailable DB; keep admissions locked. Observed catalog estimate with 25% margin and explicit missing data allowances is not billed spend or a hard cap. Tests verify guard before dispatch and terminal stop with seeded usage. No paid call, new key, migration, or production config change. See docs/netcms-native-canary-runbook.md.
+
+## O09–O12 post-canary cost and release follow-up (2026-12-05)
+NetCMS complete 30/30, 35 calls, email sent, 181.72s, component cost $1.08260665, guarded estimate $1.6532583125, invoice unknown. Candidate opt-in HC-only DeepSeek result count 4, component accounting including partial events, regression tests and post-canary acceptance record. No live AI, production config change or reopening. See docs/hc-post-canary-acceptance.md.

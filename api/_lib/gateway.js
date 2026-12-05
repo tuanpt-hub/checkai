@@ -21,7 +21,7 @@ export const gatewayModels = () => ({
 // Grok và DeepSeek chỉ chạy qua AI Gateway (không có cấu hình khóa trực tiếp).
 export const GATEWAY_ONLY = ['grok', 'deepseek'];
 
-export function searchTools(engine) {
+export function searchTools(engine,{searchResultCount}={}) {
   if (engine === 'claude') return { web_search: anthropic.tools.webSearch_20250305({
     maxUses: envInt('WEB_SEARCH_MAX_USES', 3), userLocation: searchLocation(engine),
   }) };
@@ -30,7 +30,7 @@ export function searchTools(engine) {
   // Grok dùng tìm kiếm web gốc của SpaceXAI, giống cách ứng dụng Grok trả lời người dùng.
   if (engine === 'grok') return { web_search: xai.tools.webSearch({}) };
   // DeepSeek không có tìm kiếm gốc qua API; dùng DeepSeek Search của AI Gateway (cùng hệ DeepSeek).
-  if (engine === 'deepseek') return { deepseek_search: gatewayProvider.tools.deepseekSearch({ count: envInt('DEEPSEEK_SEARCH_COUNT', 8) }) };
+  if (engine === 'deepseek') return { deepseek_search: gatewayProvider.tools.deepseekSearch({ count: searchResultCount===4?4:envInt('DEEPSEEK_SEARCH_COUNT', 8) }) };
   throw new HttpError(400, 'bad_engine', 'AI không được hỗ trợ.');
 }
 
@@ -77,7 +77,7 @@ export function normalizeGateway(result,{web=true}={}) {
 
 // A limit on SDK generation steps, not on native server-side search queries or dollars.
 export const gatewaySearchSteps = value => Number(value)===2?2:3;
-export async function askGateway(engine, { prompt, system, web = false, maxTokens = 1500, model, deadline, maxRetries = 1, searchSteps }, generate = generateText) {
+export async function askGateway(engine, { prompt, system, web = false, maxTokens = 1500, model, deadline, maxRetries = 1, searchSteps, searchResultCount }, generate = generateText) {
   if (!gatewayEnabled()) throw new HttpError(503, 'not_configured', 'Chưa cấu hình AI_GATEWAY_API_KEY.');
   const started = Date.now();
   const gateway = createGateway({ apiKey: process.env.AI_GATEWAY_API_KEY });
@@ -87,7 +87,7 @@ export async function askGateway(engine, { prompt, system, web = false, maxToken
       model: gateway(modelId), prompt, ...(system ? { system } : {}),
       maxOutputTokens: maxTokens, maxRetries,
       abortSignal: AbortSignal.timeout(Math.max(1, (deadline || started + 100_000) - Date.now())),
-      ...(web ? { tools: searchTools(engine), stopWhen: stepCountIs(gatewaySearchSteps(searchSteps)) } : {}),
+      ...(web ? { tools: searchTools(engine,{searchResultCount}), stopWhen: stepCountIs(gatewaySearchSteps(searchSteps)) } : {}),
       ...(engine === 'openai' ? { providerOptions: { openai: {
         store: false, reasoningEffort: process.env.OPENAI_REASONING_EFFORT || 'low',
       } } } : {}),
