@@ -18,6 +18,11 @@ begin
  if not exists(select 1 from public.health_checks where id=h and calls_used=3 and budget_reserved_microusd=5000000) then raise exception 'counter mismatch';end if;
  select count(*) into n from public.hc_budget_reservations where hc_id=h;
  if n<>3 then raise exception 'ledger mismatch';end if;
+ begin
+  update public.health_checks set budget_limit_microusd=null where id=h;
+  raise exception 'budget removal with existing reservations accepted';
+ exception when check_violation then null; end;
+ if has_table_privilege('service_role','public.hc_budget_reservations','UPDATE') or has_table_privilege('service_role','public.hc_budget_reservations','DELETE') then raise exception 'ledger mutation permitted';end if;
 end $$;
 reset role;
 do $$

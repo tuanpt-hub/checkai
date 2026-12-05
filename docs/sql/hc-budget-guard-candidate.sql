@@ -7,7 +7,7 @@ alter table public.health_checks
  add constraint hc_budget_nonnegative check (
    budget_reserved_microusd>=0 and
    ((budget_limit_microusd is null and budget_reserved_microusd=0) or
-    (budget_limit_microusd between 1 and 9007199254740991 and budget_reserved_microusd<=budget_limit_microusd))
+    (budget_limit_microusd is not null and budget_limit_microusd between 1 and 9007199254740991 and budget_reserved_microusd<=budget_limit_microusd))
  );
 create table public.hc_budget_reservations(
  attempt_id uuid primary key,
@@ -22,7 +22,7 @@ create table public.hc_budget_reservations(
 );
 create index hc_budget_reservations_hc on public.hc_budget_reservations(hc_id);
 alter table public.hc_budget_reservations enable row level security;
-revoke all on public.hc_budget_reservations from public,anon,authenticated;
+revoke all on public.hc_budget_reservations from public,anon,authenticated,service_role;
 grant select,insert on public.hc_budget_reservations to service_role;
 
 -- Legacy deployments must not charge a budgeted job through the old RPCs.
