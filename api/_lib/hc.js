@@ -128,11 +128,20 @@ const pct = (x) => Math.round(x * 100);
 export function buildReport(hc, answers, judged) {
   const W = globalThis.CheckAISov.wilson, engines = hc.engines || [];
   const brandDomain = hc.domain;
+  // Accumulate validated raw judgments before rounding per-engine display values.
+  let accuracySum=0, accuracyCount=0;
   const per = engines.map((e) => {
-    const rows = answers.filter((a) => a.engine === e && !a.error && a.text);
+    const byQuestion=new Map();
+    for(const a of answers){
+      if(a.engine!==e||!QIDS.includes(a.qid))continue;
+      const previous=byQuestion.get(a.qid);
+      if(!previous||((previous.error||!previous.text)&&!a.error&&a.text))byQuestion.set(a.qid,a);
+    }
+    const rows=[...byQuestion.values()].filter(a=>!a.error&&typeof a.text==='string'&&a.text.trim());
     const j = rows.map((a) => ({ a, v: (judged[e] || {})[a.qid] })).filter((x) => x.v && typeof x.v.knows === 'boolean' && typeof x.v.accuracy === 'number' && Number.isFinite(x.v.accuracy) && x.v.accuracy >= 0 && x.v.accuracy <= 4);
     const known = j.filter((x) => x.v.knows === true).length;
     const acc = j.map((x) => Number(x.v.accuracy)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 4);
+    accuracySum+=acc.reduce((x,y)=>x+y,0);accuracyCount+=acc.length;
     const official = src => { const d=globalThis.CheckAISov.domainOf(src); return !!brandDomain && (d===brandDomain || d.endsWith('.'+brandDomain)); };
     // Retrieved links and unknown historical attribution are not confirmed citations.
     const cites = rows.filter(a => (a.sources || []).some(src => src?.cited===true && official(src))).length;
@@ -140,12 +149,11 @@ export function buildReport(hc, answers, judged) {
     const confused = [...new Set(j.map((x) => s(x.v.confused_with, 80)).filter(Boolean))].slice(0, 3);
     const b1 = rows.find((a) => a.qid === 'B1') || rows[0];
     return { engine: e, label: ENGINE_LABEL[e], answered: rows.length, judged: j.length, known, accuracy: acc.length ? Math.round(acc.reduce((x, y) => x + y, 0) / acc.length * 10) / 10 : null,
-      cites, found, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: answers.filter((a) => a.engine === e && a.error).length };
+      cites, found, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: [...byQuestion.values()].filter(a=>a.error).length };
   });
   const n = per.reduce((t, p) => t + p.judged, 0), k = per.reduce((t, p) => t + p.known, 0);
   const ci = W(k, n);
-  const accAll = per.filter((p) => p.accuracy != null);
-  const accuracy = accAll.length ? Math.round(accAll.reduce((t, p) => t + p.accuracy * p.judged, 0) / accAll.reduce((t, p) => t + p.judged, 0) * 10) / 10 : null;
+  const accuracy=accuracyCount?Math.round(accuracySum/accuracyCount*10)/10:null;
   const answered = per.reduce((t, p) => t + p.answered, 0), cited = per.reduce((t, p) => t + p.cites, 0), found = per.reduce((t,p)=>t+p.found,0);
   const ev = hc.scan && !hc.scan.error ? globalThis.CheckAIEvidence.fromScan(hc.scan) : {};
   const CHECK_NAMES = { '1.1': 'Bot tìm kiếm AI được phép truy cập', '1.2': 'AI đọc được nội dung website', '2.2': 'Dữ liệu có cấu trúc về tổ chức', '2.4': 'Liên kết tới kênh chính thức', '3.3': 'Dữ liệu có cấu trúc về dịch vụ, hỏi–đáp', '6.6': 'Đường dẫn hành động (gọi, email, form)' };
@@ -164,7 +172,11 @@ export function buildReport(hc, answers, judged) {
     [sc('6.6') != null && sc('6.6') < 3, 'Thêm đường dẫn hành động rõ ràng: gọi, email, biểu mẫu, đặt lịch (tiêu chí 6.6).'],
   ];
   const actions = rules.filter((r) => r[0]).map((r) => r[1]).slice(0, 3);
-  if (!actions.length && (n < engines.length * QIDS.length || !hc.scan || hc.scan.error)) actions.push('Chưa đủ dữ liệu để đánh giá nền tảng. Cần kiểm tra lại.');
+  if(n<engines.length*QIDS.length||!hc.scan||hc.scan.error){
+    // Keep an explicit uncertainty action even when observed data suggests other actions.
+    if(actions.length>=3)actions.pop();
+    actions.unshift('Chưa đủ dữ liệu để đánh giá toàn diện. Cần kiểm tra lại trước khi kết luận.');
+  }
   if (!actions.length) actions.push('Nền tảng đã tốt. Bước tiếp theo là đo AI có đề xuất bạn khi khách hỏi mua trong ngành (AI Brand Audit đầy đủ).');
   return {
     v: 2, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),

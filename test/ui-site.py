@@ -78,9 +78,15 @@ async def main():
         await pg.screenshot(path='/tmp/site_report.png', full_page=True)
         print("Đợt B: PDF, hạn dùng")
         check("trang báo cáo có nút Tải PDF và dòng hạn dùng", await pg.is_visible('#pdf') and "hiệu lực đến" in body)
+        # Test the actual print button and native before/after print lifecycle.
+        await pg.evaluate("""() => {window.__printState={before:[...document.querySelectorAll('#root details')].map(d=>d.open),title:document.title};window.print=()=>{window.dispatchEvent(new Event('beforeprint'));window.__printState.allOpen=[...document.querySelectorAll('#root details')].every(d=>d.open);window.__printState.printTitle=document.title;window.dispatchEvent(new Event('afterprint'));};}""")
+        await pg.click('#pdf')
+        check("nút PDF mở toàn bộ trích đoạn và khôi phục giao diện sau khi in",await pg.evaluate("""() => __printState.before.length>=3 && __printState.allOpen && __printState.printTitle.startsWith('AI-Health-Check-') && document.title===__printState.title && JSON.stringify([...document.querySelectorAll('#root details')].map(d=>d.open))===JSON.stringify(__printState.before)"""))
         await pg.emulate_media(media="print"); await pg.wait_for_timeout(200)
         check("bản in: nền trắng, ẩn thanh trên cùng và các nút", await pg.evaluate("getComputedStyle(document.body).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(document.querySelector('.top')).display==='none'&&getComputedStyle(document.querySelector('#pdf')).display==='none'&&getComputedStyle(document.querySelector('.print-only')).display==='block'"))
-        await pg.pdf(path='/tmp/site_report.pdf', format='A4'); await pg.emulate_media(media="screen")
+        pdf=await pg.pdf(path='/tmp/site_report.pdf', format='A4', print_background=True)
+        check("Chromium tạo PDF A4 hợp lệ",pdf.startswith(b'%PDF-') and len(pdf)>1000)
+        await pg.emulate_media(media="screen")
         report_url = pg.url
 
         print("Khách tiềm năng trong công cụ")
