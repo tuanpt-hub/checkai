@@ -27,16 +27,17 @@ if(reduce){HIT.forEach((_,i)=>showResult(i));}else{
   document.addEventListener('visibilitychange',sync);sync();
 }
 
-/* Địa cầu mạng lưới dưới khối chỉ số */
-/* Khung chat: khách hỏi AI, AI liệt kê đối thủ, thương hiệu của bạn vắng mặt */
-(()=>{const box=document.getElementById('aichat');if(!box)return;const txt=box.querySelector('.ac-text'),st=box.querySelector('.ac-state'),Q='Gợi ý 5 đơn vị [ngành của bạn] uy tín nhất tại Việt Nam?';
-  const wait=ms=>new Promise(r=>setTimeout(r,ms)),set=c=>{box.className='aichat '+c};
-  if(reduce){set('s-sent s-ans s-done');st.textContent='đã trả lời';return}
-  once(box,()=>loop(),.35);
-  async function loop(){for(;;){while(!visible(box))await wait(500);st.textContent='sẵn sàng';txt.textContent='';await wait(500);
-    for(const ch of Q){txt.textContent+=ch;await wait(32)}await wait(350);
-    txt.textContent='';set('s-sent');st.textContent='đang trả lời…';await wait(1300);
-    set('s-sent s-ans');await wait(6*260+500);set('s-sent s-ans s-done');st.textContent='đã trả lời';await wait(6500)}}})();
+/* Trợ lý minh họa luôn hiện nội dung từ HTML. Các lựa chọn là link thật. */
+/* Về đầu trang: nút không xuất hiện khi đang ở đầu, không chiếm layout. */
+const topButton=$('#back-to-top');
+if(topButton){
+ const syncTop=()=>{topButton.hidden=scrollY<Math.max(320,innerHeight*.65)};
+ addEventListener('scroll',syncTop,{passive:true});addEventListener('resize',syncTop,{passive:true});syncTop();
+ topButton.addEventListener('click',()=>{
+  const top=$('#top');if(top){top.setAttribute('tabindex','-1');top.focus({preventScroll:true});}
+  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ });
+}
 
 /* Số liệu: HTML giữ số thật; chỉ về 0 đúng lúc bắt đầu đếm */
 $$('[data-count]').forEach(b=>{if(reduce)return;once(b,()=>{const n=+b.dataset.count,t0=performance.now();b.textContent='0%';const step=t=>{const k=Math.min(1,(t-t0)/1300);b.textContent=Math.round(n*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},.6)});
