@@ -27,4 +27,6 @@ begin
 end $$;
 SQL
 PGDATABASE=hc_restore_test psql -X -v ON_ERROR_STOP=1 -f test/hc-db-acceptance.sql
-echo 'BACKUP_RESTORE_PASS: synthetic report, queue, mail, RLS, RPC and scheduler metadata'
+PGDATABASE=hc_restore_test psql -X -v ON_ERROR_STOP=1 -f test/hc-generation-trace-db.sql
+PGDATABASE=hc_restore_test psql -X -v ON_ERROR_STOP=1 -f test/hc-budget-db.sql
+echo 'BACKUP_RESTORE_PASS: synthetic report, queue, mail, RLS, RPC, scheduler, trace and budget constraints'

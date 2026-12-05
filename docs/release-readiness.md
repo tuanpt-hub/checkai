@@ -122,3 +122,7 @@ PR98 merged 0a12a0a525b6ec4c15f5cbca9f94af2d67f122da; production auto-deployed e
 
 ## O09-B/O10-B/O11-B follow-up after PR99 (2026-12-05)
 PR99 merged 2a1b8fe81191c265cb5bb4ce9484ee0f79ef483f; five PR CI checks PASS and production exact SHA READY, admission paused, zero active jobs and pending mail. Project Gateway usage empty over both canaries; trace column absent. Candidate adds pure offline normalized export reconciliation, search savings requirement calculator and paused-admission local HTTP acceptance. See docs/hc-offline-reconciliation-2026-12-05.md. No paid AI, migration or production flag change; live acceptance remains incomplete.
+
+
+## O10-D/O11-D follow-up after PR100 (2026-12-05)
+PR100 merged fdc226c86130f9c1ef5f960bd598e8e70bfb4ecb; all five PR CI PASS and production READY, paused, zero active jobs and new usage. Candidate hardens trace JSON shape and duplicate reservation handling, verifies both after CI restore, and adds a global read-only aggregate query separating background telemetry from legacy/no-background records. See docs/hc-schema-monitor-preparation-2026-12-05.md. No production migration, flags, scheduled alert or AI call; real backup restore and invoice attribution still outstanding.
