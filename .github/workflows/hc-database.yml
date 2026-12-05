@@ -36,6 +36,10 @@ jobs:
           for file in supabase/migrations/{003,004,011,012,013,015,016,018,019}_*.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "$file"
           done
+          # Review candidate is applied only to this disposable database.
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/hc-budget-guard-candidate.sql
+          psql -X -v ON_ERROR_STOP=1 -f test/hc-budget-db.sql
+          bash test/hc-budget-concurrency.sh | tee /tmp/hc-db-budget.log
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-acceptance.sql
           bash test/hc-db-concurrency.sh
           psql -X -v ON_ERROR_STOP=1 -f test/hc-scheduler-fixture.sql
