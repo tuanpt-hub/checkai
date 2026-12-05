@@ -66,6 +66,7 @@ async def main():
         check("3 thẻ chỉ số xếp từ kém nhất đến tốt nhất", kp['reach'] == sorted(kp['reach']), kp)
         check("khối đặt lịch có nút Xem báo cáo Audit mẫu mở tab mới", await pg.evaluate("[...document.querySelectorAll('.r-cta a')].some(a=>a.getAttribute('href')==='/bao-cao-audit-mau'&&a.target==='_blank')"))
         check("báo cáo có nhãn tự động, chưa qua chuyên gia", "chưa qua chuyên gia" in body)
+        check("report distinguishes direct URL and inferred citation provenance", 'URL có tên miền trực tiếp:' in await pg.locator('.r-kpi[data-metric="cit"]').inner_text() and 'chưa xác minh' in (await pg.locator('.r-kpi[data-metric="cit"]').inner_text()).lower())
         # Report header, main and footer share the landing desktop cap.
         # Số thứ tự việc nên làm dùng màu nhấn của giao diện đang bật (tối: xanh lơ, sáng: xanh đậm)
         ACCENT_DARK, ACCENT_LIGHT = 'rgb(63, 208, 255)', 'rgb(29, 78, 216)'
