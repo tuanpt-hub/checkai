@@ -126,3 +126,7 @@ PR99 merged 2a1b8fe81191c265cb5bb4ce9484ee0f79ef483f; five PR CI checks PASS and
 
 ## O10-D/O11-D follow-up after PR100 (2026-12-05)
 PR100 merged fdc226c86130f9c1ef5f960bd598e8e70bfb4ecb; all five PR CI PASS and production READY, paused, zero active jobs and new usage. Candidate hardens trace JSON shape and duplicate reservation handling, verifies both after CI restore, and adds a global read-only aggregate query separating background telemetry from legacy/no-background records. See docs/hc-schema-monitor-preparation-2026-12-05.md. No production migration, flags, scheduled alert or AI call; real backup restore and invoice attribution still outstanding.
+
+
+## O11-E/O10-D after PR101 (2026-12-05)
+PR101 merged 7bec3bfabf19ae1abcea15e6b571a61d9c5a6b1a; Production READY and paused. Add opt-in independent GitHub Actions public lock sentinel with no secrets or AI, offline test fixtures and read-only migration schema preflight. Schedule job remains disabled by default; alert delivery and real backup restore not verified. See docs/hc-production-sentinel-2026-12-05.md.

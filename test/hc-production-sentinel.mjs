@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {checkProduction,evaluateConfig} from '../scripts/hc-production-sentinel.mjs';
+const config={open:false,admission:'paused',questions:6,turnstileSiteKey:'fixture',engines:['claude','openai','gemini','grok','deepseek'].map(id=>({id}))};
+const response=body=>new Response(JSON.stringify(body),{status:200,headers:{'content-type':'application/json; charset=utf-8'}});
+const ok=await checkProduction(async(url,opts)=>{assert.equal(url,'https://brand.ai.vn/api/hc?op=config');assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');return response(config)});
+assert.equal(ok.ok,true);
+assert.ok(evaluateConfig({...config,open:true}).includes('admission_not_paused'));
+assert.ok(evaluateConfig({...config,admission:'unavailable'}).includes('admission_not_paused'));
+assert.ok(evaluateConfig({...config,questions:5}).includes('unexpected_question_count'));
+assert.ok(evaluateConfig({...config,engines:[...config.engines.slice(0,4),config.engines[0]]}).includes('unexpected_engine_set'));
+assert.ok(evaluateConfig({...config,turnstileSiteKey:null}).includes('captcha_site_key_missing'));
+assert.equal((await checkProduction(async()=>new Response('',{status:503}))).issues[0],'unexpected_http_status');
+assert.equal((await checkProduction(async()=>new Response('x',{headers:{'content-type':'text/html'}}))).issues[0],'unexpected_content_type');
+assert.equal((await checkProduction(async()=>new Response('{',{headers:{'content-type':'application/json'}}))).issues[0],'invalid_json');
+assert.equal((await checkProduction(async()=>new Response('x'.repeat(32769),{headers:{'content-type':'application/json'}}))).issues[0],'response_too_large');
+const fail=await checkProduction(async()=>{throw Error('private fixture detail')});assert.equal(fail.issues[0],'request_failed');assert.ok(!JSON.stringify(fail).includes('private fixture'));
+console.log('HC_PRODUCTION_SENTINEL_FIXTURE_PASS: GET only, no network, strict lock and model set');
