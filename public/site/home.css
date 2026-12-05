@@ -387,9 +387,11 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 .wt i{display:block;width:100%;height:0.375rem;border-radius:62.4375rem;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
 .wt i::after{content:"";position:absolute;inset:0 auto 0 0;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width 1s cubic-bezier(.2,.8,.2,1) .3s}
 .tower.on .wt i::after{width:var(--w)}
-@media (max-width:1024px){.tower{grid-template-columns:minmax(0,1fr)}.tower-art svg{max-width:18.75rem}}
+/* Keep the original SVG labels attached to their respective layers at all widths. */
+@media (max-width:1024px){.tower{grid-template-columns:minmax(0,1fr)}.tower-art svg{max-width:26.25rem}}
 @media (max-width:600px){
-  .tower{gap:1.25rem}.tower-art svg{max-width:16.25rem}.tower-art text,.tower-art .lead,.tower-art circle{display:none}
+  .tower{gap:1.25rem}.tower-art svg{max-width:26.25rem}
+  .tower-art text{font-size:1rem}
   .tower-list{padding-left:1.1rem}.tower-list::before{left:.25rem}.tower-list li::after{left:calc(-1.1rem + .25rem - 0.25rem)}
   .tower-list li{grid-template-columns:auto minmax(0,1fr);gap:.4rem .8rem;padding:.8rem .9rem}
   .tower-list .lv{width:2.25rem;height:2.25rem;grid-row:span 2;align-self:start}
@@ -525,8 +527,7 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 /* Khung chat thay ảnh địa cầu: khối số liệu nằm dưới, không đè */
 .innov{align-items:start}
 .innov .title-l{padding-bottom:0}
-#vi-sao .stats{margin-top:2.25rem}
-@media (max-width:1024px){.aichat{max-width:35rem;width:100%;margin:0 auto}#vi-sao .stats{margin-top:1.75rem}}
+@media (max-width:1024px){.aichat{max-width:35rem;width:100%;margin:0 auto}}
 @media (max-width:600px){.aichat{border-radius:1.125rem}}
 @media (prefers-reduced-motion:reduce){.aichat *{animation:none!important;transition:none!important}}
 
@@ -610,8 +611,8 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 #vi-sao .visibility-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);gap:.5rem;align-items:center;width:100%;flex:1}
 #vi-sao .visibility-features{list-style:none;margin:0;padding:0;display:grid;gap:.85rem;min-width:0}
 #vi-sao .visibility-features li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.7rem;align-items:center}
-#vi-sao .vis-icon,#vi-sao .vis-stat-icon{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:.75rem;color:#55dcff;background:linear-gradient(140deg,rgba(14,109,190,.28),rgba(8,28,58,.7));border:1px solid rgba(59,182,255,.35);box-shadow:inset 0 0 1rem rgba(45,157,255,.13);flex:none}
-#vi-sao .vis-icon svg,#vi-sao .vis-stat-icon svg{width:1.35rem;height:1.35rem}
+#vi-sao .vis-icon{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:.75rem;color:#55dcff;background:linear-gradient(140deg,rgba(14,109,190,.28),rgba(8,28,58,.7));border:1px solid rgba(59,182,255,.35);box-shadow:inset 0 0 1rem rgba(45,157,255,.13);flex:none}
+#vi-sao .vis-icon svg{width:1.35rem;height:1.35rem}
 #vi-sao .visibility-features b{display:block;font-size:.875rem;line-height:1.4;color:#f3f7ff}
 #vi-sao .visibility-features small{display:block;margin-top:.2rem;font-size:.75rem;line-height:1.5;color:var(--soft)}
 #vi-sao .visibility-art{position:relative;min-width:0;align-self:center;aspect-ratio:240/220}
@@ -624,14 +625,6 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 #vi-sao .vis-ring{filter:drop-shadow(0 0 5px #42ceff)}
 @keyframes vis-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 #vi-sao .aichat{min-width:0;width:100%;margin:0;max-width:none;min-height:0}
-#vi-sao .stats{margin-top:1.25rem;box-shadow:none;background:linear-gradient(135deg,rgba(12,44,82,.5),rgba(8,15,40,.8));border-color:rgba(75,174,244,.32)}
-#vi-sao .stat{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:.7rem;align-content:start;padding:1rem;min-width:0}
-#vi-sao .vis-stat-icon{grid-column:1;grid-row:1/4;width:2.3rem;height:2.3rem}
-#vi-sao .stat small,#vi-sao .stat b,#vi-sao .stat cite{grid-column:2}
-#vi-sao .stat small{min-height:2.9em;font-size:.8125rem}
-#vi-sao .stat small::after{display:none}
-#vi-sao .stat b{line-height:1.2;margin-top:.5rem}
-#vi-sao .stat cite{font-size:.6875rem;line-height:1.4;overflow-wrap:anywhere}
 @media (min-width:1025px){
   #vi-sao .innov{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
   #vi-sao .ac-body{padding:.85rem;gap:.65rem}
@@ -639,9 +632,6 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 @media (min-width:1025px) and (max-width:1199px){
   #vi-sao .visibility-detail{grid-template-columns:minmax(0,1fr)}
   #vi-sao .visibility-art{display:none}
-  #vi-sao .stat{grid-template-columns:minmax(0,1fr)}
-  #vi-sao .stat small,#vi-sao .stat b,#vi-sao .stat cite,#vi-sao .vis-stat-icon{grid-column:1;grid-row:auto}
-  #vi-sao .vis-stat-icon{margin-bottom:.5rem}
 }
 @media (max-width:1024px){
   #vi-sao .visibility-panel{max-width:46rem;margin-inline:auto}
@@ -651,32 +641,8 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 @media (max-width:600px){
   #vi-sao .visibility-detail{grid-template-columns:minmax(0,1fr)}
   #vi-sao .visibility-art{display:none}
-  #vi-sao .stat{grid-template-columns:minmax(0,1fr);padding:.75rem}
-  #vi-sao .stat small,#vi-sao .stat b,#vi-sao .stat cite,#vi-sao .vis-stat-icon{grid-column:1;grid-row:auto}
-  #vi-sao .vis-stat-icon{margin-bottom:.5rem}
-  #vi-sao .stat small{min-height:0}
 }
 @media (prefers-reduced-motion:reduce){#vi-sao .vis-logo,#vi-sao .vis-float{animation:none}}
-
-/* Six equally weighted metrics, without an enclosing card or heavy glow. */
-#vi-sao .visibility-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem 1.75rem;margin-top:1.75rem;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-#vi-sao .visibility-metrics .stat{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr auto;align-content:start;align-items:start;gap:.4rem .85rem;padding:1.1rem .35rem 1.1rem 0;border:0;border-bottom:1px solid rgba(110,150,255,.16);background:none;min-width:0}
-#vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1/4;width:2rem;height:2rem;border:0;background:rgba(63,208,255,.07);box-shadow:none;border-radius:.5rem;margin:0;color:#70d8f4}
-#vi-sao .visibility-metrics .vis-stat-icon svg{width:1.15rem;height:1.15rem}
-#vi-sao .visibility-metrics .stat small{grid-column:2;grid-row:1;min-height:2.9em;font-size:.875rem;line-height:1.45;color:var(--soft)}
-#vi-sao .visibility-metrics .stat b{grid-column:2;grid-row:2;font-size:2.5rem;font-weight:700;line-height:1.15;margin:0;background:none;color:#d9f4ff;filter:none;text-shadow:none;align-self:end}
-#vi-sao .visibility-metrics .stat cite{grid-column:2;grid-row:3;font-size:.75rem;line-height:1.4;margin:0;color:var(--dim)}
-#vi-sao .visibility-metrics .metric-weak b{color:#f2a6cb}
-#vi-sao .visibility-metrics .metric-weak .vis-stat-icon{color:#f2a6cb;background:rgba(255,95,184,.07)}
-@media (max-width:1024px){#vi-sao .visibility-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem 1rem}}
-@media (max-width:600px){
- #vi-sao .visibility-metrics{gap:.5rem .85rem;margin-top:1.25rem}
- #vi-sao .visibility-metrics .stat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:.4rem;padding:.8rem 0}
- #vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1}
- #vi-sao .visibility-metrics .stat small{grid-column:1;grid-row:2;min-height:0;font-size:.8125rem}
- #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:2rem}
- #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem}
-}
 
 /* Brand radar — scoped hero replacement */
 .brand-radar-v1{min-width:0;width:100%;max-width:40rem;justify-self:center;display:grid;justify-items:center;gap:.4rem;position:relative}
@@ -709,14 +675,6 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 @media(max-width:1024px){.brand-radar-v1{max-width:30rem}}
 @media(max-width:600px){.brand-radar-v1{max-width:100%;width:94%}.brand-radar-v1 .radar-degree{font-size:.625rem}}
 /* All six statistics on one desktop row, with compact typography. */
-@media(min-width:1025px){
- #vi-sao .visibility-metrics{grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.75rem,min(1.25vw,18px),1.125rem)}
- #vi-sao .visibility-metrics .stat{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;gap:.45rem;padding:.8rem 0}
- #vi-sao .visibility-metrics .vis-stat-icon{grid-column:1;grid-row:1;width:1.75rem;height:1.75rem}
- #vi-sao .visibility-metrics .stat small{grid-column:1;grid-row:2;min-height:0;font-size:.8125rem;line-height:1.45}
- #vi-sao .visibility-metrics .stat b{grid-column:1;grid-row:3;font-size:1.875rem;line-height:1.1}
- #vi-sao .visibility-metrics .stat cite{grid-column:1;grid-row:4;font-size:.6875rem;min-height:2.8em}
-}
 
 /* Balanced section dividers: split the inter-section gap equally around the line.
    Only sections with an existing light divider and their preceding sections are affected. */
@@ -735,7 +693,6 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 }
 
 .brand-radar-v1 .radar-sweep{animation:none}.radar-paused .radar-hud-spin{animation-play-state:paused}.tower-list li:focus-visible{outline:2px solid #3fd0ff;outline-offset:3px}.radar-demo-label{font-size:.75rem;color:#a4b9d9;text-align:center}
-@media(min-width:1025px) and (max-width:1200px){#vi-sao .visibility-metrics{gap:.5rem}#vi-sao .visibility-metrics .stat small{font-size:.75rem;overflow-wrap:anywhere}#vi-sao .visibility-metrics .stat cite{overflow-wrap:anywhere}}
 
 @media screen{.foot.ds-footer-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--ds-space-8)} }
 @media screen and (max-width:1024px){.foot.ds-footer-inner{grid-template-columns:minmax(0,1fr);gap:var(--ds-space-4);justify-items:center;text-align:center}}
@@ -820,17 +777,11 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 [data-theme=light] .innov p,[data-theme=light] .lead{color:var(--soft)}
 [data-theme=light] .innov p strong{color:#0B1528}
 [data-theme=light] #vi-sao .visibility-kicker{color:#1D4ED8;border-color:rgba(30,107,255,.3);background:rgba(30,107,255,.06)}
-[data-theme=light] #vi-sao .vis-icon,[data-theme=light] #vi-sao .vis-stat-icon{color:#1E6BFF;background:linear-gradient(140deg,#EEF4FF,#E1EBFF);border-color:rgba(30,107,255,.25);box-shadow:none}
+[data-theme=light] #vi-sao .vis-icon{color:#1E6BFF;background:linear-gradient(140deg,#EEF4FF,#E1EBFF);border-color:rgba(30,107,255,.25);box-shadow:none}
 [data-theme=light] #vi-sao .visibility-features b{color:#0B1528}
 [data-theme=light] #vi-sao .visibility-features small{color:var(--soft)}
-[data-theme=light] #vi-sao .stats{background:linear-gradient(135deg,#FFFFFF,#F5F8FF);border-color:rgba(28,60,140,.14);box-shadow:0 1.25rem 2.5rem -1.75rem rgba(20,50,120,.28)}
-[data-theme=light] #vi-sao .visibility-metrics .stat{border-bottom-color:rgba(28,60,140,.12)}
 [data-theme=light] .stat+.stat,[data-theme=light] .stat:nth-child(n+3){border-color:rgba(28,60,140,.12)}
-[data-theme=light] #vi-sao .visibility-metrics .vis-stat-icon{color:#1E6BFF;background:rgba(30,107,255,.07)}
-[data-theme=light] #vi-sao .visibility-metrics .stat small,[data-theme=light] .stat small{color:var(--soft)}
-[data-theme=light] #vi-sao .visibility-metrics .stat b{color:#0B1528}
-[data-theme=light] #vi-sao .visibility-metrics .metric-weak b{color:#C2337E}
-[data-theme=light] #vi-sao .visibility-metrics .metric-weak .vis-stat-icon{color:#C2337E;background:rgba(194,51,126,.07)}
+[data-theme=light] .stat small{color:var(--soft)}
 [data-theme=light] .stat b{background:linear-gradient(180deg,#0B1528 30%,#1E5BEF);-webkit-background-clip:text;background-clip:text;filter:none;text-shadow:none}
 [data-theme=light] .stat cite{color:var(--dim)}
 [data-theme=light] #vi-sao .vis-ring{filter:drop-shadow(0 0 4px rgba(30,107,255,.5))}
@@ -987,3 +938,7 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 [data-theme=light] .ac-caption{border-color:#d9e3f2}
 @media(max-width:600px){.ac-demo .ac-body{padding:.9rem;gap:.7rem}.ac-question{max-width:100%}.ac-absence{margin-left:0}.ac-caption{padding:.65rem .9rem}}
 @media(prefers-reduced-motion:reduce){.ac-demo *,.ac-demo *::after{animation:none!important}}
+
+/* The visibility illustration now ends directly before the customer journey. */
+main > #vi-sao{padding-bottom:clamp(2.5rem,5vw,4rem)!important}
+main > #vi-sao + .section{padding-top:0!important}
