@@ -102,3 +102,6 @@ PR91 merged ab4952cb. Verified CI logs: 24 parallel synthetic attempts against $
 
 ## Controlled Search offline alternative (2026-12-05)
 PR92 merged 3aaa81b3, all five CI PASS. Production read-only check HTTP 200, five engines, admission paused, zero active background jobs, no budget ledger table, NetCMS eligible. Add an isolated offline fixture experiment for six shared evidence packs and 30 text-only fixture model attempts, bounded payloads, citation IDs and complete hypothetical pre-reservation. No live adapter, no production changes, no mail, no score substitution; fixture pricing is synthetic. Current strict USD 5 cap remains unverified. See docs/hc-controlled-search-experiment.md.
+
+## Controlled Search adapter contracts (2026-12-05)
+PR93 all five CI pass; Regression log 47514336261 confirms expected 29/30 valid fixture outputs, 6 search attempts, 30 model attempts. Add Brave web-search and pinned one-provider Gateway text-only protocol contracts with explicitly injected fake transports. Brave public reference USD 0.03 for six requests; no account-specific price guarantee. Live transport, contract proof and release gate remain blocked; no new keys or paid calls. See docs/hc-controlled-adapter-release-gate.md.
