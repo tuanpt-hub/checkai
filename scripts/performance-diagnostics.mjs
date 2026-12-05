@@ -12,7 +12,10 @@ for(const page of ['home','kiem-tra']){
    return {id:a.id,score:m?.score??null,numericValue:m?.numericValue??null,unit:m?.numericUnit??null,weight:a.weight};
   });
   const opportunities=Object.values(r.audits).filter(a=>a.details?.type==='opportunity'&&a.details.overallSavingsMs>0).map(a=>({id:a.id,savingsMs:a.details.overallSavingsMs})).sort((a,b)=>b.savingsMs-a.savingsMs).slice(0,10);
-  const result={page,trial,score,target:90,targetMet:score>=90,audits,opportunities};
+  // Lighthouse varies by version; preserve available node/selector attribution rather than guessing the cause.
+  const shiftAudit=r.audits['layout-shifts']||r.audits['cls-culprits-insight'];
+  const shiftItems=(shiftAudit?.details?.items||[]).slice(0,10).map(x=>({selector:x.node?.selector??x.node?.snippet??x.selector??null,score:x.score??x.layoutShiftScore??null}));
+  const result={page,trial,score,target:90,targetMet:score>=90,audits,opportunities,layoutShiftSources:shiftItems};
   console.log(JSON.stringify(result));
   return result;
  });
