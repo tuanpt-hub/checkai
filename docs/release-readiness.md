@@ -118,3 +118,7 @@ NetCMS complete 30/30, 35 calls, email sent, 181.72s, component cost $1.08260665
 
 ## O09–O12 follow-up after PR98 merge (2026-12-05)
 PR98 merged 0a12a0a525b6ec4c15f5cbca9f94af2d67f122da; production auto-deployed exact SHA and remained paused. Read-only checks and cost sensitivity show measured search cost alone above $0.50 target. Follow-up separates missing/extra usage rows, exposes measured per-engine components and includes pure offline sensitivity helper. See docs/hc-release-followup-2026-12-05.md. Actual billed cost, paid paired test, public browser journey, restore and launch approval remain outstanding.
+
+
+## O09-B/O10-B/O11-B follow-up after PR99 (2026-12-05)
+PR99 merged 2a1b8fe81191c265cb5bb4ce9484ee0f79ef483f; five PR CI checks PASS and production exact SHA READY, admission paused, zero active jobs and pending mail. Project Gateway usage empty over both canaries; trace column absent. Candidate adds pure offline normalized export reconciliation, search savings requirement calculator and paused-admission local HTTP acceptance. See docs/hc-offline-reconciliation-2026-12-05.md. No paid AI, migration or production flag change; live acceptance remains incomplete.

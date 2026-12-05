@@ -21,6 +21,13 @@ const tick=()=>call('/api/hc?op=tick',{}, {'x-jobs-secret':tickKey});
 const mailTo='worker@example.invalid';
 try{
  const form={brand:'NetSpace',website:'http://127.0.0.1:'+sitePort,email:mailTo,name:'Fixture',consent:true,turnstile:'ok-token'};
+ // Admission pause must reject new registrations before any row or email is created.
+ process.env.HC_ADMISSION_PAUSED='1';
+ const pausedStart=await call('/api/hc?op=start',form);
+ assert.equal(pausedStart.status,503);assert.equal(pausedStart.data.error.code,'admission_paused');
+ assert.equal(f.db.health_checks.size,0);assert.equal(f.db.hc_background_jobs.size,0);
+ assert.equal(f.db.hc_usage_events.size,0);assert.equal(nt.sent.emails.length,0);
+ process.env.HC_ADMISSION_PAUSED='0';
  f.db.hcSchemaUnavailable=true;
  // Verify the test double really simulates an inaccessible table before testing the route.
  for(const table of ['hc_background_jobs','hc_mail_outbox','hc_usage_events']){
@@ -39,6 +46,14 @@ try{
  assert.ok(verification);
  const token=verification.text.match(/#v=([A-Za-z0-9_-]+)/)[1];
  assert.equal((await call('/api/hc?op=tick',{})).status,403);
+ // A real pending verification link must not enqueue work while public admission is paused.
+ process.env.HC_ADMISSION_PAUSED='1';
+ const pausedVerify=await call('/api/hc?op=verify',{token});
+ assert.equal(pausedVerify.status,503);assert.equal(pausedVerify.data.error.code,'admission_paused');
+ assert.equal([...f.db.health_checks.values()][0].status,'pending');
+ assert.equal(f.db.hc_background_jobs.size,0);assert.equal(f.db.hc_usage_events.size,0);
+ assert.equal(nt.sent.emails.length,1);
+ process.env.HC_ADMISSION_PAUSED='0';
  f.db.hcSchemaUnavailable=true;
  const denied=await call('/api/hc?op=verify',{token});
  assert.equal(denied.status,503);assert.equal(denied.data.error.code,'queue_unavailable');
@@ -107,6 +122,13 @@ try{
  assert.equal((await tick()).status,200);
  await sleep(150);
  assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
+ // Existing completed reports remain accessible under the admission lock.
+ const beforeDone={jobs:f.db.hc_background_jobs.size,usage:f.db.hc_usage_events.size,calls:h.calls_used};
+ const doneVerify=await call('/api/hc?op=verify',{token});
+ assert.equal(doneVerify.status,200);assert.equal(doneVerify.data.done,true);
+ assert.equal(doneVerify.data.reportUrl,'/r/'+h.report_token);
+ assert.deepEqual({jobs:f.db.hc_background_jobs.size,usage:f.db.hc_usage_events.size,calls:h.calls_used},beforeDone);
+ console.log('HC_PAUSED_JOURNEY_PASS: blocked registration and pending verification, existing report accessible');
  h.report_revoked=true;
  const revoked=await call('/api/hc?op=progress',{token});assert.equal(revoked.status,410);assert.equal(revoked.data.error.code,'report_expired');
  h.report_revoked=false;
