@@ -12,6 +12,12 @@ import { email, mailBody, notifySales, telegram, siteUrl, appUrl } from './notif
 import { ogPng } from './og.js';
 import { ask, PROBE_SYSTEM, MODELS } from './providers.js';
 import { judgeOrWrite } from './judge.js';
+import { strictBudgetMode, budgetRequired, budgetError, reserveBudgetedAttempt } from './hc-budget.js';
+const admissionPaused=()=>process.env.HC_ADMISSION_PAUSED==='1'||strictBudgetMode();
+async function chargeHcAttempt(hc,lease,request){
+ if(budgetRequired(hc))return reserveBudgetedAttempt(hc,lease,request);
+ return takeCall(hc.id,request.stage);
+}
 import { normalizeTarget } from './safe-fetch.js';
 import { runScan } from './op-scan.js';
 import { QUESTIONS, QIDS, ENGINE_LABEL, hcEngines, hcModel, hcJudgeModel, dailyCap, cooldownDays, CONSENT_TEXT, CONSENT_FORM,
@@ -58,7 +64,7 @@ async function requireBackgroundStorage(){
 export const config = route(async (req, res) => {
   allowMethods(req, ['GET']);
   const engines = hcEngines();
-  let admission=process.env.HC_ADMISSION_PAUSED==='1'?'paused':engines.length?'open':'unavailable';
+  let admission=admissionPaused()?'paused':engines.length?'open':'unavailable';
   try{if(admission==='open'){
     if(!await backgroundStorageReady())admission='unavailable';
     else if((await usedToday())>=dailyCap())admission='daily_cap';
@@ -87,7 +93,7 @@ export const lead = route(async (req, res) => {
 export const start = route(async (req, res) => {
   allowMethods(req, ['POST']);
   sameOrigin(req);
-  if(process.env.HC_ADMISSION_PAUSED==='1')throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
+  if(admissionPaused())throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
   await limitIp(req, 'hc-start', 5, 10 * 60_000, { shared: true });
   const b = await readJson(req, 20_000);
   await verifyTurnstile(req, b.turnstile);
@@ -130,7 +136,7 @@ export const verify = route(async (req, res) => {
   if(background&&!process.env.JOBS_SECRET)throw new HttpError(503,'queue_unavailable','Máy chủ xử lý nền chưa sẵn sàng.');
   const session=newT(), sessionHash=hashT(session);
   if(hc.status==='pending'){
-    if(process.env.HC_ADMISSION_PAUSED==='1')throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
+    if(admissionPaused())throw new HttpError(503,'admission_paused','Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.');
     await requireBackgroundStorage();
     const admitted=await rpc(background?'hc_admit_background':'hc_admit',{p_id:hc.id,p_verify_hash:hashT(token),p_session_hash:sessionHash,p_day:vnDay(),p_cap:dailyCap(),p_days:cooldownDays(),p_engines:engines,p_calls:engines.length*(QIDS.length+3)});
     if(admitted.status>=300||!admitted.json?.code)throw new HttpError(502,'db_error','Chưa mở được phiên kiểm tra.');
@@ -188,11 +194,13 @@ async function probeCore(hc, b, lease = null, workerDeadline = Infinity) {
   // Preserve enough calls for one judge attempt per engine.
   if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return { qid, engine, ok: false, cached: true, retryExhausted: true };
   if(lease) await assertWorkerLease(hc.id,lease);
-  await takeCall(hc.id, 'probe');
+  const options={prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web:true,
+    maxTokens:envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`,PROBE_TOKENS[engine]),model:hcModel(engine),deadline:Math.min(Date.now()+100_000,workerDeadline),
+    ...(lease?{retries:0,maxRetries:0,...(engine==='grok'?{searchSteps:process.env.HC_GROK_SEARCH_STEPS}:{})}:{})};
+  await chargeHcAttempt(hc,lease,{stage:'probe',engine,...options});
   let row, usageEvent;
   try {
-    const r = await ask(engine, { prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web: true,
-      maxTokens: envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`, PROBE_TOKENS[engine]), model: hcModel(engine), deadline: Math.min(Date.now() + 100_000, workerDeadline), ...(lease ? { retries:0,maxRetries:0, ...(engine==='grok'?{searchSteps:process.env.HC_GROK_SEARCH_STEPS}:{}) } : {}) });
+    const r = await ask(engine, options);
     if(lease) usageEvent={id:crypto.randomUUID(),hc_id:hc.id,stage:'probe',engine,model:r.model||hcModel(engine),...usageRecord(r)};
     const text = String(r.text || '').trim().slice(0, 6000);
     row = text ? { text, sources: (r.sources || []).slice(0, 15), model: r.model || null, error: null } : { error: 'empty_response' };
@@ -231,16 +239,19 @@ async function finishCore(hc,lease=null) {
       const cache = must(await rest('GET', `health_check_judgments?hc_id=eq.${hc.id}&engine=eq.${e}&input_hash=eq.${inputHash}&select=result`))[0];
       if (cache) { judged[e] = cache.result; return; }
       const r = await judgeOrWrite({ email: 'health-check', model: hcJudgeModel() || MODELS().judge, prompt, json: true, maxTokens: 1500, deadline: judgeDeadline, validate: x => Array.isArray(x) && x.length === list.length && new Set(x.map(v => v?.id)).size === list.length && x.every(v => v && list.some(a => a.qid === v.id) && typeof v.knows === 'boolean' && Number.isFinite(v.accuracy) && v.accuracy >= 0 && v.accuracy <= 4) },
-        { bump: async () => { if(lease)await assertWorkerLease(hc.id,lease);await takeCall(hc.id); return {}; }, onUsage:async(result,candidate)=>{if(lease)await saveUsage({id:crypto.randomUUID(),hc_id:hc.id,stage:'judge',engine:candidate.engine,model:result.model||candidate.id,...usageRecord(result)});} });
+        { bump: async (_email,_n,candidate,options) => { if(lease)await assertWorkerLease(hc.id,lease);await chargeHcAttempt(hc,lease,{stage:'judge',engine:candidate.engine,...options}); return {}; }, onUsage:async(result,candidate)=>{if(lease)await saveUsage({id:crypto.randomUUID(),hc_id:hc.id,stage:'judge',engine:candidate.engine,model:result.model||candidate.id,...usageRecord(result)});} });
       const result = Object.fromEntries(r.json.map(x => [x.id,x]));
       if(lease){await fencedWrite('hc_save_judgment',{p_id:hc.id,p_lease:lease,p_engine:e,p_hash:inputHash,p_result:result});judged[e]=result;return;}
       const saved = await rest('POST','health_check_judgments?on_conflict=hc_id,engine,input_hash',{body:{hc_id:hc.id,engine:e,input_hash:inputHash,result},prefer:'resolution=ignore-duplicates,return=minimal'});
       if(saved.status>=300)throw new HttpError(502,'db_error','Chưa lưu được kết quả chấm điểm.');
       judged[e] = result;
-    } catch (err) { judged[e] = {}; }
+    } catch (err) { if(budgetError(err))throw err; judged[e] = {}; }
   };
   const queue = [...(hc.engines || [])];
-  await Promise.all(Array.from({length: Math.min(3, queue.length)}, async () => { while (queue.length) await judgeEngine(queue.shift()); }));
+  // Let every in-flight judge settle before releasing the worker lease.
+  const judgeResults=await Promise.allSettled(Array.from({length: Math.min(3, queue.length)},async()=>{while(queue.length)await judgeEngine(queue.shift());}));
+  const judgeFailure=judgeResults.find(x=>x.status==='rejected');
+  if(judgeFailure)throw judgeFailure.reason;
   const report = buildReport(hc, answers, judged), token = newT();
   if (report.coverage.judged < Math.ceil(expected / 2)) throw new HttpError(409, 'insufficient_judgments', 'Chưa đủ dữ liệu được chấm điểm. Vui lòng chạy tiếp hoặc liên hệ tư vấn.');
   if(lease)await assertWorkerLease(hc.id,lease);
@@ -394,7 +405,7 @@ async function runHealthCheckWorker({deadline=Infinity}={}){
     return true;
   }catch(e){
     if(e.code==='lease_lost'||e.message==='lease_lost')return;
-    const n=Number(job.failures||0)+1, terminal=n>=3||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
+    const n=Number(job.failures||0)+1, terminal=n>=3||budgetError(e)||['hc_limit','session_expired','insufficient_answers'].includes(e.code);
     await patch({status:terminal?'failed':'queued',error_code:e instanceof HttpError?String(e.code).slice(0,60):'worker_error',failures:n,lock_until:null,lease_id:null,next_run:new Date(Date.now()+retryDelay(n)).toISOString()});
   }
 }

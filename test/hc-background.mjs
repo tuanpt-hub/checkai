@@ -110,6 +110,21 @@ try{
  h.report_revoked=true;
  const revoked=await call('/api/hc?op=progress',{token});assert.equal(revoked.status,410);assert.equal(revoked.data.error.code,'report_expired');
  h.report_revoked=false;
+ // A guarded synthetic job must fail before calling any provider, even when
+ // the runtime flag is OFF: the per-job budget is persisted in the record.
+ const guardedId=randomUUID(), stamp=new Date().toISOString();
+ const guarded={id:guardedId,brand:'Budget fixture',website:form.website,domain:'budget-fixture.invalid',email:'budget@example.invalid',status:'running',engines:['claude','openai','gemini'],calls_used:0,calls_limit:27,session_expires_at:new Date(Date.now()+3600000).toISOString(),scan:{},budget_limit_microusd:5000000};
+ f.db.health_checks.set(guardedId,guarded);
+ const guardedJob={hc_id:guardedId,status:'queued',created_at:stamp,next_run:stamp,lease_id:null,lock_until:null,failures:0};
+ f.db.hc_background_jobs.set(guardedId,guardedJob);
+ const stopAt=Date.now()+5000;
+ while(guardedJob.status!=='failed'&&Date.now()<stopAt){assert.equal((await tick()).status,200);await sleep(100);}
+ assert.equal(guardedJob.status,'failed');
+ assert.equal(guardedJob.error_code,'budget_bound_unverified');
+ assert.equal(guarded.calls_used,0);
+ assert.equal([...f.db.hc_usage_events.values()].filter(u=>u.hc_id===guardedId).length,0);
+ assert.equal([...f.db.health_check_answers.values()].filter(a=>a.hc_id===guardedId).length,0);
+ console.log('HC_BUDGET_BACKGROUND_FAIL_CLOSED_PASS');
  console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail retry, expired lease recovery, drain and tick authorization');
 }finally{
  server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();

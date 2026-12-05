@@ -23,7 +23,7 @@ export async function judgeOrWrite({email,model,prompt,json=false,maxTokens,dead
     const candidate=candidates[i],remaining=deadline-now();
     if(remaining<1000)break;
     // Count every paid attempt, including failed/empty generations, toward quota.
-    const quota=await charge(email,1);
+    const quota=await charge(email,1,candidate,{prompt,web:false,model:candidate.id,maxTokens,retries:0,maxRetries:0});
     try {
       const r=await call(candidate.engine,{prompt,web:false,model:candidate.id,maxTokens,retries:0,maxRetries:0,
         deadline:Math.min(deadline,now()+Math.floor(remaining/(candidates.length-i)))});
