@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,probeBatchSize,drainStages,canFinalize,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
+import {planProbes,probeBatchSize,drainStages,canFinalize,hcSearchOptions,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -79,3 +79,19 @@ assert.equal(canFinalize(95000,5000),true);
 assert.equal(canFinalize(95000,5001),false);
 assert.equal(canFinalize(Infinity,0),true);
 console.log('Balanced batches and full finalization time reserve passed.');
+
+// Partial metadata still has measurable token charges. Never infer absent search costs.
+const mixed=summarizeUsage([measured,{...measured,searches:null}],catalog);
+assert.equal(mixed.pricedEvents,1);assert.equal(mixed.pricedComponents,5);assert.equal(mixed.totalComponents,6);
+assert.ok(Math.abs(mixed.componentEstimatedUsd-.014)<1e-10);
+assert.equal(mixed.byEngine.openai.searchUsd,.01);
+assert.equal(summarizeUsage([{...measured,searches:null}],catalog).byEngine.openai.searchUsd,null);
+assert.equal(summarizeUsage([{...measured,model:'unknown'}],catalog).componentEstimatedUsd,null);
+assert.deepEqual(hcSearchOptions('deepseek',{}),{});
+assert.deepEqual(hcSearchOptions('deepseek',{HC_DEEPSEEK_SEARCH_COUNT:'4'}),{searchResultCount:4});
+assert.deepEqual(hcSearchOptions('deepseek',{HC_DEEPSEEK_SEARCH_COUNT:'1'}),{});
+assert.deepEqual(hcSearchOptions('openai',{HC_DEEPSEEK_SEARCH_COUNT:'4'}),{});
+assert.deepEqual(hcSearchOptions('grok',{HC_GROK_SEARCH_STEPS:'2'}),{searchSteps:'2'});
+const componentsSample=summarizeMonitorSample([{status:'done',callsUsed:2,usage:mixed}]);
+assert.ok(Math.abs(componentsSample.componentEstimatedUsd-.014)<1e-10);assert.equal(componentsSample.pricedComponents,5);assert.equal(componentsSample.totalComponents,6);
+console.log('HC_COST_COMPONENTS_PASS: partial token charges, component coverage, opt-in search result cap');

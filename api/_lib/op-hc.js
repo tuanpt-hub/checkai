@@ -1,7 +1,7 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
-import { planProbes, drainStages, probeBatchSize, canFinalize, retryDelay, usageNumbers, summarizeUsage, monitorAlerts, summarizeMonitorSample } from './hc-reliability.js';
+import { planProbes, drainStages, probeBatchSize, canFinalize, hcSearchOptions, retryDelay, usageNumbers, summarizeUsage, monitorAlerts, summarizeMonitorSample } from './hc-reliability.js';
 import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
 import { summarizeBudgetEvidence,summarizeGenerationCoverage } from './hc-cost-evidence.js';
 import { limitIp } from './intake.js';
@@ -204,7 +204,7 @@ async function probeCore(hc, b, lease = null, workerDeadline = Infinity) {
   if(lease) await assertWorkerLease(hc.id,lease);
   const options={prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web:true,
     maxTokens:envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`,PROBE_TOKENS[engine]),model:hcModel(engine),deadline:Math.min(Date.now()+100_000,workerDeadline),
-    ...(lease?{retries:0,maxRetries:0,...(engine==='grok'?{searchSteps:process.env.HC_GROK_SEARCH_STEPS}:{})}:{})};
+    ...(lease?{retries:0,maxRetries:0,...hcSearchOptions(engine)}:{})};
   await chargeHcAttempt(hc,lease,{stage:'probe',engine,...options});
   let row, usageEvent;
   try {

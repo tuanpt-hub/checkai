@@ -80,3 +80,12 @@ console.log('Opt-in SDK search step bound passed (not a native search count cap)
 
 const traced=await askGateway('openai',{prompt:'fixture',web:false},async()=>({text:'fixture',steps:[{providerMetadata:{gateway:{generationId:'gen_fixture_1'}}}],providerMetadata:{gateway:{generationId:'gen_fixture_2'}}}));
 assert.deepEqual(traced.gatewayGenerationIds,['gen_fixture_1','gen_fixture_2']);
+
+// Verify the opt-in tool descriptor against the same SDK tool factory with the
+// explicit count, without calling a paid provider.
+const {gateway: gatewayToolFactory}=await import('@ai-sdk/gateway');
+await askGateway('deepseek',{prompt:'fixture',web:true,searchResultCount:4},async o=>{
+ const expected=gatewayToolFactory.tools.deepseekSearch({count:4});
+ assert.deepEqual(JSON.parse(JSON.stringify(o.tools.deepseek_search)),JSON.parse(JSON.stringify(expected)));
+ return {text:'fixture',finishReason:'stop'};
+});
