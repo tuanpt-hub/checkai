@@ -27,7 +27,14 @@ if(reduce){HIT.forEach((_,i)=>showResult(i));}else{
   document.addEventListener('visibilitychange',sync);sync();
 }
 
-/* Trợ lý minh họa luôn hiện nội dung từ HTML. Các lựa chọn là link thật. */
+/* Minh họa thụ động: nội dung luôn hiện; một nhịp animation ngắn mỗi lần vào viewport. */
+const demoChat=$('#aichat');
+if(demoChat&&!reduce&&'IntersectionObserver'in window){
+ let demoOn=false;
+ const syncDemo=()=>{demoChat.dataset.motion=demoOn&&!document.hidden?'running':'paused'};
+ new IntersectionObserver(es=>{demoOn=es[0].isIntersecting;syncDemo()},{threshold:.2}).observe(demoChat);
+ document.addEventListener('visibilitychange',syncDemo);
+}
 /* Về đầu trang: nút không xuất hiện khi đang ở đầu, không chiếm layout. */
 const topButton=$('#back-to-top');
 if(topButton){
