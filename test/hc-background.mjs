@@ -50,6 +50,18 @@ try{
  assert.equal(v.data.session,null);
  const h=[...f.db.health_checks.values()][0],job=f.db.hc_background_jobs.get(h.id);
  assert.ok(job,'atomic admission enqueued job');
+ // A reload/second verification must not enqueue a duplicate or reset an active lease.
+ const beforeResume=f.db.hc_background_jobs.size,leaseBefore=job.lease_id;
+ const resumed=await call('/api/hc?op=verify',{token});
+ assert.equal(resumed.status,200);assert.equal(resumed.data.background,true);
+ assert.equal(f.db.hc_background_jobs.size,beforeResume);
+ assert.equal(f.db.hc_background_jobs.get(h.id),job,'resume preserves the existing job');
+ // The lock may advance while the HTTP request runs; the fixture must not replace the row.
+ if(leaseBefore&&job.status==='running')assert.ok(job.lease_id);
+ const duplicate=await fetch('http://127.0.0.1:'+f.ports.supabase+'/rest/v1/hc_background_jobs?on_conflict=hc_id',{
+  method:'POST',headers:{apikey:'sb_secret_test','Content-Type':'application/json'},body:JSON.stringify({hc_id:h.id})});
+ assert.equal(duplicate.status,409,'duplicate primary key without ignore preference must fail');
+ assert.equal(f.db.hc_background_jobs.size,beforeResume);
  // Pause admissions without stopping already admitted work.
  process.env.HC_ADMISSION_PAUSED='1';
  const paused=await call('/api/hc');assert.equal(paused.data.open,false);assert.equal(paused.data.admission,'paused');

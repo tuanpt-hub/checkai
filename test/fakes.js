@@ -249,6 +249,14 @@ export async function startFakes() {
         }
         if (req.method === 'POST') {
           const b = await readBody(req);
+          // Production queue/outbox primary key is hc_id. Resume uses ON CONFLICT DO NOTHING.
+          if(['hc_background_jobs','hc_mail_outbox'].includes(rest)){
+            if(!b.hc_id||!db.health_checks.has(b.hc_id))return send(res,409,{code:'23503'});
+            if(t.has(b.hc_id))return (req.headers.prefer||'').includes('ignore-duplicates')?send(res,201,[]):send(res,409,{code:'23505'});
+            const now=new Date().toISOString();
+            const row={status:'queued',created_at:now,next_run:now,lease_id:null,lock_until:null,...(rest==='hc_background_jobs'?{failures:0,error_code:null}:{attempts:0}),...b};
+            t.set(b.hc_id,row);return send(res,201,[row]);
+          }
           if (rest === 'health_check_answers' && [...t.values()].some((r) => r.hc_id === b.hc_id && r.qid === b.qid && r.engine === b.engine))
             return (req.headers.prefer || '').includes('ignore-duplicates') ? send(res, 201, []) : send(res, 409, { code: '23505' });
           if (rest === 'health_checks' && b.verify_hash && [...t.values()].some((r) => r.verify_hash === b.verify_hash)) return send(res, 409, { code: '23505' });

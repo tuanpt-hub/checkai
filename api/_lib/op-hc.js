@@ -1,7 +1,7 @@
 import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js';
 import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
-import { planProbes, drainStages, probeBatchSize, retryDelay, usageNumbers, summarizeUsage, monitorAlerts, summarizeMonitorSample } from './hc-reliability.js';
+import { planProbes, drainStages, probeBatchSize, canFinalize, retryDelay, usageNumbers, summarizeUsage, monitorAlerts, summarizeMonitorSample } from './hc-reliability.js';
 import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
@@ -368,7 +368,7 @@ async function assertWorkerLease(id,lease){
  const jobs=must(await rest('GET','hc_background_jobs?hc_id=eq.'+id+'&lease_id=eq.'+lease+'&status=eq.running&select=lock_until'));
  if(!jobs.length||Date.parse(jobs[0].lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Worker lease expired');
 }
-async function runHealthCheckWorker({deadline=Infinity,first=true}={}){
+async function runHealthCheckWorker({deadline=Infinity}={}){
   const lease=crypto.randomUUID(), claim=await rpc('hc_background_claim',{p_lease:lease});
   if(claim.status!==200||!Array.isArray(claim.json))throw new HttpError(503,'queue_unavailable','Queue unavailable');
   const job=claim.json[0];if(!job)return;
@@ -377,18 +377,18 @@ async function runHealthCheckWorker({deadline=Infinity,first=true}={}){
     const hc=must(await rest('GET','health_checks?id=eq.'+job.hc_id+'&select=*'))[0];
     if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
     if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
-    // A fast invocation may drain several cheap stages. Expensive finalization starts only on a fresh invocation.
+    // Drain cheap stages while retaining the full judgment window and a persistence reserve.
     const defer=async()=>{await patch({status:'queued',lock_until:null,lease_id:null});return false;};
     if(deadline-Date.now()<55000)return await defer();
     if(!hc.scan){await assertWorkerLease(hc.id,lease);await scanCore(hc,lease);}
     else{
       const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));
-      const tasks=planProbes(hc,QIDS,answers,probeBatchSize(process.env.HC_WORKER_BATCH_SIZE));
+      const tasks=planProbes(hc,QIDS,answers,probeBatchSize(process.env.HC_WORKER_BATCH_SIZE),{balanced:process.env.HC_WORKER_BALANCED_PROBES==='1'});
       if(tasks.length)await Promise.allSettled(tasks.map(t=>probeCore(hc,t,lease,deadline-5000))).then(rs=>{
         const bad=rs.find(r=>r.status==='rejected');
         if(bad)throw bad.reason;
       });
-      else{if(!first||deadline-Date.now()<85000)return await defer();await assertWorkerLease(hc.id,lease);await finishCore(hc,lease);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
+      else{if(!canFinalize(deadline))return await defer();await assertWorkerLease(hc.id,lease);await finishCore(hc,lease);await patch({status:'done',lock_until:null,lease_id:null,failures:0,error_code:null});return;}
     }
     await patch({status:'queued',lock_until:null,lease_id:null,failures:0,error_code:null,next_run:new Date().toISOString()});
     return true;

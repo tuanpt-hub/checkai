@@ -23,8 +23,11 @@ jobs:
             printf '127.0.0.1 fixture-%s.localhost\n' "$i" | sudo tee -a /etc/hosts >/dev/null
           done
           node test/hc-load.mjs 2>&1 | tee /tmp/hc-load.log
+          node test/hc-background-load.mjs 2>&1 | tee /tmp/hc-background-load.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: synthetic-load-baseline
-          path: /tmp/hc-load.log
+          path: |
+            /tmp/hc-load.log
+            /tmp/hc-background-load.log

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,probeBatchSize,drainStages,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
+import {planProbes,probeBatchSize,drainStages,canFinalize,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -57,3 +57,25 @@ const sample=summarizeMonitorSample([{status:'done',callsUsed:2,usage:{events:2,
 assert.equal(sample.terminalJobs,2);assert.equal(sample.logicalCalls,5);assert.equal(sample.events,2);assert.equal(sample.pricedEvents,1);assert.equal(sample.estimatedUsd,.1);assert.equal(sample.unreconciledJobs,1);assert.equal(sample.unknownJobs,1);assert.equal(sample.medianDurationMs,1000);
 assert.equal(summarizeMonitorSample([]).estimatedUsd,null);
 console.log('Scoped terminal usage and duration sample passed.');
+
+// Fair provider batching never changes the question set, quota reserve or retry priority.
+const questions=['B1','B2','B3','B4','B5','B6'];
+const firstBatch=planProbes(five,questions,[],6,{balanced:true});
+assert.equal(firstBatch.length,6);
+assert.equal(new Set(firstBatch.map(x=>x.engine)).size,5);
+assert.ok(five.engines.every(e=>firstBatch.filter(x=>x.engine===e).length<=2));
+assert.equal(planProbes({...five,calls_used:39},questions,[],8,{balanced:true}).length,1);
+let completed=[];
+for(let i=0;i<5;i++){
+ const batch=planProbes({...five,calls_used:completed.length},questions,completed,6,{balanced:true});
+ assert.equal(batch.length,6);
+ completed.push(...batch.map(x=>({...x,error:null})));
+}
+assert.equal(new Set(completed.map(x=>x.engine+'|'+x.qid)).size,30);
+assert.equal(planProbes({...five,calls_used:30},questions,completed,6,{balanced:true}).length,0);
+const transient=completed.map((a,i)=>i===0?{...a,error:'timeout'}:a);
+assert.deepEqual(planProbes({...five,calls_used:30},questions,transient,6,{balanced:true}),[{engine:'claude',qid:'B1',retry:true}]);
+assert.equal(canFinalize(95000,5000),true);
+assert.equal(canFinalize(95000,5001),false);
+assert.equal(canFinalize(Infinity,0),true);
+console.log('Balanced batches and full finalization time reserve passed.');
