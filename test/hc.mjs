@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
-import {buildReport} from '../api/_lib/hc.js';
+import {buildReport,hcCitationProvenance} from '../api/_lib/hc.js';
 // Citation v2 counts only flagged official sources, not retrieval or lookalike domains.
 const citationFixture={brand:'Fixture',website:'https://fixture.example',domain:'fixture.example',engines:['openai']};
 const fixtureRows=[{qid:'B1',url:'https://fixture.example',cited:false},{qid:'B2',url:'https://fixture.example'},{qid:'B3',url:'https://fixture.example.evil.example',cited:true},{qid:'B4',url:'https://docs.fixture.example/page',cited:true}].map(({qid,url,cited})=>({engine:'openai',qid,text:'fixture',sources:[{url,cited}]}));
 const fixtureReport=buildReport(citationFixture,fixtureRows,{});
-assert.deepEqual(fixtureReport.citation,{k:1,n:4,rate:.25,found:3,method:'source_marked_cited'});
+assert.deepEqual(fixtureReport.citation,{k:1,n:4,rate:.25,found:3,method:'source_marked_cited',directCited:1,inferredOnlyCited:0,provenanceVersion:1});
+const redirect={url:'https://vertexaisearch.cloud.google.com/grounding-api-redirect/fixture',title:'fixture.example',cited:true};
+const direct={url:'https://docs.fixture.example/path',cited:true};
+assert.deepEqual(hcCitationProvenance([redirect],'fixture.example'),{direct:false,inferredOnly:true,found:true});
+assert.deepEqual(hcCitationProvenance([redirect,direct],'fixture.example'),{direct:true,inferredOnly:false,found:true});
+assert.deepEqual(hcCitationProvenance([{...redirect,cited:false}],'fixture.example'),{direct:false,inferredOnly:false,found:true});
+for(const url of ['https://vertexaisearch.cloud.google.com.evil.invalid/x','https://evil-vertexaisearch.invalid/x','https://fixture.example@evil.invalid/x','ftp://fixture.example/x'])assert.deepEqual(hcCitationProvenance([{...redirect,url}],'fixture.example'),{direct:false,inferredOnly:false,found:false});
+const provenanceReport=buildReport({...citationFixture,engines:['gemini']},[
+ {engine:'gemini',qid:'B1',text:'one',sources:[redirect]},
+ {engine:'gemini',qid:'B2',text:'two',sources:[redirect,direct]},
+ {engine:'gemini',qid:'B3',text:'three',sources:[{...redirect,cited:false}]}
+],{});
+assert.equal(provenanceReport.citation.k,2);assert.equal(provenanceReport.citation.directCited,1);assert.equal(provenanceReport.citation.inferredOnlyCited,1);assert.equal(provenanceReport.citation.found,3);
+assert.equal(provenanceReport.engines[0].directCited,1);
 assert.equal(fixtureReport.v,2);
 assert.equal(fixtureReport.recognition.rate,null);
 assert.equal(fixtureReport.accuracy.avg,null);

@@ -125,6 +125,24 @@ Chỉ trả về JSON: [{"id":"B1","knows":true,"accuracy":3,"confused_with":"",
 }
 
 const pct = (x) => Math.round(x * 100);
+// A provider-marked citation is not independent verification of its destination.
+// Keep direct URL-host evidence separate from title-derived Gemini attribution.
+export function hcCitationProvenance(sources,brandDomain){
+ const owns=d=>typeof d==='string'&&!!brandDomain&&(d===brandDomain||d.endsWith('.'+brandDomain));
+ let direct=false,inferred=false,found=false;
+ for(const src of Array.isArray(sources)?sources:[]){
+  let url;try{url=new URL(src?.url);}catch{continue;}
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)continue;
+  const host=url.hostname.toLowerCase().replace(/^www\./,'');
+  const title=String(src?.title||'').trim().toLowerCase().replace(/^www\./,'');
+  const directMatch=owns(host);
+  const inferredMatch=!directMatch&&host==='vertexaisearch.cloud.google.com'&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(title)&&owns(title);
+  if(directMatch||inferredMatch)found=true;
+  if(src.cited===true){direct||=directMatch;inferred||=inferredMatch;}
+ }
+ return {direct,inferredOnly:!direct&&inferred,found};
+}
+
 export function buildReport(hc, answers, judged) {
   const W = globalThis.CheckAISov.wilson, engines = hc.engines || [];
   const brandDomain = hc.domain;
@@ -142,14 +160,15 @@ export function buildReport(hc, answers, judged) {
     const known = j.filter((x) => x.v.knows === true).length;
     const acc = j.map((x) => Number(x.v.accuracy)).filter((n) => Number.isFinite(n) && n >= 0 && n <= 4);
     accuracySum+=acc.reduce((x,y)=>x+y,0);accuracyCount+=acc.length;
-    const official = src => { const d=globalThis.CheckAISov.domainOf(src); return !!brandDomain && (d===brandDomain || d.endsWith('.'+brandDomain)); };
-    // Retrieved links and unknown historical attribution are not confirmed citations.
-    const cites = rows.filter(a => (a.sources || []).some(src => src?.cited===true && official(src))).length;
-    const found = rows.filter(a => (a.sources || []).some(official)).length;
+    const provenance=rows.map(a=>hcCitationProvenance(a.sources,brandDomain));
+    const directCited=provenance.filter(p=>p.direct).length;
+    const inferredOnlyCited=provenance.filter(p=>p.inferredOnly).length;
+    const cites=directCited+inferredOnlyCited;
+    const found=provenance.filter(p=>p.found).length;
     const confused = [...new Set(j.map((x) => s(x.v.confused_with, 80)).filter(Boolean))].slice(0, 3);
     const b1 = rows.find((a) => a.qid === 'B1') || rows[0];
     return { engine: e, label: ENGINE_LABEL[e], answered: rows.length, judged: j.length, known, accuracy: acc.length ? Math.round(acc.reduce((x, y) => x + y, 0) / acc.length * 10) / 10 : null,
-      cites, found, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: [...byQuestion.values()].filter(a=>a.error).length };
+      cites, found, directCited, inferredOnlyCited, confused, confusedCount: j.filter(x => s(x.v.confused_with, 80)).length, excerptQid: b1?.qid || null, excerptQuestion: b1 ? QUESTIONS[b1.qid].replace('{brand}', hc.brand) : null, excerpt: b1 ? s(b1.text, 320) : '', failed: [...byQuestion.values()].filter(a=>a.error).length };
   });
   const n = per.reduce((t, p) => t + p.judged, 0), k = per.reduce((t, p) => t + p.known, 0);
   const ci = W(k, n);
@@ -184,7 +203,7 @@ export function buildReport(hc, answers, judged) {
     coverage: { expected: engines.length * QIDS.length, answered, judged: n },
     recognition: { k, n, rate: n ? k / n : null, lo: ci ? ci.lo : null, hi: ci ? ci.hi : null, target: 0.75 },
     accuracy: { avg: accuracy, target: 3.5 },
-    citation: { k: cited, n: answered, rate: answered ? cited / answered : null, found, method: 'source_marked_cited' },
+    citation: { k: cited, n: answered, rate: answered ? cited / answered : null, found, method: 'source_marked_cited', directCited:per.reduce((t,p)=>t+p.directCited,0), inferredOnlyCited:per.reduce((t,p)=>t+p.inferredOnlyCited,0), provenanceVersion:1 },
     checks, actions,
     summary: n ? `${pct(k / n)}% câu trả lời cho thấy AI biết đúng về ${hc.brand} (${k}/${n} câu, ${per.filter((p) => p.judged).length} AI).` : 'Chưa đủ câu trả lời để đánh giá.',
     caveat: 'Kết quả tự động, chưa qua chuyên gia NetSpace rà soát. Câu trả lời của AI thay đổi theo thời điểm và cách hỏi; đây là ảnh chụp nhanh với 6 câu hỏi về chính thương hiệu, chưa đo việc AI đề xuất bạn khi khách hỏi mua.',
