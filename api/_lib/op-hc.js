@@ -58,9 +58,12 @@ async function requireBackgroundStorage(){
 export const config = route(async (req, res) => {
   allowMethods(req, ['GET']);
   const engines = hcEngines();
-  let open = engines.length > 0 && process.env.HC_ADMISSION_PAUSED !== '1';
-  try { if(open)open=(await backgroundStorageReady())&&(await usedToday())<dailyCap(); } catch { open=false; }
-  ok(res, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), questions: QIDS.length, open });
+  let admission=process.env.HC_ADMISSION_PAUSED==='1'?'paused':engines.length?'open':'unavailable';
+  try{if(admission==='open'){
+    if(!await backgroundStorageReady())admission='unavailable';
+    else if((await usedToday())>=dailyCap())admission='daily_cap';
+  }}catch{admission='unavailable';}
+  ok(res, { turnstileSiteKey: process.env.TURNSTILE_SITE_KEY || null, engines: engines.map((e) => ({ id: e, label: ENGINE_LABEL[e] })), questions: QIDS.length, open:admission==='open',admission });
 });
 
 /** POST /api/hc?op=lead – biểu mẫu đặt lịch tư vấn trên landing. */
@@ -331,7 +334,10 @@ export const progress = route(async(req,res)=>{
   if(!TOKEN_RE.test(token))throw new HttpError(401,'bad_link','Đường dẫn không hợp lệ.');
   const hc=must(await rest('GET','health_checks?verify_hash=eq.'+hashT(token)+'&select=*'))[0];
   if(!hc||Date.parse(hc.verify_expires_at)<=Date.now())throw new HttpError(410,'link_expired','Đường dẫn đã hết hạn.');
-  if(hc.status==='done'&&isLive(hc))return ok(res,{done:true,reportUrl:'/r/'+hc.report_token});
+  if(hc.status==='done'){
+    if(!isLive(hc))throw new HttpError(410,'report_expired','Báo cáo đã hết hạn hoặc bị thu hồi.');
+    return ok(res,{done:true,reportUrl:'/r/'+hc.report_token});
+  }
   const job=must(await rest('GET','hc_background_jobs?hc_id=eq.'+hc.id+'&select=status,error_code'))[0];
   if(!job)throw new HttpError(409,'queue_unavailable','Chưa có tác vụ kiểm tra.');
   const answers=must(await rest('GET','health_check_answers?hc_id=eq.'+hc.id+'&select=engine,qid,error'));

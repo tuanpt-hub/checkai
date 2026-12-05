@@ -114,12 +114,14 @@
   var $ = function (id) { return document.getElementById(id); }, show = function (id) { ['stForm', 'stMail', 'stRun'].forEach(function (x) { $(x).classList.toggle('hidden', x !== id); }); var k = ['stForm', 'stMail', 'stRun'].indexOf(id); ['st1', 'st2', 'st3'].forEach(function (x, i) { $(x).className = i < k ? 'done' : i === k ? 'on' : ''; if (i === k) $(x).setAttribute('aria-current', 'step'); else $(x).removeAttribute('aria-current'); }); window.scrollTo(0, 0); };
   // Chạy thử cục bộ (trang nằm dưới /site/): mở báo cáo bằng /site/report.html?t=…
   var go = function (u) { if (location.pathname.indexOf('/site/') === 0) location.href = '/site/report.html?t=' + u.split('/').pop(); else location.href = u; };
-  var backgroundRun = false, running = false, retryFailed = false, configured = false; window.addEventListener('beforeunload', function (e) { if (running && !backgroundRun) { e.preventDefault(); e.returnValue = ''; } });
+  var backgroundRun = false, running = false, retryFailed = false, configured = false, admissionState=null; window.addEventListener('beforeunload', function (e) { if (running && !backgroundRun) { e.preventDefault(); e.returnValue = ''; } });
   BAI.config().then(function (cfg) {
     $('engines').innerHTML = (cfg.engines || []).map(function (e) { return '<span class="chip"><i></i>' + e.label + '</span>'; }).join(''); $('engCount').textContent = (cfg.engines || []).length;
-    configured = (cfg.engines || []).length > 0;
-    if (!configured) BAI.msg($('formMsg'), 'Dịch vụ kiểm tra chưa sẵn sàng. Vui lòng thử lại sau.', 'err');
-    else if (cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
+    admissionState=cfg.admission;
+    configured = (cfg.engines || []).length > 0 && !['paused','unavailable'].includes(cfg.admission);
+    if(cfg.admission==='paused')BAI.msg($('formMsg'),'Tạm dừng tiếp nhận lượt kiểm tra mới. Các lượt đã tiếp nhận vẫn được xử lý. Vui lòng quay lại sau.','err');
+    else if (!configured) BAI.msg($('formMsg'), 'Dịch vụ kiểm tra chưa sẵn sàng. Vui lòng thử lại sau.', 'err');
+    else if (cfg.admission==='daily_cap'||cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
   }).catch(function (e) { BAI.msg($('formMsg'), e.message, 'err'); });
   // Đăng ký
   var form = $('hcForm'), msg = $('formMsg'), ts = null;
@@ -128,7 +130,7 @@
   form.addEventListener('submit', async function (ev) {
     ev.preventDefault();
     if (!ts || submit.disabled) return;
-    if (!configured) return BAI.msg(msg, 'Dịch vụ kiểm tra chưa sẵn sàng.', 'err');
+    if (!configured) return BAI.msg(msg, admissionState==='paused'?'Tạm dừng tiếp nhận lượt kiểm tra mới. Vui lòng quay lại sau.':'Dịch vụ kiểm tra chưa sẵn sàng.', 'err');
     if (ts.required && !ts.token()) return BAI.msg(msg, 'Vui lòng hoàn tất bước xác minh chống bot.', 'err');
     var v = function (n) { return String(form.elements[n].value || '').trim(); };
     if (v('brand').length < 2) return BAI.msg(msg, 'Vui lòng nhập tên thương hiệu.', 'err');
@@ -161,6 +163,7 @@
     running = true; $('runRetry').classList.add('hidden'); $('pbar').style.width = '0%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 0);
     ['s1','s2','s3'].forEach(function (id) { $(id).className = ''; });
     function retry() { $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Chạy tiếp'; $('retryBtn').onclick = function () { retryFailed = true; run(token); }; }
+    function terminal(message){running=false;forget();$('runTitle').textContent='Kiểm tra chưa hoàn tất';$('runMsg').textContent=message||'Vui lòng liên hệ NetSpace.';$('runRetry').classList.remove('hidden');$('retryBtn').textContent='Về trang đăng ký';$('retryBtn').onclick=function(){location.reload();};}
     $('s1').lastChild.textContent = 'Quét kỹ thuật website';
     show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = '';
     var v;
@@ -179,13 +182,14 @@
         for(;;){
           var p=await BAI.api('/api/hc?op=progress',{token:token});
           if(p.done){running=false;forget();go(p.reportUrl);return;}
-          if(p.failed){running=false;$('runMsg').textContent=p.error;return;}
+          if(p.failed){terminal(p.error);return;}
           (p.answers||[]).forEach(function(a){var cell=$('c_'+a.engine+'_'+a.qid);if(cell){cell.className='cell '+(a.ok?'ok':'fail');cell.textContent=a.ok?'✓':'×';}});
           var percent=Math.min(99,Math.round(((p.answers||[]).length+(p.scanDone?1:0))/total*100));ring(percent);$('pbar').style.width=percent+'%';document.querySelector('[role=progressbar]').setAttribute('aria-valuenow',percent);
-          $('s1').className=p.scanDone?(p.scanOk?'done':'fail'):'on';$('s2').className=(p.answers||[]).length===tasks.length?'done':'on';$('s3').className=(p.answers||[]).length===tasks.length?'on':'';
+          var allAnswers=(p.answers||[]).length===tasks.length;
+          $('s1').className=p.scanDone?(p.scanOk?'done':'fail'):'on';$('s2').className=allAnswers?((p.answers||[]).some(function(a){return !a.ok;})?'fail':'done'):'on';$('s3').className=allAnswers?'on':'';
           await new Promise(function(resolve){setTimeout(resolve,8000);});
         }
-      }catch(e){running=false;$('runMsg').textContent=e.message||'Chưa đọc được tiến độ.';retry();return;}
+      }catch(e){if(['bad_link','link_expired','report_expired','hc_failed'].includes(e.code)){terminal(e.message);return;}running=false;$('runMsg').textContent=e.message||'Chưa đọc được tiến độ.';retry();return;}
     }
     var scanDone = false; running = true; $('s1').className = 'on'; $('s2').className = 'on';
     var scanP = BAI.api('/api/hc?op=scan', {}, H).catch(function () { return null; }).then(function (r) { scanDone = true; $('s1').className = r && r.ok ? 'done' : 'fail'; $('s1').lastChild.textContent = r && r.ok ? 'Quét kỹ thuật website' : 'Không quét được website'; step(); });
