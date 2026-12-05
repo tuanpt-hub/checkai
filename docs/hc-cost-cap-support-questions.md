@@ -2,7 +2,7 @@
 
 Owner approved one actual native-search NetCMS (netcms.vn) Health Check, AI spend <= USD 5, report to the existing approved recipient, public admission remains paused. This is NOT authorization for a soft cap, a different retrieval methodology, account-level changes, or another paid run.
 
-PR94 passed all five CI suites; protocol test 47514775959 reports six searches, 30 model fixtures, five routes, 30 valid answers and synthetic USD 3.03 reservation. PR95 candidate exercises real loopback HTTP, including streamed decoded-size limit, compressed oversized responses, body timeout, invalid UTF-8, 429 and redirect denial. There is no external transport or API key. Passing this test cannot prove actual vendor billing.
+PR94 passed all five CI suites; protocol test 47514775959 reports six searches, 30 model fixtures, five routes, 30 valid answers and synthetic USD 3.03 reservation. PR96 candidate exercises real loopback HTTP, including streamed decoded-size limit, compressed oversized responses, body timeout, invalid UTF-8, 429 and redirect denial. There is no external transport or API key. Passing this test cannot prove actual vendor billing.
 
 ## Send to Vercel support (draft only, not sent)
 
