@@ -46,10 +46,6 @@ if(topButton){
  });
 }
 
-/* Số liệu: HTML giữ số thật; chỉ về 0 đúng lúc bắt đầu đếm */
-$$('[data-count]').forEach(b=>{if(reduce)return;once(b,()=>{const n=+b.dataset.count,t0=performance.now();b.textContent='0%';const step=t=>{const k=Math.min(1,(t-t0)/1300);b.textContent=Math.round(n*(1-Math.pow(1-k,3)))+'%';if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)},.6)});
-
-
 /* Vệt sáng đi theo con trỏ trên mọi khung; khung hiện lần lượt khi cuộn tới */
 if(matchMedia('(pointer:fine)').matches&&!reduce)$$('.fx').forEach(el=>{el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')});el.addEventListener('pointerleave',()=>{el.style.setProperty('--mx','-400px');el.style.setProperty('--my','-400px')})});
 /* Dự phòng: khung đã nằm trong hoặc phía trên màn hình (nhảy cóc qua menu, vuốt nhanh) luôn được hiện, không bao giờ bị ẩn mãi */

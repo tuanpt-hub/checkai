@@ -13,6 +13,7 @@ async def main():
         ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(BASE + "/site/home.html"); await pg.wait_for_timeout(1500)
         check("go to top is hidden on initial load", not await pg.locator('#back-to-top').is_visible())
+        check("removed statistics are absent, customer journey retained", await pg.locator('#vi-sao .stats,#vi-sao [data-count]').count()==0 and await pg.locator('#vi-sao + .section .journey .step').count()==4)
         check("passive chat contains question, three example results and disclaimer", await pg.locator('#aichat .ac-question').is_visible() and await pg.locator('#aichat .ac-results li').count()==3 and await pg.locator('#aichat .ac-caption').is_visible())
         check("passive chat has no interactive descendants", await pg.locator('#aichat a,#aichat button,#aichat input,#aichat textarea,#aichat select,#aichat [tabindex],#aichat [contenteditable],#aichat [role=button]').count()==0)
         await pg.locator('#aichat').scroll_into_view_if_needed()
@@ -32,8 +33,34 @@ async def main():
                 await demo.route("**/site/home.js",lambda route: route.abort())
                 await demo.goto(BASE+"/site/home.html")
                 check(f"no JS {theme} {w}: complete passive illustration visible",await demo.locator('#aichat .ac-question').is_visible() and await demo.locator('#aichat .ac-results li').count()==3 and await demo.locator('#aichat .ac-absence').is_visible() and await demo.locator('#aichat a,#aichat button,#aichat input').count()==0)
+                check(f"no JS {theme} {w}: removed metrics absent and journey intact",await demo.locator('#vi-sao .stats,#vi-sao [data-count]').count()==0 and await demo.locator('#vi-sao + .section .journey .step').count()==4)
+                tower = await demo.locator('.tower-art svg').evaluate("""svg => {
+                    const svgRect=svg.getBoundingClientRect(), names=['Tìm thấy','Nhận diện','Hiểu đúng','Kiểm chứng','Thẩm quyền','Được đề xuất'];
+                    const layers=[...svg.querySelectorAll('g.pl')];
+                    return {count:layers.length, labels:layers.every((g,i)=>{
+                        const label=g.querySelector('text'), line=g.querySelector('path.lead'), dot=g.querySelector('circle'), r=label.getBoundingClientRect();
+                        return label.textContent.trim()==='L'+(i+1)+' '+names[i] &&
+                            [label,line,dot].every(el=>el && getComputedStyle(el).display!=='none' && getComputedStyle(el).visibility==='visible') &&
+                            r.width>0 && r.left>=svgRect.left-1 && r.right<=svgRect.right+2 &&
+                            r.top>=svgRect.top-1 && r.bottom<=svgRect.bottom+1 &&
+                            Math.abs(Number(label.getAttribute('y'))-Number(dot.getAttribute('cy'))-5)<.01;
+                    })};
+                }""")
+                check(f"no JS {theme} {w}: all six SVG tower labels and connectors visible and aligned", tower['count']==6 and tower['labels'],tower)
                 check(f"no JS {theme} {w}: no horizontal overflow",not await demo.evaluate("document.documentElement.scrollWidth>innerWidth+1"))
                 await demo.close()
+        for theme in ("dark","light"):
+            narrow=await b.new_page(viewport={"width":320,"height":640},color_scheme=theme,reduced_motion="reduce")
+            await narrow.goto(BASE+"/site/home.html")
+            labels=await narrow.locator('.tower-art svg').evaluate("""svg=>{
+                const r=svg.getBoundingClientRect();
+                return [...svg.querySelectorAll('.pl text')].map(el=>{
+                    const b=el.getBoundingClientRect();
+                    return {visible:b.width>0&&getComputedStyle(el).display!=='none',inside:b.right<=r.right+2&&b.left>=r.left-1,size:parseFloat(getComputedStyle(el).fontSize)*svg.getScreenCTM().a};
+                });
+            }""")
+            check(f"320px {theme}: all six labels fit the artwork", len(labels)==6 and all(x['visible'] and x['inside'] and x['size']>=10 for x in labels),labels)
+            await narrow.close()
         check("trang chủ không bị chặn lập chỉ mục", not await pg.evaluate("!!document.querySelector('meta[name=robots]')"))
         check("tiêu đề giữ nguyên văn cho bot AI; 'hỏi AI,' đi liền nhau", await pg.evaluate("document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim()==='Khi khách hàng hỏi AI, thương hiệu của bạn có được nhắc tên?'&&document.querySelector('.ask-wrap').getClientRects().length===1"))
         check("ít nhất 4 liên kết tới /kiem-tra", await pg.evaluate("document.querySelectorAll('a[href=\"/kiem-tra\"]').length") >= 4)
@@ -80,8 +107,8 @@ async def main():
             metrics = await d.evaluate("""() => ({wrap:document.querySelector('.hero-grid').getBoundingClientRect().width, width:document.documentElement.clientWidth, scroll:document.documentElement.scrollWidth, nav:document.querySelector('.nav-in').scrollWidth})""")
             check(f"desktop {w}px: fluid wrapper capped at 1440px", abs(metrics['wrap'] - min(metrics['width'], 1440)) <= 2, metrics)
             check(f"desktop {w}px: no horizontal overflow", metrics['scroll'] <= metrics['width'] + 1 and metrics['nav'] <= metrics['width'] + 1, metrics)
-            panel = await d.evaluate("""() => {const p=document.querySelector('#vi-sao .visibility-panel'), r=p.getBoundingClientRect(), chat=p.querySelector('.aichat').getBoundingClientRect(), copy=p.querySelector('.visibility-copy').getBoundingClientRect(), stats=p.querySelector('.stats').getBoundingClientRect(); return {features:p.querySelectorAll('.visibility-features li').length, stats:p.querySelectorAll('.stat').length, columns:getComputedStyle(p.querySelector('.stats')).gridTemplateColumns.split(' ').length, rows:getComputedStyle(p.querySelector('.stats')).gridTemplateRows.split(' ').length, chatInside:chat.left>=r.left-1&&chat.right<=r.right+1, statsInside:stats.bottom<=r.bottom+1, aligned:Math.abs(chat.top-copy.top)<2, gap:stats.top-Math.max(chat.bottom,copy.bottom)}}""")
-            check(f"desktop {w}px: AI visibility section unified", panel['features']==3 and panel['stats']==6 and panel['columns']==6 and panel['rows']==1 and panel['chatInside'] and panel['statsInside'] and panel['aligned'] and 0 <= panel['gap'] <= 32, panel)
+            panel = await d.evaluate("""() => {const p=document.querySelector('#vi-sao .visibility-panel'), r=p.getBoundingClientRect(), chat=p.querySelector('.aichat').getBoundingClientRect(), copy=p.querySelector('.visibility-copy').getBoundingClientRect(), next=document.querySelector('#vi-sao + .section'), journey=next.querySelector('.journey'); return {features:p.querySelectorAll('.visibility-features li').length, stats:p.querySelectorAll('.stats,.stat,.visibility-metrics,[data-count]').length, chatInside:chat.left>=r.left-1&&chat.right<=r.right+1, aligned:Math.abs(chat.top-copy.top)<2, journey:journey.querySelectorAll('.step').length, gap:next.getBoundingClientRect().top-r.bottom}}""")
+            check(f"desktop {w}px: visibility illustration directly precedes journey without metrics", panel['features']==3 and panel['stats']==0 and panel['chatInside'] and panel['aligned'] and panel['journey']==4 and 0 <= panel['gap'] <= 72, panel)
             await d.close()
         check("không có lỗi JavaScript", not errs, errs)
         await b.close()
