@@ -21,8 +21,11 @@ async def main():
         await pg.wait_for_timeout(1800)
         after=await pg.locator('#aichat').bounding_box()
         check("animation preserves all visible content and card geometry", await pg.locator('#aichat .ac-question').is_visible() and await pg.locator('#aichat .ac-absence').is_visible() and abs(before['height']-after['height'])<1)
-        await pg.evaluate("window.scrollTo({top:0,behavior:'instant'})")
+        check("assistant uses staged motion effects", await pg.locator('#aichat').evaluate("""e=>getComputedStyle(e.querySelector('.ac-orb')).animationName==='ac-demo-breath' && getComputedStyle(e.querySelector('.ac-bubble'),'::after').animationName==='ac-demo-sweep' && getComputedStyle(e.querySelector('.ac-results li')).animationName==='ac-demo-line'"""))
+        await pg.evaluate("window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
         await pg.wait_for_function("document.querySelector('#aichat').dataset.motion==='paused'")
+        check("animation removed when offscreen", await pg.locator('#aichat .ac-orb').evaluate("e=>getComputedStyle(e).animationName==='none'"))
+        await pg.evaluate("window.scrollTo({top:0,behavior:'instant'})")
         for theme in ("dark","light"):
             for w in (390,820,1440):
                 demo=await b.new_page(viewport={"width":w,"height":844},color_scheme=theme)
@@ -63,6 +66,7 @@ async def main():
             await d.goto(BASE + "/site/home.html")
             if w == 1440:
                 check("reduced motion chat remains fully visible and static", await d.locator('#aichat .ac-bubble').is_visible() and await d.locator('#aichat .ac-results li').count()==3 and await d.locator('#aichat').get_attribute('data-motion')=='paused')
+                check("reduced motion disables visual effects", await d.locator('#aichat').evaluate("""e=>getComputedStyle(e.querySelector('.ac-orb')).animationName==='none' && getComputedStyle(e.querySelector('.ac-bubble'),'::after').animationName==='none'"""))
                 await d.evaluate("window.scrollTo({top:document.body.scrollHeight,behavior:'instant'})")
                 await d.wait_for_function("!document.querySelector('#back-to-top').hidden")
                 await d.click('#back-to-top')

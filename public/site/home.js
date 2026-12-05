@@ -32,13 +32,13 @@ const demoChat=$('#aichat');
 if(demoChat&&!reduce&&'IntersectionObserver'in window){
  let demoOn=false;
  const syncDemo=()=>{demoChat.dataset.motion=demoOn&&!document.hidden?'running':'paused'};
- new IntersectionObserver(es=>{demoOn=es[0].isIntersecting;syncDemo()},{threshold:.2}).observe(demoChat);
+ new IntersectionObserver(es=>{demoOn=es[0].isIntersecting&&es[0].intersectionRatio>=.2;syncDemo()},{threshold:.2}).observe(demoChat);
  document.addEventListener('visibilitychange',syncDemo);
 }
 /* Về đầu trang: nút không xuất hiện khi đang ở đầu, không chiếm layout. */
 const topButton=$('#back-to-top');
 if(topButton){
- const syncTop=()=>{topButton.hidden=scrollY<Math.max(320,innerHeight*.65)};
+ const syncTop=()=>{const hide=scrollY<Math.max(320,innerHeight*.65);topButton.inert=hide;topButton.hidden=hide};
  addEventListener('scroll',syncTop,{passive:true});addEventListener('resize',syncTop,{passive:true});syncTop();
  topButton.addEventListener('click',()=>{
   const top=$('#top');if(top){top.setAttribute('tabindex','-1');top.focus({preventScroll:true});}

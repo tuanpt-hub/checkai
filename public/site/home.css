@@ -504,9 +504,15 @@ details.fx{margin-bottom:.75rem}details[open].fx::before{opacity:1;filter:bright
 .ac-bubble{flex:1;min-width:0;padding:.8rem 1rem;border-radius:.875rem;background:rgba(140,163,222,.13);border:1px solid rgba(140,163,222,.19)}
 .ac-bubble p{margin:0;font-size:.9375rem;line-height:1.6;color:#e7efff;overflow-wrap:anywhere}
 .back-to-top{position:fixed;z-index:90;right:max(1rem,env(safe-area-inset-right,0px));bottom:calc(1rem + env(safe-area-inset-bottom,0px));width:3rem;height:3rem;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid #55cfff;background:#0d2a54;color:#fff;box-shadow:0 .4rem 1.2rem #07112580;cursor:pointer;transition:background .18s,transform .18s}
-.back-to-top[hidden]{display:none}
+.back-to-top[hidden]{display:none;opacity:0;pointer-events:none}
+.back-to-top:not([hidden]){opacity:1}
+@starting-style{.back-to-top:not([hidden]){opacity:0}}
+@supports (transition-behavior:allow-discrete){.back-to-top{transition:opacity .18s,background .18s,transform .18s,display .18s allow-discrete}}
+@supports not (transition-behavior:allow-discrete){.back-to-top:not([hidden]){animation:top-in .18s ease-out both}}
+@keyframes top-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.back-to-top:not([hidden]){animation:none}.back-to-top{transition:none!important}}
 .back-to-top svg{width:1.375rem;height:1.375rem}
-.back-to-top:hover{background:#1752aa;transform:translateY(-2px)}
+.back-to-top:hover{background:#1752aa;transform:translateY(-2px);box-shadow:0 .4rem 1.3rem #326cca55}
 [data-theme=light] .aichat.ac-demo{background:linear-gradient(150deg,#fff,#f4f7fd);border-color:#bfcee9;box-shadow:0 .75rem 2rem -1.5rem #4274cb60}
 [data-theme=light] .ac-demo::before,[data-theme=light] .ac-demo::after{display:none}
 [data-theme=light] .ac-demo .ac-bubble{background:#e9eff9;border-color:#d7e1f1}
@@ -952,15 +958,22 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 .ac-absence>span{font-weight:700;color:#9fb5df}
 .ac-absence p{margin:0;font-size:.8125rem;line-height:1.5}
 .ac-caption{padding:.65rem 1.1rem;border-top:1px solid rgba(110,150,255,.14);font-size:.6875rem;line-height:1.5;color:var(--soft)}
-/* A single calm scan, then rest. No opacity/visibility or layout changes. */
-.ac-demo[data-motion="running"] .ac-question{animation:ac-demo-question 4.5s ease-in-out both}
-.ac-demo[data-motion="running"] .ac-results li{animation:ac-demo-line 4.5s ease-in-out both;animation-delay:calc(var(--ac-order,0) * .15s)}
+/* Brief sequential emphasis; never conceal text or alter layout. */
+.ac-demo .ac-bubble{position:relative;overflow:hidden;isolation:isolate}
+.ac-demo .ac-bubble::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(110deg,transparent 30%,rgba(117,195,255,.12) 49%,transparent 68%);transform:translateX(-110%);z-index:-1}
+.ac-demo[data-motion="running"] .ac-orb{animation:ac-demo-breath 3.2s ease-in-out both}
+.ac-demo[data-motion="running"] .ac-question{animation:ac-demo-question .85s ease-in-out both}
+.ac-demo[data-motion="running"] .ac-bubble::after{animation:ac-demo-sweep 1.35s .65s ease-in-out both}
+.ac-demo[data-motion="running"] .ac-results li{animation:ac-demo-line .85s ease-in-out both;animation-delay:calc(1.65s + var(--ac-order,0) * .09s)}
 .ac-demo .ac-results li:nth-child(2){--ac-order:1}
 .ac-demo .ac-results li:nth-child(3){--ac-order:2}
-.ac-demo[data-motion="running"] .ac-absence{animation:ac-demo-absence 4.5s ease-in-out both}
-@keyframes ac-demo-question{0%,25%,100%{box-shadow:none}10%{box-shadow:inset 0 0 0 1px #78c8ff}}
-@keyframes ac-demo-line{0%,25%,60%,100%{background:transparent}40%{background:rgba(78,155,255,.14)}}
-@keyframes ac-demo-absence{0%,65%,100%{box-shadow:none}83%{box-shadow:inset 0 0 0 1px #829dcc}}
+.ac-demo[data-motion="running"] .ac-absence{animation:ac-demo-absence 1.15s 2.8s ease-in-out both}
+@keyframes ac-demo-breath{0%,100%{box-shadow:0 0 0 rgba(57,149,255,0)}45%{box-shadow:0 0 18px rgba(57,149,255,.32)}}
+@keyframes ac-demo-question{0%,100%{box-shadow:none}45%{box-shadow:inset 0 0 0 1px #78c8ff}}
+@keyframes ac-demo-sweep{0%{opacity:0;transform:translateX(-110%)}15%,85%{opacity:1}100%{opacity:0;transform:translateX(110%)}}
+@keyframes ac-demo-line{0%,100%{background:transparent;transform:translateY(0)}35%{background:rgba(78,155,255,.14);transform:translateY(-2px)}}
+@keyframes ac-demo-absence{0%,100%{box-shadow:none}45%{box-shadow:inset 0 0 0 1px #829dcc}}
+[data-theme=light] .ac-demo .ac-bubble::after{background:linear-gradient(110deg,transparent 30%,rgba(75,133,226,.16) 49%,transparent 68%)}
 [data-theme=light] .ac-question{background:#dfebff;color:#19365c}
 [data-theme=light] .ac-question small{color:#365984}
 [data-theme=light] .ac-results{color:#203451}
@@ -969,4 +982,4 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 [data-theme=light] .ac-absence>span{color:#53749a}
 [data-theme=light] .ac-caption{border-color:#d9e3f2}
 @media(max-width:600px){.ac-demo .ac-body{padding:.9rem;gap:.7rem}.ac-question{max-width:100%}.ac-absence{margin-left:0}.ac-caption{padding:.65rem .9rem}}
-@media(prefers-reduced-motion:reduce){.ac-demo *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.ac-demo *,.ac-demo *::after{animation:none!important}}
