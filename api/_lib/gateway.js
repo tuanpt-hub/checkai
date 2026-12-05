@@ -7,6 +7,7 @@ import { xai } from '@ai-sdk/xai';
 import { HttpError, envInt } from './util.js';
 import { gatewayFailure } from './gateway-errors.js';
 import { searchLocation } from './search-location.js';
+import { gatewayGenerationIds } from './hc-cost-evidence.js';
 
 export const gatewayEnabled = () => !!process.env.AI_GATEWAY_API_KEY;
 export const gatewayModels = () => ({
@@ -93,7 +94,7 @@ export async function askGateway(engine, { prompt, system, web = false, maxToken
     });
     const out = normalizeGateway(result,{web});
     if (!out.text) throw new HttpError(502, 'empty_response', 'AI Gateway không trả về nội dung.');
-    return { engine, model: modelId, ms: Date.now() - started, ...out };
+    return { engine, model: modelId, ms: Date.now() - started, ...out, gatewayGenerationIds:gatewayGenerationIds(result) };
   } catch (e) {
     if (e instanceof HttpError) throw e;
     throw gatewayFailure(e, { engine, model: modelId, prompt, system });

@@ -1,0 +1,1977 @@
+{
+  "date": "2026-12-05",
+  "source": "Vercel AI Gateway public model catalog, get model endpoint data",
+  "unit": "USD per unit as returned by catalog (token or search); not maximum billed cost",
+  "verifiedUpperBounds": false,
+  "models": [
+    {
+      "modelId": "anthropic/claude-haiku-5.5",
+      "endpoints": [
+        {
+          "provider": "anthropic",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000005",
+                "min": 100001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000025",
+                "min": 100001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.00000005",
+                "min": 100001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.000000625",
+                "min": 100001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "provider": "bedrock",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 64000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000005",
+                "min": 100001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000025",
+                "min": 100001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.00000005",
+                "min": 100001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.000000625",
+                "min": 100001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "structured-output"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "specific",
+              "region": "eu",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "specific",
+              "region": "au",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "specific",
+              "region": "jp",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "provider": "claudeaws",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000005",
+                "min": 100001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000025",
+                "min": 100001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.00000005",
+                "min": 100001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.000000625",
+                "min": 100001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "vertexAnthropic",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000005",
+                "min": 100001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.0000025",
+                "min": 100001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.00000005",
+                "min": 100001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "min": 0,
+                "max": 100001
+              },
+              {
+                "cost": "0.000000625",
+                "min": 100001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "zone",
+              "region": "eu",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000055",
+                    "min": 100001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.00000275",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.000000055",
+                    "min": 100001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 100001
+                  },
+                  {
+                    "cost": "0.0000006875",
+                    "min": 100001
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "openai/gpt-6-luna",
+      "endpoints": [
+        {
+          "provider": "azure",
+          "contextTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "max": 272001
+              },
+              {
+                "cost": "0.0000002",
+                "min": 272001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000075",
+                "min": 272001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.014",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000002",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000025",
+                "min": 272001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "web-search"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "bedrock",
+          "contextTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "max": 272001
+              },
+              {
+                "cost": "0.0000002",
+                "min": 272001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000075",
+                "min": 272001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000002",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "max": 272001
+              },
+              {
+                "cost": "0.00000025",
+                "min": 272001
+              }
+            ],
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "file-input",
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.00000022",
+                    "min": 272001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000825",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000022",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000275",
+                    "min": 272001
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "provider": "openai",
+          "contextTokens": 1050000,
+          "maxOutputTokens": 128000,
+          "pricing": {
+            "prompt": "0.0000001",
+            "prompt_tiers": [
+              {
+                "cost": "0.0000001",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.0000002",
+                "min": 272001
+              }
+            ],
+            "completion": "0.0000005",
+            "completion_tiers": [
+              {
+                "cost": "0.0000005",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000075",
+                "min": 272001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000001",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.00000001",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000002",
+                "min": 272001
+              }
+            ],
+            "input_cache_write": "0.000000125",
+            "input_cache_write_tiers": [
+              {
+                "cost": "0.000000125",
+                "min": 0,
+                "max": 272001
+              },
+              {
+                "cost": "0.00000025",
+                "min": 272001
+              }
+            ],
+            "service_tiers": {
+              "flex": {
+                "prompt": "0.00000005",
+                "completion": "0.00000025",
+                "input_cache_read": "0.000000005",
+                "long_context": {
+                  "threshold": 272001,
+                  "prompt": "0.0000001",
+                  "completion": "0.000000375",
+                  "input_cache_read": "0.00000001"
+                }
+              },
+              "priority": {
+                "prompt": "0.0000002",
+                "completion": "0.000001",
+                "input_cache_read": "0.00000002",
+                "long_context": {
+                  "threshold": 272001,
+                  "prompt": "0.0000004",
+                  "completion": "0.0000015",
+                  "input_cache_read": "0.00000004"
+                }
+              }
+            },
+            "discount": 0
+          },
+          "tags": [
+            "explicit-caching",
+            "fast",
+            "file-input",
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "web-search"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.00000022",
+                    "min": 272001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000825",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000022",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000275",
+                    "min": 272001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "zone",
+              "region": "eu",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.00000022",
+                    "min": 272001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000825",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000022",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000275",
+                    "min": 272001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "zone",
+              "region": "au",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.00000022",
+                    "min": 272001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000825",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000022",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000275",
+                    "min": 272001
+                  }
+                ]
+              }
+            },
+            {
+              "scope": "zone",
+              "region": "jp",
+              "pricing": {
+                "prompt": "0.00000011",
+                "prompt_tiers": [
+                  {
+                    "cost": "0.00000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.00000022",
+                    "min": 272001
+                  }
+                ],
+                "completion": "0.00000055",
+                "completion_tiers": [
+                  {
+                    "cost": "0.00000055",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000825",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_read": "0.000000011",
+                "input_cache_read_tiers": [
+                  {
+                    "cost": "0.000000011",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000022",
+                    "min": 272001
+                  }
+                ],
+                "input_cache_write": "0.0000001375",
+                "input_cache_write_tiers": [
+                  {
+                    "cost": "0.0000001375",
+                    "min": 0,
+                    "max": 272001
+                  },
+                  {
+                    "cost": "0.000000275",
+                    "min": 272001
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "google/gemini-3.1-flash-lite",
+      "endpoints": [
+        {
+          "provider": "google",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 65000,
+          "pricing": {
+            "prompt": "0.00000025",
+            "completion": "0.0000015",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.014",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000003",
+            "audio_input_token_cost": "0.0000005",
+            "service_tiers": {
+              "priority": {
+                "prompt": "0.00000045",
+                "completion": "0.0000027",
+                "input_cache_read": "0.000000045"
+              },
+              "flex": {
+                "prompt": "0.000000125",
+                "completion": "0.00000075",
+                "input_cache_read": "0.0000000125"
+              }
+            },
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "file-input",
+            "vision",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "vertex",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 65000,
+          "pricing": {
+            "prompt": "0.00000025",
+            "completion": "0.0000015",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.014",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000003",
+            "audio_input_token_cost": "0.0000005",
+            "service_tiers": {
+              "priority": {
+                "prompt": "0.00000045",
+                "completion": "0.0000027",
+                "input_cache_read": "0.000000045"
+              },
+              "flex": {
+                "prompt": "0.000000125",
+                "completion": "0.00000075",
+                "input_cache_read": "0.0000000125"
+              }
+            },
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "file-input",
+            "vision",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.000000275",
+                "completion": "0.00000165",
+                "input_cache_read": "0.0000000275"
+              }
+            },
+            {
+              "scope": "zone",
+              "region": "eu",
+              "pricing": {
+                "prompt": "0.000000275",
+                "completion": "0.00000165",
+                "input_cache_read": "0.0000000275"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "modelId": "spacexai/grok-4.20-non-reasoning",
+      "endpoints": [
+        {
+          "provider": "vertex",
+          "contextTokens": 2000000,
+          "maxOutputTokens": 2000000,
+          "pricing": {
+            "prompt": "0.000002",
+            "completion": "0.000006",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.0000002",
+            "discount": 0
+          },
+          "tags": [
+            "tool-use",
+            "implicit-caching",
+            "file-input",
+            "vision",
+            "structured-output"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "xai",
+          "contextTokens": 2000000,
+          "maxOutputTokens": 2000000,
+          "pricing": {
+            "prompt": "0.00000125",
+            "prompt_tiers": [
+              {
+                "cost": "0.00000125",
+                "min": 0,
+                "max": 200001
+              },
+              {
+                "cost": "0.0000025",
+                "min": 200001
+              }
+            ],
+            "completion": "0.0000025",
+            "completion_tiers": [
+              {
+                "cost": "0.0000025",
+                "min": 0,
+                "max": 200001
+              },
+              {
+                "cost": "0.000005",
+                "min": 200001
+              }
+            ],
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0.005",
+            "x_search_post": "0.005",
+            "x_search_user": "0.01",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.0000002",
+            "input_cache_read_tiers": [
+              {
+                "cost": "0.0000002",
+                "min": 0,
+                "max": 200001
+              },
+              {
+                "cost": "0.0000004",
+                "min": 200001
+              }
+            ],
+            "service_tiers": {
+              "priority": {
+                "prompt": "0.0000025",
+                "completion": "0.000005",
+                "input_cache_read": "0.0000004",
+                "long_context": {
+                  "threshold": 200001,
+                  "prompt": "0.000005",
+                  "completion": "0.00001",
+                  "input_cache_read": "0.0000008"
+                }
+              }
+            },
+            "discount": 0
+          },
+          "tags": [
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "file-input",
+            "web-search",
+            "structured-output"
+          ],
+          "regionalPrices": []
+        }
+      ]
+    },
+    {
+      "modelId": "deepseek/deepseek-v4.1-flash",
+      "endpoints": [
+        {
+          "provider": "alibaba",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "pricing": {
+            "prompt": "0.00000015",
+            "completion": "0.0000006",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0,
+            "peak_pricing": {
+              "multiplier": 2,
+              "windows": [
+                {
+                  "start_minute_utc": 0,
+                  "end_minute_utc": 840
+                }
+              ]
+            }
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "baseten",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 32768,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000007",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.0000003",
+                "completion": "0.0000012",
+                "input_cache_read": "0.000000007"
+              }
+            }
+          ]
+        },
+        {
+          "provider": "deepinfra",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000014",
+            "completion": "0.00000042",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.0000000042",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "deepseek",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "pricing": {
+            "prompt": "0.00000015",
+            "completion": "0.0000006",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0,
+            "peak_pricing": {
+              "multiplier": 2,
+              "windows": [
+                {
+                  "start_minute_utc": 60,
+                  "end_minute_utc": 240,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "start_minute_utc": 360,
+                  "end_minute_utc": 600,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                }
+              ],
+              "holiday_calendar": "cn"
+            }
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "digitalocean",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000006",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "fireworks",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000006",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000045",
+                "completion": "0.0000018",
+                "input_cache_read": "0.000000009"
+              }
+            }
+          ]
+        },
+        {
+          "provider": "inference-net",
+          "contextTokens": 1040000,
+          "maxOutputTokens": 384000,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.000001",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000007",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "modal",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000003",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "morph",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.000000022",
+            "completion": "0.0000004",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000004",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "novita",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 393216,
+          "pricing": {
+            "prompt": "0.00000015",
+            "completion": "0.0000006",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "parasail",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000006",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "pareto",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "pricing": {
+            "prompt": "0.000000075",
+            "completion": "0.0000003",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.0000000015",
+            "discount": 0,
+            "peak_pricing": {
+              "multiplier": 2,
+              "windows": [
+                {
+                  "start_minute_utc": 60,
+                  "end_minute_utc": 240,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "start_minute_utc": 360,
+                  "end_minute_utc": 600,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                }
+              ]
+            }
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "particle",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000005",
+            "completion": "0.0000009",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": [
+            {
+              "scope": "zone",
+              "region": "us",
+              "pricing": {
+                "prompt": "0.00000005",
+                "completion": "0.0000009",
+                "input_cache_read": "0.000000003"
+              }
+            }
+          ]
+        },
+        {
+          "provider": "relace",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000012",
+            "completion": "0.0000005",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "runinfra",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000014",
+            "completion": "0.00000058",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000003",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "runware",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000023",
+            "completion": "0.00000091",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000015",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "tool-use",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "tencent",
+          "contextTokens": 1000000,
+          "maxOutputTokens": 384000,
+          "pricing": {
+            "prompt": "0.00000015",
+            "completion": "0.0000006",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000003",
+            "discount": 0,
+            "peak_pricing": {
+              "multiplier": 2,
+              "windows": [
+                {
+                  "start_minute_utc": 60,
+                  "end_minute_utc": 240,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                },
+                {
+                  "start_minute_utc": 360,
+                  "end_minute_utc": 600,
+                  "days_of_week": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ]
+                }
+              ]
+            }
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "togetherai",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000006",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "vertex",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.0000003",
+            "completion": "0.0000012",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.00000003",
+            "discount": 0
+          },
+          "tags": [
+            "implicit-caching",
+            "reasoning",
+            "structured-output",
+            "tool-use",
+            "vision",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        },
+        {
+          "provider": "wafer",
+          "contextTokens": 1048576,
+          "maxOutputTokens": 1048576,
+          "pricing": {
+            "prompt": "0.00000019",
+            "completion": "0.00000065",
+            "image": "0",
+            "image_output": "0",
+            "web_search": "0",
+            "internal_reasoning": "0",
+            "input_cache_read": "0.000000012",
+            "discount": 0
+          },
+          "tags": [
+            "reasoning",
+            "tool-use",
+            "implicit-caching",
+            "vision",
+            "structured-output",
+            "open-weights"
+          ],
+          "regionalPrices": []
+        }
+      ]
+    }
+  ]
+}

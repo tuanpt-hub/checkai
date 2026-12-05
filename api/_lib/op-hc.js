@@ -3,6 +3,7 @@ import { rest, rpc } from './supabase.js';
 import { requireUser } from './auth.js';
 import { planProbes, drainStages, probeBatchSize, canFinalize, retryDelay, usageNumbers, summarizeUsage, monitorAlerts, summarizeMonitorSample } from './hc-reliability.js';
 import { MODEL_OPTIONS, PRICING_DATE } from './model-options.js';
+import { summarizeBudgetEvidence,summarizeGenerationCoverage } from './hc-cost-evidence.js';
 import { limitIp } from './intake.js';
 import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
@@ -419,26 +420,50 @@ export const monitor = route(async(req,res)=>{
   const ids=jobs.map(j=>j.hc_id).filter(id=>/^[0-9a-f-]{36}$/i.test(id));
   const checks=ids.length?must(await rest('GET','health_checks?id=in.('+ids.join(',')+')&select=id,calls_used,calls_limit,finished_at')):[];
   const byId=new Map(checks.map(h=>[h.id,h]));
+  // Optional schema: an old deployment remains readable until migrations are approved.
+  const budgetRows=new Map(),ledger=new Map();
+  let budgetAvailable=false;
+  if(ids.length){
+   try{
+    const br=await rest('GET','health_checks?id=in.('+ids.join(',')+')&select=id,budget_limit_microusd,budget_reserved_microusd');
+    if(rows(br)&&br.json.every(h=>Object.hasOwn(h,'budget_limit_microusd')&&Object.hasOwn(h,'budget_reserved_microusd'))){
+     for(const h of br.json)budgetRows.set(h.id,h);
+     budgetAvailable=true;
+     const guarded=br.json.filter(h=>h.budget_limit_microusd!==null).map(h=>h.id);
+     if(guarded.length)for(let offset=0;offset<10000;offset+=500){
+      const lr=await rest('GET','hc_budget_reservations?hc_id=in.('+guarded.join(',')+')&select=hc_id,attempt_id,upper_microusd&order=attempt_id.asc&limit=500&offset='+offset);
+      if(!rows(lr)){budgetAvailable=false;break;}
+      for(const entry of lr.json){if(!ledger.has(entry.hc_id))ledger.set(entry.hc_id,[]);ledger.get(entry.hc_id).push(entry);}
+      if(lr.json.length<500)break;
+      if(offset===9500)budgetAvailable=false;
+     }
+    }
+   }catch{budgetAvailable=false;}
+  }
   const usage=new Map(), mail=new Map();
-  let usageAvailable=true,mailAvailable=true;
+  let usageAvailable=true,mailAvailable=true,traceAvailable=process.env.HC_GATEWAY_TRACE_ENABLED==='1';
   if(ids.length){
     const mr=await rest('GET','hc_mail_outbox?hc_id=in.('+ids.join(',')+')&select=hc_id,status,attempts');
     if(rows(mr))for(const m of mr.json)mail.set(m.hc_id,m);else mailAvailable=false;
     for(let offset=0;offset<10000;offset+=500){
-      const ur=await rest('GET','hc_usage_events?hc_id=in.('+ids.join(',')+')&select=id,hc_id,engine,model,input_tokens,output_tokens,searches&order=id.asc&limit=500&offset='+offset);
+      const path='hc_usage_events?hc_id=in.('+ids.join(',')+')&select=id,hc_id,engine,model,input_tokens,output_tokens,searches';
+      const page='&order=id.asc&limit=500&offset='+offset;
+      let ur=await rest('GET',path+(traceAvailable?',gateway_generation_ids':'')+page);
+      if(traceAvailable&&!rows(ur)){traceAvailable=false;ur=await rest('GET',path+page);}
       if(!rows(ur)){usageAvailable=false;break;}
       for(const u of ur.json){if(!usage.has(u.hc_id))usage.set(u.hc_id,[]);usage.get(u.hc_id).push(u);}
       if(ur.json.length<500)break;
       if(offset===9500)usageAvailable=false;
     }
   }
-  const snapshot=jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null}));
-  ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,jobs:snapshot,sample:summarizeMonitorSample(snapshot),health:monitorAlerts(snapshot,Date.now(),{usageAvailable,mailAvailable})});
+  const snapshot=jobs.map(j=>({id:j.hc_id,status:j.status,failures:j.failures,errorCode:j.error_code,createdAt:j.created_at,nextRun:j.next_run,lockUntil:j.lock_until,callsUsed:byId.get(j.hc_id)?.calls_used??null,callsLimit:byId.get(j.hc_id)?.calls_limit??null,finishedAt:byId.get(j.hc_id)?.finished_at??null,usage:usageAvailable?summarizeUsage(usage.get(j.hc_id)||[],MODEL_OPTIONS):null,mail:mailAvailable?(mail.get(j.hc_id)||null):null,budget:budgetAvailable?summarizeBudgetEvidence(budgetRows.get(j.hc_id),ledger.get(j.hc_id)||[]):{state:'unavailable'},generationCoverage:usageAvailable&&traceAvailable?summarizeGenerationCoverage(usage.get(j.hc_id)||[]):null}));
+  ok(res,{scope:'latest_100',pricingDate:PRICING_DATE,usageAvailable,mailAvailable,budgetAvailable,traceAvailable,jobs:snapshot,sample:summarizeMonitorSample(snapshot),health:monitorAlerts(snapshot,Date.now(),{usageAvailable,mailAvailable})});
 });
 
 function usageRecord(result){
  const u=usageNumbers(result);
- return {input_tokens:u.inputTokens,output_tokens:u.outputTokens,searches:u.searches};
+ return {input_tokens:u.inputTokens,output_tokens:u.outputTokens,searches:u.searches,
+  ...(process.env.HC_GATEWAY_TRACE_ENABLED==='1'?{gateway_generation_ids:Array.isArray(result.gatewayGenerationIds)?result.gatewayGenerationIds:[]}:{})};
 }
 async function saveUsage(event){
  try{
