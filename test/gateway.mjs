@@ -77,3 +77,6 @@ console.log('Gateway final grounding and unknown usage checks passed.');
 
 assert.equal(gatewaySearchSteps('2'),2);assert.equal(gatewaySearchSteps(3),3);assert.equal(gatewaySearchSteps('99'),3);assert.equal(gatewaySearchSteps(undefined),3);
 console.log('Opt-in SDK search step bound passed (not a native search count cap).');
+
+const traced=await askGateway('openai',{prompt:'fixture',web:false},async()=>({text:'fixture',steps:[{providerMetadata:{gateway:{generationId:'gen_fixture_1'}}}],providerMetadata:{gateway:{generationId:'gen_fixture_2'}}}));
+assert.deepEqual(traced.gatewayGenerationIds,['gen_fixture_1','gen_fixture_2']);

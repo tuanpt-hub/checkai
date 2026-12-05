@@ -38,6 +38,7 @@ jobs:
           done
           # Review candidate is applied only to this disposable database.
           psql -X -v ON_ERROR_STOP=1 -f docs/sql/hc-budget-guard-candidate.sql
+          psql -X -v ON_ERROR_STOP=1 -f docs/sql/hc-generation-trace-candidate.sql
           psql -X -v ON_ERROR_STOP=1 -f test/hc-budget-db.sql
           bash test/hc-budget-concurrency.sh | tee /tmp/hc-db-budget.log
           psql -X -v ON_ERROR_STOP=1 -f test/hc-db-acceptance.sql

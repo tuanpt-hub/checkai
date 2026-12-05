@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {gatewayGenerationIds,summarizeBudgetEvidence,summarizeGenerationCoverage} from '../api/_lib/hc-cost-evidence.js';
+const meta=id=>({providerMetadata:{gateway:{generationId:id}}});
+assert.deepEqual(gatewayGenerationIds({...meta('gen_2'),steps:[meta('gen_1'),meta('gen_2'),meta('invalid / id'),{response:{id:'msg_123'}}]}),['gen_1','gen_2']);
+assert.deepEqual(gatewayGenerationIds({response:{id:'msg_123'}}),[]);
+const row={budget_limit_microusd:5000000,budget_reserved_microusd:2000000};
+const ledger=[{attempt_id:'attempt1',upper_microusd:1000000},{attempt_id:'attempt2',upper_microusd:1000000}];
+assert.deepEqual(summarizeBudgetEvidence(row,ledger),{state:'reserved',limitMicrousd:5000000,reservedMicrousd:2000000,remainingMicrousd:3000000,reservations:2,billedMicrousd:null});
+assert.equal(summarizeBudgetEvidence(row,ledger.slice(0,1)).state,'mismatch');
+assert.equal(summarizeBudgetEvidence(row,[ledger[0],ledger[0]]).state,'invalid');
+assert.equal(summarizeBudgetEvidence({...row,budget_reserved_microusd:5000001},ledger).state,'invalid');
+assert.equal(summarizeBudgetEvidence(row,null).state,'unavailable');
+assert.equal(summarizeBudgetEvidence({},[]).state,'unavailable');
+assert.equal(summarizeBudgetEvidence({budget_limit_microusd:null,budget_reserved_microusd:0},[]).state,'unbudgeted');
+assert.deepEqual(summarizeGenerationCoverage([{gateway_generation_ids:['gen_1','gen_2']},{gateway_generation_ids:['gen_2']},{}]),{usageEvents:3,eventsWithReferences:2,distinctGenerationIds:2,billedMicrousd:null});
+assert.equal(summarizeGenerationCoverage(null),null);
+console.log('HC_COST_EVIDENCE_PASS: metadata references, reservation reconciliation, missing data and no invoice inference');
