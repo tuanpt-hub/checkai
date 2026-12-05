@@ -105,3 +105,6 @@ PR92 merged 3aaa81b3, all five CI PASS. Production read-only check HTTP 200, fiv
 
 ## Controlled Search adapter contracts (2026-12-05)
 PR93 all five CI pass; Regression log 47514336261 confirms expected 29/30 valid fixture outputs, 6 search attempts, 30 model attempts. Add Brave web-search and pinned one-provider Gateway text-only protocol contracts with explicitly injected fake transports. Brave public reference USD 0.03 for six requests; no account-specific price guarantee. Live transport, contract proof and release gate remain blocked; no new keys or paid calls. See docs/hc-controlled-adapter-release-gate.md.
+
+## Bounded HTTP acceptance and cost-cap decision (2026-12-05)
+PR94 merged d7afe484 with 5/5 CI PASS. Adapter fixture contract 47514775959 logged six searches, 30 model fixtures, 30 valid answers. Candidate implements a loopback-only streaming transport and local HTTP tests for redirect, 429, timeout, invalid content/UTF-8 and decoded body cap (gzip and chunked). No vendor requests or credentials. Document precise provider confirmation questions and freeze further speculative work on hard cap until the external billing proof or explicit revised authorization is available. See docs/hc-cost-cap-support-questions.md.
