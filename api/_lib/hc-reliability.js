@@ -61,3 +61,24 @@ export function monitorAlerts(jobs,now=Date.now(),{usageAvailable=true,mailAvail
  if(!usageAvailable)push('usage_unavailable','warning',null);
  return {scope:'latest_100',ready:ready.length,finished:finished.length,failed,alerts};
 }
+
+// Sample only: completed and failed jobs have no expected in-flight usage writes.
+export function summarizeMonitorSample(jobs){
+ const terminal=jobs.filter(j=>['done','failed'].includes(j.status));
+ let logicalCalls=0,events=0,pricedEvents=0,estimatedUsd=0,unreconciledJobs=0,unknownJobs=0;
+ const durations=[];
+ for(const j of terminal){
+  const calls=j.callsUsed, u=j.usage;
+  if(Number.isFinite(calls)&&calls>=0)logicalCalls+=calls;
+  if(!u||!Number.isFinite(calls)||calls<0){unknownJobs++;continue;}
+  events+=u.events;pricedEvents+=u.pricedEvents;
+  if(Number.isFinite(u.estimatedUsd))estimatedUsd+=u.estimatedUsd;
+  if(calls!==u.events||u.pricedEvents!==u.events)unreconciledJobs++;
+ }
+ for(const j of terminal.filter(j=>j.status==='done')){
+  const t=Date.parse(j.finishedAt)-Date.parse(j.createdAt);if(Number.isFinite(t)&&t>=0)durations.push(t);
+ }
+ durations.sort((a,b)=>a-b);
+ const median=durations.length?(durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2:null;
+ return {scope:'latest_100_terminal',terminalJobs:terminal.length,logicalCalls,events,pricedEvents,estimatedUsd:pricedEvents?estimatedUsd:null,unreconciledJobs,unknownJobs,completedDurationSamples:durations.length,medianDurationMs:median};
+}

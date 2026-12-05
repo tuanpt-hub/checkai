@@ -281,3 +281,6 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 @media(prefers-reduced-motion:reduce){.hc-layout .cell.run,.hc-layout .k-dot,.hc-layout .pbar i{animation:none!important;transition:none!important}}
 /* U08: remove screen layout constraints from printable report, keep long sections splittable. */
 @media print{.hc-report-layout .k-page{min-height:0;overflow:visible;background:#fff!important}.hc-report-layout .k-main{width:auto;max-width:none;padding:0}.hc-report-layout .r-sec{break-inside:auto}.hc-report-layout .r-h2,.hc-report-layout h3{break-after:avoid}.hc-report-layout .r-todo-i{break-inside:avoid}.hc-report-layout p{orphans:3;widows:3}.hc-report-layout .ds-skip{display:none!important}}
+
+/* Printable report must not clip long excerpts or retain dark screen decorations. */
+@media print{.hc-report-layout .k-page::before,.hc-report-layout .k-page::after{display:none!important}.hc-report-layout .r-quote{break-inside:auto!important;page-break-inside:auto!important}.hc-report-layout .r-quote blockquote{overflow-wrap:anywhere;max-height:none;overflow:visible}.hc-report-layout .r-quote summary{break-after:avoid}.hc-report-layout .r-gauge-box,.hc-report-layout .r-kpi{break-inside:avoid}}

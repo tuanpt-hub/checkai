@@ -27,7 +27,7 @@ try{
   const res=await fetch('http://127.0.0.1:'+f.ports.supabase+'/rest/v1/'+table+'?limit=1',{headers:{apikey:'sb_secret_test'}});
   assert.equal(res.status,404,'missing-table fixture: '+table);
  }
- assert.equal((await call('/api/hc')).data.open,false);
+ const unavailable=await call('/api/hc');assert.equal(unavailable.data.open,false);assert.equal(unavailable.data.admission,'unavailable');
  const blocked=await call('/api/hc?op=start',form);
  assert.equal(blocked.status,503);assert.equal(blocked.data.error.code,'queue_unavailable');
  assert.equal(f.db.health_checks.size,0);
@@ -52,7 +52,7 @@ try{
  assert.ok(job,'atomic admission enqueued job');
  // Pause admissions without stopping already admitted work.
  process.env.HC_ADMISSION_PAUSED='1';
- assert.equal((await call('/api/hc')).data.open,false);
+ const paused=await call('/api/hc');assert.equal(paused.data.open,false);assert.equal(paused.data.admission,'paused');
  nt.sent.rejectRecipientOnce=mailTo;
  let recoveredLease=false,retriedMail=false;
  const deadline=Date.now()+45000;
@@ -95,6 +95,9 @@ try{
  assert.equal((await tick()).status,200);
  await sleep(150);
  assert.equal(nt.sent.emails.filter(m=>m.to.includes(mailTo)&&/\/r\//.test(m.text)).length,1);
+ h.report_revoked=true;
+ const revoked=await call('/api/hc?op=progress',{token});assert.equal(revoked.status,410);assert.equal(revoked.data.error.code,'report_expired');
+ h.report_revoked=false;
  console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail retry, expired lease recovery, drain and tick authorization');
 }finally{
  server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();

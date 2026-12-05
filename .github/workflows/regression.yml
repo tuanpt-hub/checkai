@@ -43,6 +43,18 @@ jobs:
           python -u test/ui-design-system.py 2>&1 | tee /tmp/ui-design-system.log
           design=${PIPESTATUS[0]}
           exit $((landing != 0 || site != 0 || operations != 0 || design != 0))
+      - name: Public background customer journey
+        shell: bash
+        run: |
+          set -euo pipefail
+          PORT=3101 FAKE_SITE_PORT=3198 HC_BACKGROUND_ENABLED=1 HC_ADMISSION_PAUSED=0 HC_WORKER_DRAIN=0 HC_WORKER_BATCH_SIZE=4 HC_ENGINES=claude,openai,gemini AI_GATEWAY_API_KEY='' JOBS_SECRET=fixture-background-tick-0123456789 npm run dev:fake > /tmp/fake_background.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3101/site/kiem-tra.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3101/site/kiem-tra.html >/dev/null
+          python -u test/ui-hc-background.py | tee /tmp/ui-hc-background.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,6 +64,8 @@ jobs:
             /tmp/ui-landing.log
             /tmp/ui-site.log
             /tmp/ui-hc-operations.log
+            /tmp/fake_background.log
+            /tmp/ui-hc-background.log
             /tmp/ui-design-system.log
             /tmp/site_*.png
             /tmp/site_*.pdf

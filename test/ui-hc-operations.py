@@ -10,11 +10,14 @@ with sync_playwright() as p:
         page = browser.new_page(viewport={"width": width, "height": height})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.route("**/api/hc?op=monitor", lambda route: route.fulfill(status=200, json={"jobs": jobs, "health": {"alerts": [{"code": "quota_violation", "severity": "critical", "count": 1}, {"code": "usage_unavailable", "severity": "warning", "count": None}]}}))
+        page.route("**/api/hc?op=monitor", lambda route: route.fulfill(status=200, json={"jobs": jobs, "sample": {"terminalJobs": 2, "events": 2, "logicalCalls": 11, "pricedEvents": 1, "estimatedUsd": 0.0123, "unreconciledJobs": 1, "unknownJobs": 1, "medianDurationMs": 1000, "completedDurationSamples": 1}, "health": {"alerts": [{"code": "quota_violation", "severity": "critical", "count": 1}, {"code": "usage_unavailable", "severity": "warning", "count": None}]}}))
         page.goto(BASE + "/hc-operations.html")
         expect(page.locator("#status")).to_contain_text("Cập nhật")
         expect(page.locator("#jobs tr")).to_have_count(2)
         expect(page.locator("#alerts")).to_be_visible()
+        expect(page.locator("#sample")).to_contain_text("Usage 2/11")
+        expect(page.locator("#sample")).to_contain_text("Job thiếu đối soát: 2")
+        expect(page.locator("#sample")).to_contain_text("không phải hóa đơn")
         expect(page.locator("#alert-list")).to_contain_text("Vượt hạn mức AI: 1")
         expect(page.locator("#alert-list")).to_contain_text("Không đủ dữ liệu usage")
         expect(page.locator("#status")).to_have_attribute("data-state", "success")
@@ -39,6 +42,7 @@ with sync_playwright() as p:
         expect(page.locator("#status")).to_contain_text("Chỉ quản trị viên")
         expect(page.locator("#status")).to_have_attribute("data-state", "error")
         expect(page.locator("#alerts")).to_be_hidden()
+        expect(page.locator("#sample")).to_be_hidden()
         expect(page.locator("#empty")).to_be_hidden()
         expect(page.locator("#jobs tr")).to_have_count(0)
         assert not errors, errors

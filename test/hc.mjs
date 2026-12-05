@@ -6,6 +6,18 @@ const fixtureRows=[{qid:'B1',url:'https://fixture.example',cited:false},{qid:'B2
 const fixtureReport=buildReport(citationFixture,fixtureRows,{});
 assert.deepEqual(fixtureReport.citation,{k:1,n:4,rate:.25,found:3,method:'source_marked_cited'});
 assert.equal(fixtureReport.v,2);
+assert.equal(fixtureReport.recognition.rate,null);
+assert.equal(fixtureReport.accuracy.avg,null);
+assert.match(fixtureReport.actions[0],/Chưa đủ dữ liệu/);
+const rawReport=buildReport({...citationFixture,engines:['openai','claude']},[
+ {engine:'openai',qid:'B1',text:'one'},{engine:'openai',qid:'B2',text:'two'},{engine:'claude',qid:'B1',text:'three'},
+ {engine:'claude',qid:'B1',text:'duplicate'},{engine:'claude',qid:'INVALID',text:'invalid'}
+],{openai:{B1:{knows:true,accuracy:1.249},B2:{knows:true,accuracy:1.249}},claude:{B1:{knows:true,accuracy:1.349},INVALID:{knows:true,accuracy:4}}});
+assert.deepEqual(rawReport.coverage,{expected:12,answered:3,judged:3});
+assert.equal(rawReport.accuracy.avg,1.3,'round raw judgments only once');
+assert.equal(rawReport.recognition.n,3);
+assert.equal(buildReport(citationFixture,[],{}).recognition.rate,null);
+console.log('Report quality: valid unique questions, missing data and raw score aggregation passed.');
 
 import { startFakes, startFakeSite, startFakeNotify, USERS } from './fakes.js';
 import { startServer } from '../scripts/dev.js';

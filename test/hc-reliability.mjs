@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,probeBatchSize,drainStages,retryDelay,usageNumbers,summarizeUsage,monitorAlerts} from '../api/_lib/hc-reliability.js';
+import {planProbes,probeBatchSize,drainStages,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -52,3 +52,8 @@ count=0;await drainStages(async()=>{count++;return true;},{deadline:95000,now:()
 const incomplete=summarizeUsage([{...measured,searches:null,input_tokens:null}],catalog);
 assert.equal(incomplete.missingSearchEvents,1);assert.equal(incomplete.missingTokenEvents,1);assert.equal(incomplete.estimatedUsd,null);
 console.log('Bounded drain, batch cap and incomplete usage coverage passed.');
+
+const sample=summarizeMonitorSample([{status:'done',callsUsed:2,usage:{events:2,pricedEvents:1,estimatedUsd:.1},createdAt:ago(2000),finishedAt:ago(1000)},{status:'failed',callsUsed:3,usage:null},{status:'running',callsUsed:20,usage:null}]);
+assert.equal(sample.terminalJobs,2);assert.equal(sample.logicalCalls,5);assert.equal(sample.events,2);assert.equal(sample.pricedEvents,1);assert.equal(sample.estimatedUsd,.1);assert.equal(sample.unreconciledJobs,1);assert.equal(sample.unknownJobs,1);assert.equal(sample.medianDurationMs,1000);
+assert.equal(summarizeMonitorSample([]).estimatedUsd,null);
+console.log('Scoped terminal usage and duration sample passed.');

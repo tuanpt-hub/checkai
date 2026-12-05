@@ -94,7 +94,8 @@
     ];
     M.forEach(function (m, i) { m.i = i; m.reach = m.frac == null ? Infinity : m.frac / m.tgt; });
     var order = M.slice().sort(function (a, b) { return a.reach - b.reach || a.i - b.i; }), worst = order[0];
-    var verdict = recOk && accOk ? 'AI nhận ra và mô tả đúng ' + r.brand + '. Bước tiếp theo là đo việc AI có đề xuất bạn khi khách hỏi mua.'
+    var verdict = rec.rate == null ? 'Chưa đủ dữ liệu chấm điểm để kết luận AI nhận diện ' + r.brand + ' như thế nào.'
+      : recOk && accOk ? 'AI nhận ra và mô tả đúng ' + r.brand + '. Bước tiếp theo là đo việc AI có đề xuất bạn khi khách hỏi mua.'
       : recOk ? 'AI nhận ra ' + r.brand + ' nhưng mô tả chưa chính xác: cần chuẩn hóa dữ kiện thương hiệu.'
       : 'AI chưa nhận ra ổn định ' + r.brand + (conf.length ? ' và còn nhầm với tổ chức trùng tên.' : '.');
     var tags = function (a) { var mm = a.match(/\(tiêu chí ([^)]+)\)/); return { text: a.replace(/\s*\(tiêu chí [^)]+\)\.?$/, '.'), crit: mm ? mm[1].split(/,\s*/) : [] }; };
@@ -110,14 +111,14 @@
           '<div class="r-meta"><span class="chip r-auto">Tự động · chưa qua chuyên gia</span><span class="chip">' + nAI + ' nền tảng AI · ' + (rec.n || 0) + ' câu trả lời</span>' + (until ? '<span class="chip">Đường dẫn hiệu lực đến ' + esc(until) + '</span>' : '') + '</div>' +
           '<div class="r-actions no-print"><button class="btn" type="button" id="pdf">Tải PDF</button><button class="btn ghost" type="button" id="share">Sao chép đường dẫn</button></div>' +
         '</div>' +
-        '<div class="r-gauge-box" data-metric="' + worst.key + '">' + (worst.ok ? '<span class="r-focus">Chỉ số thấp nhất</span>' : '<span class="r-focus warn">Cần ưu tiên</span>') + gauge(worst.frac, worst.tgt, worst.lo, worst.hi, worst.vt, worst.tt, worst.label) +
+        '<div class="r-gauge-box" data-metric="' + worst.key + '">' + (worst.frac == null ? '<span class="r-focus warn">Chưa đủ dữ liệu</span>' : worst.ok ? '<span class="r-focus">Chỉ số thấp nhất</span>' : '<span class="r-focus warn">Cần ưu tiên</span>') + gauge(worst.frac, worst.tgt, worst.lo, worst.hi, worst.vt, worst.tt, worst.label) +
           '<b>' + esc(worst.label) + '</b><span>' + esc(worst.sub) + '</span>' +
           '<span class="r-legend"><i class="tg"></i>mục tiêu' + (worst.lo != null ? ' <i class="ci"></i>khoảng tin cậy' : '') + '</span></div>' +
       '</section>' +
 
       /* 2. Ba chỉ số */
       '<section class="r-sec"><span class="tag">01 · Chỉ số chính</span><h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
-        order.map(function (m) { return ({ rec: '<div class="card r-kpi" data-metric="rec"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5, rec.rate) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>', acc: '<div class="card r-kpi" data-metric="acc"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5, acc.avg) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>', cit: '<div class="card r-kpi" data-metric="cit"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. ' + (cit.method==='source_marked_cited' ? 'Chỉ tính nguồn được hệ thống đánh dấu trích dẫn; tìm thấy nguồn: '+(cit.found||0)+'/'+(cit.n||0)+'. Chưa xác minh từng nguồn độc lập.' : 'Phương pháp cũ có thể gồm nguồn tìm thấy nhưng chưa được trích dẫn.') + '</p></div>' })[m.key]; }).join('') +
+        order.map(function (m) { return ({ rec: '<div class="card r-kpi" data-metric="rec"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5, rec.rate) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>', acc: '<div class="card r-kpi" data-metric="acc"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5, acc.avg) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>', cit: '<div class="card r-kpi" data-metric="cit"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (cit.rate == null ? '<span class="r-st warn">Chưa đủ dữ liệu</span>' : citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. ' + (cit.method==='source_marked_cited' ? 'Chỉ tính nguồn được hệ thống đánh dấu trích dẫn; tìm thấy nguồn: '+(cit.found||0)+'/'+(cit.n||0)+'. Chưa xác minh từng nguồn độc lập.' : 'Phương pháp cũ có thể gồm nguồn tìm thấy nhưng chưa được trích dẫn.') + '</p></div>' })[m.key]; }).join('') +
       '</div></section>' +
 
       /* 3. So sánh nền tảng */
@@ -163,16 +164,31 @@
         '<div class="card r-method"><span class="tag">Phương pháp</span><ul>' +
           '<li>6 câu hỏi về chính thương hiệu, gửi tới ' + nAI + ' nền tảng AI có bật tìm kiếm web.</li>' +
           '<li>Mỗi câu trả lời được AI giám khảo chấm theo dữ kiện trên website chính thức (nhận ra đúng, mô tả đúng 0–4, nhầm lẫn).</li>' +
-          '<li>Khoảng tin cậy 95% tính theo phương pháp Wilson trên ' + (rec.n || 0) + ' câu trả lời.</li>' +
+          '<li>Khoảng tin cậy 95% Wilson trên ' + (rec.n || 0) + ' câu trả lời chỉ mang tính mô tả; các câu hỏi và nền tảng có thể tương quan, không phải mẫu ngẫu nhiên độc lập.</li>' +
           '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li></ul>' +
           (r.coverage ? '<p>Độ phủ dữ liệu: ' + esc(r.coverage.answered) + '/' + esc(r.coverage.expected) + ' câu trả lời; đã chấm ' + esc(r.coverage.judged) + ' câu. ' + (r.coverage.judged < r.coverage.expected ? 'Kết quả chưa đầy đủ, cần thận trọng khi diễn giải.' : '') + '</p>' : '') + '<p>' + esc(r.caveat) + '</p></div>' +
         '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.625rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
       '</section>' +
       '<p class="print-only" style="font-size:10pt;color:#4f5f7d">brand.ai.vn – dịch vụ AI Brand Readiness của NetSpace. Báo cáo trực tuyến: ' + esc(location.origin + location.pathname) + '</p>';
-    document.getElementById('pdf').addEventListener('click', function () {
-      var t = document.title; document.title = 'AI-Health-Check-' + String(r.brand).replace(/[^\p{L}\p{N}]+/gu, '-') + '-' + new Date(r.date).toISOString().slice(0, 10);
-      document.querySelectorAll('details').forEach(function (d) { d.open = true; });
-      window.print(); setTimeout(function () { document.title = t; }, 1000);
+    // Also support native Ctrl+P and restore the customer's expanded/collapsed state.
+    var printState=null;
+    function preparePrint(){
+      if(printState)return;
+      var details=Array.from(root.querySelectorAll('details'));
+      printState={title:document.title,details:details.map(function(d){return {node:d,open:d.open};})};
+      document.title='AI-Health-Check-'+String(r.brand).replace(/[^\p{L}\p{N}]+/gu,'-')+'-'+new Date(r.date).toISOString().slice(0,10);
+      details.forEach(function(d){d.open=true;});
+    }
+    function restorePrint(){
+      if(!printState)return;
+      printState.details.forEach(function(d){d.node.open=d.open;});
+      document.title=printState.title;printState=null;
+    }
+    window.addEventListener('beforeprint',preparePrint);
+    window.addEventListener('afterprint',restorePrint);
+    document.getElementById('pdf').addEventListener('click',function(){
+      preparePrint();
+      try{window.print();}catch(e){restorePrint();throw e;}
     });
     document.getElementById('share').addEventListener('click', function () { var b = this, u = location.origin + location.pathname; navigator.clipboard.writeText(u).then(function () { b.textContent = 'Đã sao chép'; }, function () { b.textContent = u; }); });
   }
