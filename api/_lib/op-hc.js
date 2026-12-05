@@ -14,9 +14,16 @@ import { ogPng } from './og.js';
 import { ask, PROBE_SYSTEM, MODELS } from './providers.js';
 import { judgeOrWrite } from './judge.js';
 import { strictBudgetMode, budgetRequired, budgetError, reserveBudgetedAttempt } from './hc-budget.js';
-const admissionPaused=()=>process.env.HC_ADMISSION_PAUSED==='1'||strictBudgetMode();
+import { softCanaryMode,softCanaryMatches,assertSoftCanarySpend } from './hc-soft-canary.js';
+const admissionPaused=()=>process.env.HC_ADMISSION_PAUSED==='1'||strictBudgetMode()||softCanaryMode();
 async function chargeHcAttempt(hc,lease,request){
  if(budgetRequired(hc))return reserveBudgetedAttempt(hc,lease,request);
+ // Re-read usage for every new attempt (including fallback). In-flight calls
+ // may finish above the threshold; do not claim that this is a hard cap.
+ if(softCanaryMode()){
+  await assertSoftCanarySpend(hc,lease,request);
+  await assertWorkerLease(hc.id,lease);
+ }
  return takeCall(hc.id,request.stage);
 }
 import { normalizeTarget } from './safe-fetch.js';
@@ -388,6 +395,10 @@ async function runHealthCheckWorker({deadline=Infinity}={}){
   try{
     const hc=must(await rest('GET','health_checks?id=eq.'+job.hc_id+'&select=*'))[0];
     if(!hc||hc.status!=='running'){await patch({status:hc?.status==='done'?'done':'failed',lock_until:null,lease_id:null});return;}
+    // Do not dispatch unrelated jobs while an explicit one-job canary is armed.
+    if(softCanaryMode()&&!softCanaryMatches(hc.id)){
+      await patch({status:'queued',lock_until:null,lease_id:null,next_run:new Date(Date.now()+60000).toISOString()});return false;
+    }
     if(Date.parse(hc.session_expires_at)<=Date.now())throw new HttpError(410,'session_expired','Expired job');
     // Drain cheap stages while retaining the full judgment window and a persistence reserve.
     const defer=async()=>{await patch({status:'queued',lock_until:null,lease_id:null});return false;};

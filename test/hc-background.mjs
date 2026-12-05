@@ -125,6 +125,20 @@ try{
  assert.equal([...f.db.hc_usage_events.values()].filter(u=>u.hc_id===guardedId).length,0);
  assert.equal([...f.db.health_check_answers.values()].filter(a=>a.hc_id===guardedId).length,0);
  console.log('HC_BUDGET_BACKGROUND_FAIL_CLOSED_PASS');
+ // Seed a separate synthetic job at the soft stop; no provider can be called.
+ const softId=randomUUID(),soft={id:softId,brand:'NetCMS',domain:'netcms.vn',website:form.website,email:'soft-fixture@example.invalid',status:'running',engines:['claude','openai','gemini','grok','deepseek'],calls_limit:45,calls_used:1,session_expires_at:new Date(Date.now()+3600000).toISOString(),scan:{}};
+ const softJob={hc_id:softId,status:'queued',created_at:stamp,next_run:stamp,lease_id:null,lock_until:null,failures:0};
+ f.db.health_checks.set(softId,soft);f.db.hc_background_jobs.set(softId,softJob);
+ const usageId=randomUUID();f.db.hc_usage_events.set(usageId,{id:usageId,hc_id:softId,engine:'grok',model:'spacexai/grok-4.20-non-reasoning',input_tokens:2000000,output_tokens:0,searches:0});
+ process.env.HC_SOFT_CANARY_ID=softId;
+ const softDeadline=Date.now()+5000;
+ while(softJob.status!=='failed'&&Date.now()<softDeadline){assert.equal((await tick()).status,200);await sleep(100);}
+ assert.equal(softJob.status,'failed');assert.equal(softJob.error_code,'budget_soft_stop');assert.equal(soft.calls_used,1);
+ assert.equal([...f.db.health_check_answers.values()].filter(a=>a.hc_id===softId).length,0);
+ assert.equal([...f.db.hc_usage_events.values()].filter(a=>a.hc_id===softId).length,1);
+ assert.equal(f.db.hc_mail_outbox.has(softId),false);
+ delete process.env.HC_SOFT_CANARY_ID;
+ console.log('HC_SOFT_CANARY_BACKGROUND_STOP_PASS: no new calls, answers or email after threshold');
  console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail retry, expired lease recovery, drain and tick authorization');
 }finally{
  server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();
