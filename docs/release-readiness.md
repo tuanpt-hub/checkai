@@ -114,3 +114,7 @@ Owner chose B, accepted residual overshoot risk, target $5 and early stop $2. PR
 
 ## O09–O12 post-canary cost and release follow-up (2026-12-05)
 NetCMS complete 30/30, 35 calls, email sent, 181.72s, component cost $1.08260665, guarded estimate $1.6532583125, invoice unknown. Candidate opt-in HC-only DeepSeek result count 4, component accounting including partial events, regression tests and post-canary acceptance record. No live AI, production config change or reopening. See docs/hc-post-canary-acceptance.md.
+
+
+## O09–O12 follow-up after PR98 merge (2026-12-05)
+PR98 merged 0a12a0a525b6ec4c15f5cbca9f94af2d67f122da; production auto-deployed exact SHA and remained paused. Read-only checks and cost sensitivity show measured search cost alone above $0.50 target. Follow-up separates missing/extra usage rows, exposes measured per-engine components and includes pure offline sensitivity helper. See docs/hc-release-followup-2026-12-05.md. Actual billed cost, paid paired test, public browser journey, restore and launch approval remain outstanding.

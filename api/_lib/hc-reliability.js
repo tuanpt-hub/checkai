@@ -45,11 +45,11 @@ export function hcSearchOptions(engine,env=process.env){
 // Estimates use the repository catalog; unavailable measurements are not zero.
 export function summarizeUsage(events,catalog){
  let input=0,output=0,searches=0,estimate=0,priced=0,missingSearchEvents=0,missingTokenEvents=0;
- let componentCost=0,componentCount=0;const components={input:0,output:0,search:0};const byEngine=Object.create(null);
+ let componentCost=0,componentCount=0;const components={input:null,output:null,search:null};const byEngine=Object.create(null);
  for(const e of events){
   const values=[e.input_tokens,e.output_tokens,e.searches];
-  if(Number.isFinite(values[0]))input+=values[0];
-  if(Number.isFinite(values[1]))output+=values[1];
+  if(Number.isFinite(values[0])&&values[0]>=0)input+=values[0];
+  if(Number.isFinite(values[1])&&values[1]>=0)output+=values[1];
   if(Number.isFinite(values[2])&&values[2]>=0)searches+=values[2];else missingSearchEvents++;
   if(!values.slice(0,2).every(v=>Number.isFinite(v)&&v>=0))missingTokenEvents++;
   const p=catalog[e.engine]?.find(x=>x.id===e.model);
@@ -61,7 +61,7 @@ export function summarizeUsage(events,catalog){
     if(!Number.isFinite(v)||v<0||!Number.isFinite(rate)||rate<0)continue;
     const amount=v*rate/(i===2?1000:1e6);
     if(!Number.isFinite(amount))continue;
-    components[key]+=amount;componentCost+=amount;componentCount++;
+    components[key]=(components[key]??0)+amount;componentCost+=amount;componentCount++;
     row.pricedComponents++;row.componentEstimatedUsd=(row.componentEstimatedUsd??0)+amount;
     const field=key+'Usd';row[field]=(row[field]??0)+amount;
    }
@@ -69,7 +69,7 @@ export function summarizeUsage(events,catalog){
   if(!p||!values.every(v=>Number.isFinite(v)&&v>=0)||![p.input,p.output,p.search].every(v=>Number.isFinite(v)&&v>=0))continue;
   estimate+=(values[0]*p.input+values[1]*p.output)/1e6+values[2]*p.search/1000;priced++;
  }
- return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,missingSearchEvents,missingTokenEvents,estimatedUsd:priced?estimate:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents:events.length*3,byEngine};
+ return {events:events.length,inputTokens:input,outputTokens:output,searches,pricedEvents:priced,missingSearchEvents,missingTokenEvents,estimatedUsd:priced?estimate:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents:events.length*3,componentCostsUsd:components,byEngine};
 }
 
 // Read-only warning policy for the latest-100 monitor sample, not a global queue SLO.
@@ -98,11 +98,18 @@ export function monitorAlerts(jobs,now=Date.now(),{usageAvailable=true,mailAvail
 export function summarizeMonitorSample(jobs){
  const terminal=jobs.filter(j=>['done','failed'].includes(j.status));
  let logicalCalls=0,events=0,pricedEvents=0,estimatedUsd=0,unreconciledJobs=0,unknownJobs=0;
+ let missingUsageEvents=0,extraUsageEvents=0,unknownCallCountJobs=0;
  const durations=[];let componentCost=0,componentCount=0,totalComponents=0;
  for(const j of terminal){
   const calls=j.callsUsed, u=j.usage;
-  if(Number.isFinite(calls)&&calls>=0)logicalCalls+=calls;
-  if(!u||!Number.isFinite(calls)||calls<0){unknownJobs++;continue;}
+  const callsKnown=Number.isSafeInteger(calls)&&calls>=0;
+  const usageKnown=Number.isSafeInteger(u?.events)&&u.events>=0&&Number.isSafeInteger(u?.pricedEvents)&&u.pricedEvents>=0&&u.pricedEvents<=u.events;
+  if(callsKnown)logicalCalls+=calls;else unknownCallCountJobs++;
+  if(callsKnown){
+   if(usageKnown){missingUsageEvents+=Math.max(0,calls-u.events);extraUsageEvents+=Math.max(0,u.events-calls);}
+   else missingUsageEvents+=calls;
+  }
+  if(!usageKnown||!callsKnown){unknownJobs++;continue;}
   events+=u.events;pricedEvents+=u.pricedEvents;
   if(Number.isFinite(u.estimatedUsd))estimatedUsd+=u.estimatedUsd;
   if(Number.isFinite(u.componentEstimatedUsd)&&Number.isSafeInteger(u.pricedComponents)&&u.pricedComponents>0){componentCost+=u.componentEstimatedUsd;componentCount+=u.pricedComponents;}
@@ -114,5 +121,20 @@ export function summarizeMonitorSample(jobs){
  }
  durations.sort((a,b)=>a-b);
  const median=durations.length?(durations[Math.floor((durations.length-1)/2)]+durations[Math.floor(durations.length/2)])/2:null;
- return {scope:'latest_100_terminal',terminalJobs:terminal.length,logicalCalls,events,pricedEvents,estimatedUsd:pricedEvents?estimatedUsd:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents,unreconciledJobs,unknownJobs,completedDurationSamples:durations.length,medianDurationMs:median};
+ return {scope:'latest_100_terminal',terminalJobs:terminal.length,logicalCalls,events,pricedEvents,estimatedUsd:pricedEvents?estimatedUsd:null,componentEstimatedUsd:componentCount?componentCost:null,pricedComponents:componentCount,totalComponents,missingUsageEvents,extraUsageEvents,unknownCallCountJobs,unreconciledJobs,unknownJobs,completedDurationSamples:durations.length,medianDurationMs:median};
+}
+
+// Offline sensitivity only. Null remains unknown; even a result below target is
+// not a provider quote, a hard cap, or proof of a quality-preserving saving.
+export function projectKnownCost(summary,{input=1,output=1,search=1,targetUsd=.5}={}){
+ const factors={input,output,search};
+ if(!Object.values(factors).every(v=>Number.isFinite(v)&&v>=0&&v<=1)||!Number.isFinite(targetUsd)||targetUsd<0)throw new RangeError('Invalid cost scenario');
+ const costs=summary?.componentCostsUsd||{};
+ const known=Object.entries(factors).filter(([k])=>Number.isFinite(costs[k])&&costs[k]>=0);
+ const projectedKnownUsd=known.length?known.reduce((sum,[k,f])=>sum+costs[k]*f,0):null;
+ const knownSearchUsd=Number.isFinite(costs.search)&&costs.search>=0?costs.search:null;
+ return {projectedKnownUsd,knownSearchUsd,targetUsd,knownSearchAboveTarget:knownSearchUsd===null?null:knownSearchUsd>targetUsd,
+  minimumSearchReductionWithFreeTokens:knownSearchUsd===null?null:knownSearchUsd===0?0:Math.max(0,1-targetUsd/knownSearchUsd),
+  missingObservedComponents:Number.isSafeInteger(summary?.totalComponents)&&Number.isSafeInteger(summary?.pricedComponents)?Math.max(0,summary.totalComponents-summary.pricedComponents):null,
+  billingVerified:false,qualityVerified:false};
 }

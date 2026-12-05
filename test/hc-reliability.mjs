@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {planProbes,probeBatchSize,drainStages,canFinalize,hcSearchOptions,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample} from '../api/_lib/hc-reliability.js';
+import {planProbes,probeBatchSize,drainStages,canFinalize,hcSearchOptions,retryDelay,usageNumbers,summarizeUsage,monitorAlerts,summarizeMonitorSample,projectKnownCost} from '../api/_lib/hc-reliability.js';
 const hc={engines:['openai','claude'],calls_limit:10,calls_used:0};
 const q=['B1','B2'];
 const a=[{engine:'openai',qid:'B1',error:'timeout'}];
@@ -95,3 +95,18 @@ assert.deepEqual(hcSearchOptions('grok',{HC_GROK_SEARCH_STEPS:'2'}),{searchSteps
 const componentsSample=summarizeMonitorSample([{status:'done',callsUsed:2,usage:mixed}]);
 assert.ok(Math.abs(componentsSample.componentEstimatedUsd-.014)<1e-10);assert.equal(componentsSample.pricedComponents,5);assert.equal(componentsSample.totalComponents,6);
 console.log('HC_COST_COMPONENTS_PASS: partial token charges, component coverage, opt-in search result cap');
+
+// Missing rows and invalid counters must never look like complete cost coverage.
+const negative=summarizeUsage([{...measured,input_tokens:-1,output_tokens:-2,searches:-1}],catalog);
+assert.equal(negative.inputTokens,0);assert.equal(negative.outputTokens,0);assert.equal(negative.componentEstimatedUsd,null);
+assert.deepEqual(negative.componentCostsUsd,{input:null,output:null,search:null});
+const noNetting=summarizeMonitorSample([{status:'done',callsUsed:3,usage:{events:2,pricedEvents:2}},{status:'failed',callsUsed:1,usage:{events:2,pricedEvents:2}},{status:'failed',callsUsed:4,usage:null},{status:'done',callsUsed:null,usage:null}]);
+assert.equal(noNetting.missingUsageEvents,5);assert.equal(noNetting.extraUsageEvents,1);assert.equal(noNetting.unknownCallCountJobs,1);
+assert.equal(noNetting.logicalCalls,8);assert.equal(noNetting.events,4);
+assert.deepEqual(mixed.componentCostsUsd,{input:.002,output:.002,search:.01});
+const scenario=projectKnownCost({componentCostsUsd:{input:.46,output:.03710665,search:.5855},pricedComponents:99,totalComponents:105},{input:.5,output:.5,search:.4});
+assert.ok(Math.abs(scenario.projectedKnownUsd-.482753325)<1e-10);assert.equal(scenario.knownSearchAboveTarget,true);
+assert.equal(scenario.missingObservedComponents,6);assert.equal(scenario.billingVerified,false);assert.equal(scenario.qualityVerified,false);
+assert.equal(projectKnownCost({componentCostsUsd:{input:null,output:null,search:null}}).projectedKnownUsd,null);
+assert.throws(()=>projectKnownCost(mixed,{search:-1}),RangeError);
+console.log('HC_COST_COVERAGE_PASS: missing/extra rows, unknown components, offline sensitivity only');

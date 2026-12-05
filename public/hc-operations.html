@@ -33,7 +33,8 @@ function render(){
  if(loaded&&sample){
   const cost=Number.isFinite(sample.componentEstimatedUsd)?'USD '+sample.componentEstimatedUsd.toFixed(4)+' ('+sample.pricedComponents+'/'+sample.totalComponents+' thành phần)':Number.isFinite(sample.estimatedUsd)?'USD '+sample.estimatedUsd.toFixed(4):'chưa đủ dữ liệu';
   const duration=Number.isFinite(sample.medianDurationMs)?(sample.medianDurationMs/1000).toFixed(1)+' giây':'—';
-  overview.textContent='Mẫu job đã kết thúc: '+sample.terminalJobs+' · Usage '+sample.events+'/'+sample.logicalCalls+' lượt gọi nghiệp vụ · Có giá '+sample.pricedEvents+'/'+sample.events+' events · Ước tính phần đo được: '+cost+' (không phải hóa đơn) · Job thiếu đối soát: '+(sample.unreconciledJobs+sample.unknownJobs)+' · Trung vị hoàn tất: '+duration+' ('+sample.completedDurationSamples+' job).';
+  const gaps=Number.isSafeInteger(sample.missingUsageEvents)?' · Thiếu usage: '+sample.missingUsageEvents+' · Dư usage: '+sample.extraUsageEvents+' · Job chưa rõ số calls: '+sample.unknownCallCountJobs:'';
+  overview.textContent='Mẫu job đã kết thúc: '+sample.terminalJobs+' · Usage '+sample.events+'/'+sample.logicalCalls+' lượt gọi nghiệp vụ'+gaps+' · Có giá '+sample.pricedEvents+'/'+sample.events+' events · Ước tính phần đo được: '+cost+' (không phải hóa đơn) · Job thiếu đối soát: '+(sample.unreconciledJobs+sample.unknownJobs)+' · Trung vị hoàn tất: '+duration+' ('+sample.completedDurationSamples+' job).';
  }
  const metrics=$('metrics');metrics.replaceChildren();
  for(const key of ['total',...Object.keys(labels)]){
@@ -46,14 +47,21 @@ function render(){
  for(const j of visible){
   const tr=document.createElement('tr');
   const cost=Number.isFinite(j.usage?.componentEstimatedUsd)?'USD '+j.usage.componentEstimatedUsd.toFixed(4)+' ('+j.usage.pricedComponents+'/'+j.usage.totalComponents+' thành phần)'+(j.usage.pricedComponents<j.usage.totalComponents?' · một phần':''):Number.isFinite(j.usage?.estimatedUsd)?'USD '+j.usage.estimatedUsd.toFixed(4)+' ('+j.usage.pricedEvents+'/'+j.usage.events+')'+(j.usage.pricedEvents<j.usage.events?' · một phần':''):'—';
+  const rowGap=Number.isSafeInteger(j.callsUsed)&&j.callsUsed>=0&&Number.isSafeInteger(j.usage?.events)?(j.callsUsed!==j.usage.events?' · usage '+j.usage.events+'/'+j.callsUsed+' calls':''):'';
   const usage=j.usage?.events?j.usage.inputTokens+'/'+j.usage.outputTokens+(j.usage.missingTokenEvents?' · thiếu token: '+j.usage.missingTokenEvents:'')+(j.usage.missingSearchEvents?' · thiếu search: '+j.usage.missingSearchEvents:''):'—';
   const b=j.budget;
   const usd=v=>Number.isSafeInteger(v)?(v/1000000).toFixed(4):'—';
   const budget=b?.state==='reserved'?'USD '+usd(b.reservedMicrousd)+' / '+usd(b.limitMicrousd)+' · '+b.reservations+' khoản dự phòng (chưa đối soát)':b?.state==='unbudgeted'?'Chưa đặt ngân sách':b?.state==='mismatch'||b?.state==='invalid'?'Cảnh báo: dữ liệu ngân sách không nhất quán':'Chưa có dữ liệu ngân sách';
   const g=j.generationCoverage;
   const trace=g?g.eventsWithReferences+'/'+g.usageEvents+' events · '+g.distinctGenerationIds+' generation ID · chưa đối soát':'Chưa có dữ liệu tham chiếu';
-  const values=[j.id,labels[j.status]||j.status,(j.callsUsed??'—')+'/'+(j.callsLimit??'—'),j.failures??'—',j.errorCode||'—',time(j.createdAt),time(j.lockUntil),usage,cost,j.mail?j.mail.status+' / '+j.mail.attempts:'—',budget,trace];
-  values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1&&Object.hasOwn(labels,j.status))td.className=j.status;tr.append(td)});body.append(tr);
+  const values=[j.id,labels[j.status]||j.status,(j.callsUsed??'—')+'/'+(j.callsLimit??'—'),j.failures??'—',j.errorCode||'—',time(j.createdAt),time(j.lockUntil),usage+rowGap,cost,j.mail?j.mail.status+' / '+j.mail.attempts:'—',budget,trace];
+  values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===1&&Object.hasOwn(labels,j.status))td.className=j.status;
+   if(i===8&&j.usage?.byEngine){
+    const detail=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Theo AI Engine';detail.append(summary);
+    for(const engine of ['claude','openai','gemini','grok','deepseek']){const u=j.usage.byEngine[engine];if(!u)continue;const line=document.createElement('div');line.textContent=engine+': '+(Number.isFinite(u.componentEstimatedUsd)?'USD '+u.componentEstimatedUsd.toFixed(4):'chưa đủ dữ liệu')+' · '+u.pricedComponents+'/'+(u.events*3)+' thành phần';detail.append(line);}
+    td.append(detail);
+   }
+   tr.append(td)});body.append(tr);
  }
 }
 async function load(){
