@@ -378,3 +378,17 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
   /* Nút giao diện trên header: nằm sát bên trái nút đặt lịch */
   .top .in>.ds-theme-toggle{margin-left:auto;margin-right:-.25rem}
 }
+/* Thanh điểm ở "Kiểm tra kỹ thuật website": dải màu chạy liền từ đỏ (0) sang xanh lá (4).
+   Mỗi vạch là một lát của cùng một dải màu, nên điểm thấp chỉ hiện phần đỏ/cam, điểm cao lộ dần tới xanh. */
+.r-check .bar4{--hc-scale:linear-gradient(90deg,#FF4D5E 0%,#FF8A3D 34%,#FFC93C 62%,#2EDB8F 100%)}
+.r-check .bar4 span.on{background:var(--hc-scale)!important;background-size:calc(400% + .75rem) 100%!important;box-shadow:none!important}
+.r-check .bar4 span.on:nth-child(1){background-position:0 0!important}
+.r-check .bar4 span.on:nth-child(2){background-position:33.333% 0!important}
+.r-check .bar4 span.on:nth-child(3){background-position:66.667% 0!important}
+.r-check .bar4 span.on:nth-child(4){background-position:100% 0!important}
+@media screen{
+  .r-check .bar4 span.on:last-child{box-shadow:0 0 .625rem rgba(46,219,143,.45)!important}
+  [data-theme=light] .r-check .bar4{--hc-scale:linear-gradient(90deg,#E5383B 0%,#F07A1A 34%,#E2A400 62%,#16A34A 100%)}
+  [data-theme=light] .r-check .bar4 span.on:last-child{box-shadow:none!important}
+}
+@media print{.r-check .bar4{--hc-scale:linear-gradient(90deg,#E5383B 0%,#F07A1A 34%,#E2A400 62%,#16A34A 100%)}}
