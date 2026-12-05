@@ -32,10 +32,10 @@
         var s = document.createElement('script'); s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
         var timer=setTimeout(function(){s.remove();tsPromise=null;fail(new Error('turnstile_timeout'));},12000); s.onload = function () { clearTimeout(timer); if(window.turnstile)ok(window.turnstile);else{tsPromise=null;fail(new Error('turnstile'));} }; s.onerror = function () { clearTimeout(timer);s.remove();tsPromise=null;fail(new Error('turnstile')); }; document.head.appendChild(s);
       });
-      var ts = await tsPromise, id = ts.render(el, { sitekey: cfg.turnstileSiteKey, theme: 'dark', language: 'auto' });
+      var ts = await tsPromise, id = ts.render(el, { sitekey: cfg.turnstileSiteKey, theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark', language: 'auto' });
       return { required: true, token: function () { return ts.getResponse(id) || ''; }, reset: function () { ts.reset(id); } };
     },
-    msg: function (el, text, kind) { if (!el) return; el.textContent = text || ''; el.style.color = kind === 'err' ? '#FFB3C1' : kind === 'ok' ? '#7FE6FF' : '#D7E3F7'; },
+    msg: function (el, text, kind) { if (!el) return; el.textContent = text || ''; el.style.color = ''; el.setAttribute('data-msg', kind === 'err' || kind === 'ok' ? kind : 'info'); },
     /** Biểu mẫu đặt lịch tư vấn trên landing. */
     leadForm: async function (form) {
       if (!form) return;
@@ -62,4 +62,24 @@
     },
   };
   window.BAI = BAI;
+  /* Giao diện sáng/tối: nút ở header; mặc định theo cài đặt máy, nhớ lựa chọn của khách (localStorage "bai-theme") */
+  (function () {
+    var root = document.documentElement, KEY = 'bai-theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+    var saved = function () { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch (e) { return null; } };
+    function apply(t) {
+      root.setAttribute('data-theme', t);
+      var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', t === 'light' ? '#F4F7FC' : '#02040C');
+      var label = t === 'light' ? 'Chuyển sang giao diện tối' : 'Chuyển sang giao diện sáng';
+      [].forEach.call(document.querySelectorAll('[data-theme-toggle]'), function (b) { b.setAttribute('aria-label', label); b.title = label; });
+      try { document.dispatchEvent(new CustomEvent('bai:theme', { detail: t })); } catch (e) {}
+    }
+    apply(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-theme-toggle]'); if (!b) return;
+      var t = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem(KEY, t); } catch (err) {}
+      root.classList.add('theme-anim'); apply(t); setTimeout(function () { root.classList.remove('theme-anim'); }, 500);
+    });
+    if (mq) { var onSys = function (e) { if (!saved()) apply(e.matches ? 'light' : 'dark'); }; if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys); }
+  })();
 })();

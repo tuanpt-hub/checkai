@@ -1,6 +1,6 @@
 # brand.ai.vn UI design system
 
-Public pages retain the Dark Cyber visual system and Plus Jakarta Sans. Internal workspace and Health Check Operations use the light workspace palette and Be Vietnam Pro/system fallback.
+Public pages (landing, `/kiem-tra`, `/r/<code>`) use the Dark Cyber visual system with a matching light theme, both in Plus Jakarta Sans. `<html data-theme="dark|light">` is set by an inline head script before first paint: saved choice (`localStorage` key `bai-theme`) first, otherwise the OS `prefers-color-scheme`. The header toggle is `.ds-theme-toggle[data-theme-toggle]`; light surfaces live in `[data-theme=light]` blocks at the end of `home.css` and inside `@media screen` in `site.css`, so print stays white in both themes. Internal workspace and Health Check Operations use the light workspace palette and Be Vietnam Pro/system fallback.
 
 ## Shared primitives
 `public/design-system.css`: brand accents, public content width and gutters, spacing, radius, 44px target, keyboard focus, skip navigation, footer layout and state components. Theme surfaces remain local to each stylesheet. Do not override print colors with screen tokens.

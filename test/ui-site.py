@@ -52,7 +52,7 @@ async def main():
         check("chuyển sang bước kiểm tra hộp thư", "khach@congty.vn" in await pg.inner_text('#stMail'))
         mail = last_email(); link = re.search(r"(/site/kiem-tra#v=[A-Za-z0-9_-]+)", mail["text"]).group(1)
         check("email xác minh gửi tới khách", mail["to"] == ["khach@congty.vn"])
-        await pg.goto(BASE + link); await pg.wait_for_selector('#stRun:not(.hidden)')
+        await pg.goto(BASE + link); await pg.wait_for_selector('#stRun:not(.hidden), h2')  # bản giả lập có thể chạy xong trước khi bước #stRun kịp hiện
         check("link trong email bị xóa khỏi thanh địa chỉ", "#v=" not in pg.url)
         await pg.wait_for_url(re.compile(r".*/site/report\.html\?t=.*"), timeout=90000)
         await pg.wait_for_selector('h2', timeout=10000); body = await pg.inner_text('main')
@@ -67,11 +67,14 @@ async def main():
         check("khối đặt lịch có nút Xem báo cáo Audit mẫu mở tab mới", await pg.evaluate("[...document.querySelectorAll('.r-cta a')].some(a=>a.getAttribute('href')==='/bao-cao-audit-mau'&&a.target==='_blank')"))
         check("báo cáo có nhãn tự động, chưa qua chuyên gia", "chưa qua chuyên gia" in body)
         # Report header, main and footer share the landing desktop cap.
+        # Số thứ tự việc nên làm dùng màu nhấn của giao diện đang bật (tối: xanh lơ, sáng: xanh đậm)
+        ACCENT_DARK, ACCENT_LIGHT = 'rgb(63, 208, 255)', 'rgb(29, 78, 216)'
+        theme = await pg.evaluate("document.documentElement.dataset.theme")
         for width in (1280, 1440, 1920, 2560, 3840):
             await pg.set_viewport_size({"width": width, "height": 900})
             metrics = await pg.evaluate("""() => {const els=['.top .in','.k-main','.hc-footer-in'].map(s=>document.querySelector(s));return {widths:els.map(e=>Math.round(e.getBoundingClientRect().width)),gutters:els.map(e=>getComputedStyle(e).paddingLeft),viewport:document.documentElement.clientWidth,footer:els[2].innerText.includes('Bạch Mã'),links:[...els[2].querySelectorAll('nav a')].map(a=>a.getAttribute('href')),numbers:[...document.querySelectorAll('.r-todo-i .r-n')].map(n=>[n.textContent.trim(),getComputedStyle(n).color])}}""")
             check(f"report {width}px: aligned layout and footer", all(abs(v-min(metrics['viewport'],1440))<=1 for v in metrics['widths']) and len(set(metrics['gutters']))==1 and metrics['footer'] and metrics['links']==['/#goi','/#hoi-dap','/#dat-lich'] and not await overflow(pg), metrics)
-            check(f"report {width}px: action numbers highlighted", bool(metrics['numbers']) and all(n==f'{i+1:02d}' and col=='rgb(63, 208, 255)' for i,(n,col) in enumerate(metrics['numbers'])), metrics['numbers'])
+            check(f"report {width}px: action numbers highlighted", bool(metrics['numbers']) and all(n==f'{i+1:02d}' and col==(ACCENT_LIGHT if theme=='light' else ACCENT_DARK) for i,(n,col) in enumerate(metrics['numbers'])), metrics['numbers'])
         await pg.set_viewport_size({"width": 1440, "height": 900})
         mr = await ctx.new_page(); await mr.set_viewport_size({"width": 390, "height": 800}); await mr.goto(pg.url); await mr.wait_for_selector('h2', timeout=10000)
         check("báo cáo trên điện thoại không tràn ngang", not await overflow(mr)); await mr.screenshot(path='/tmp/site_report_m.png', full_page=True)
