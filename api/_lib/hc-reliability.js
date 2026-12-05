@@ -11,12 +11,22 @@ export async function drainStages(run,{deadline,now=Date.now,maxStages=4}={}){
   if(!await run({deadline,first:i===0}))return;
  }
 }
-export function planProbes(hc,qids,answers,batchSize=4){
+export function planProbes(hc,qids,answers,batchSize=4,{balanced=false}={}){
  const engines=hc.engines||[];
  const budget=Math.max(0,Number(hc.calls_limit)-Number(hc.calls_used)-engines.length);
- const pending=engines.flatMap(engine=>qids.map(qid=>({engine,qid}))).filter(t=>!answers.some(a=>a.engine===t.engine&&a.qid===t.qid));
- const retry=answers.filter(a=>engines.includes(a.engine)&&qids.includes(a.qid)&&TRANSIENT.has(a.error)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
+ // Opt-in interleaving spreads a batch across engines instead of sending six simultaneous
+ // requests to one provider. This is a burst-shaping policy, not a global provider rate limit.
+ const order=balanced?qids.flatMap(qid=>engines.map(engine=>({engine,qid}))):engines.flatMap(engine=>qids.map(qid=>({engine,qid})));
+ const seen=new Map(answers.map(a=>[a.engine+'|'+a.qid,a]));
+ const pending=order.filter(t=>!seen.has(t.engine+'|'+t.qid));
+ const retry=balanced?order.filter(t=>TRANSIENT.has(seen.get(t.engine+'|'+t.qid)?.error)).map(t=>({...t,retry:true})):
+  answers.filter(a=>engines.includes(a.engine)&&qids.includes(a.qid)&&TRANSIENT.has(a.error)).map(a=>({engine:a.engine,qid:a.qid,retry:true}));
  return (pending.length?pending:retry).slice(0,Math.min(probeBatchSize(batchSize),budget));
+}
+// Keep the entire 85s judgment window plus a conservative persistence reserve.
+// The initial scan/probe stages may leave enough time to finalize in the same invocation.
+export function canFinalize(deadline,now=Date.now()){
+ return deadline===Infinity||deadline-now>=90000;
 }
 export function retryDelay(attempt){return Math.min(3600000,30000*2**Math.max(0,attempt-1));}
 export function usageNumbers(r){
