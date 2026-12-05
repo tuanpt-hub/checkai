@@ -68,7 +68,9 @@ begin
     then return 'hc_limit'; end if;
  if p_upper>h.budget_limit_microusd-h.budget_reserved_microusd then return 'budget_exhausted'; end if;
  insert into public.hc_budget_reservations(attempt_id,hc_id,lease_id,stage,engine,model,profile,upper_microusd)
- values(p_attempt,p_id,p_lease,p_stage,p_engine,p_model,p_profile,p_upper);
+ values(p_attempt,p_id,p_lease,p_stage,p_engine,p_model,p_profile,p_upper)
+ on conflict(attempt_id) do nothing;
+ if not found then return 'budget_duplicate'; end if;
  update public.health_checks set calls_used=calls_used+1,budget_reserved_microusd=budget_reserved_microusd+p_upper where id=p_id;
  return 'ok';
 end $$;
