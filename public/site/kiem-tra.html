@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional"></noscript>
 <link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
-<link rel="stylesheet" href="/site/site.css?v=072682874d">
+<link rel="stylesheet" href="/site/site.css?v=3a2430632e">
 </head>
 <body class="hc-layout">
 <a class="ds-skip" href="#noi-dung">Chuyển đến nội dung chính</a>
@@ -97,7 +97,8 @@
       <div class="in">
         <div class="pbar" role="progressbar" aria-label="Tiến độ kiểm tra" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="pbar"></i></div>
         <div class="matrix" id="matrix" aria-label="Tiến độ từng câu hỏi"></div>
-        <p class="k-note">Giữ trang này mở. Khi xong, báo cáo tự mở và được gửi về email.</p>
+        <p class="k-note" id="runKeep">Giữ trang này mở. Khi xong, báo cáo tự mở và được gửi về email.</p>
+        <p class="k-info hidden" id="runInfo" role="status"></p>
         <p class="msg err" id="runMsg" role="alert"></p>
         <div id="runRetry" class="hidden"><button class="btn" type="button" id="retryBtn">Chạy tiếp</button></div>
       </div>
@@ -160,15 +161,17 @@
   if (m) openToken(m[1]); else { try { var saved = sessionStorage.getItem('bai_hc_verify'); if (saved) run(saved); } catch (_) {} }
   window.addEventListener('hashchange', function () { var x = location.hash.match(/v=([A-Za-z0-9_-]{30,100})/); if (x) openToken(x[1]); });
 
+  /* Thông báo trung tính khi chạy nền (không dùng màu lỗi); ẩn lời nhắc giữ trang vì khách có thể đóng trang */
+  function note(t) { var i = $('runInfo'); i.textContent = t || ''; i.classList.toggle('hidden', !t); $('runKeep').classList.toggle('hidden', !!t); }
   function ring(p) { var C = 2 * Math.PI * 88; $('ringArc').setAttribute('stroke-dasharray', (C * p / 100).toFixed(1) + ' ' + C.toFixed(1)); $('ringPct').textContent = p + '%'; }
   async function run(token) {
     if (running) return;
     running = true; $('runRetry').classList.add('hidden'); $('pbar').style.width = '0%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', 0);
     ['s1','s2','s3'].forEach(function (id) { $(id).className = ''; });
     function retry() { $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Chạy tiếp'; $('retryBtn').onclick = function () { retryFailed = true; run(token); }; }
-    function terminal(message){running=false;forget();$('runTitle').textContent='Kiểm tra chưa hoàn tất';$('runMsg').textContent=message||'Vui lòng liên hệ NetSpace.';$('runRetry').classList.remove('hidden');$('retryBtn').textContent='Về trang đăng ký';$('retryBtn').onclick=function(){location.reload();};}
+    function terminal(message){running=false;forget();note(null);$('runTitle').textContent='Kiểm tra chưa hoàn tất';$('runMsg').textContent=message||'Vui lòng liên hệ NetSpace.';$('runRetry').classList.remove('hidden');$('retryBtn').textContent='Về trang đăng ký';$('retryBtn').onclick=function(){location.reload();};}
     $('s1').lastChild.textContent = 'Quét kỹ thuật website';
-    show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = '';
+    show('stRun'); ring(0); $('runTitle').textContent = 'Đang mở phiên kiểm tra…'; $('runMsg').textContent = ''; note(null);
     var v;
     try { v = await BAI.api('/api/hc?op=verify', { token: token }); }
     catch (e) { running = false; $('runTitle').textContent = 'Chưa chạy được kiểm tra'; $('runMsg').textContent = e.message || 'Đường dẫn không hợp lệ.'; if (['bad_link','link_expired','hc_failed','report_expired'].includes(e.code)) { forget(); $('runRetry').classList.remove('hidden'); $('retryBtn').textContent = 'Đăng ký lại'; $('retryBtn').onclick = function () { location.reload(); }; } else retry(); return; }
@@ -180,7 +183,7 @@
     v.engines.forEach(function (e) { v.qids.forEach(function (q) { tasks.push({ e: e.id, q: q }); }); });
     var total = tasks.length + 2, step = function () { var p = Math.round((done + (scanDone ? 1 : 0)) / total * 100); $('pbar').style.width = p + '%'; document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', p); ring(p); };
     if(v.background){
-      backgroundRun=true; $('runMsg').textContent='Hệ thống đang xử lý. Bạn có thể đóng trang và nhận kết quả qua email.';
+      backgroundRun=true; note('Hệ thống đang xử lý trên máy chủ. Bạn có thể đóng trang, kết quả sẽ được gửi qua email.');
       try {
         for(;;){
           var p=await BAI.api('/api/hc?op=progress',{token:token});
@@ -192,7 +195,7 @@
           $('s1').className=p.scanDone?(p.scanOk?'done':'fail'):'on';$('s2').className=allAnswers?((p.answers||[]).some(function(a){return !a.ok;})?'fail':'done'):'on';$('s3').className=allAnswers?'on':'';
           await new Promise(function(resolve){setTimeout(resolve,8000);});
         }
-      }catch(e){if(['bad_link','link_expired','report_expired','hc_failed'].includes(e.code)){terminal(e.message);return;}running=false;$('runMsg').textContent=e.message||'Chưa đọc được tiến độ.';retry();return;}
+      }catch(e){if(['bad_link','link_expired','report_expired','hc_failed'].includes(e.code)){terminal(e.message);return;}running=false;note(null);$('runMsg').textContent=e.message||'Chưa đọc được tiến độ.';retry();return;}
     }
     var scanDone = false; running = true; $('s1').className = 'on'; $('s2').className = 'on';
     var scanP = BAI.api('/api/hc?op=scan', {}, H).catch(function () { return null; }).then(function (r) { scanDone = true; $('s1').className = r && r.ok ? 'done' : 'fail'; $('s1').lastChild.textContent = r && r.ok ? 'Quét kỹ thuật website' : 'Không quét được website'; step(); });
