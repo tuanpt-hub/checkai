@@ -14,8 +14,11 @@ function chainOf(error) {
 
 function safeText(value, privateText = []) {
   let text = String(value || '');
-  for (const secret of [...privateText, ...Object.entries(process.env)
-    .filter(([k]) => /KEY|TOKEN|SECRET|PASSWORD/i.test(k)).map(([, v]) => v)].filter(Boolean).sort((a,b) => b.length-a.length)) {
+  // Chỉ che giá trị biến môi trường đủ dài để là bí mật thật. Biến kiểu MAX_TOKENS=4096 hay *_KEYS=1
+  // trùng tên mẫu nhưng giá trị ngắn; che chúng sẽ băm nát log (ví dụ gen_123 thành gen_[redacted]23).
+  const envSecrets = Object.entries(process.env)
+    .filter(([k, v]) => /KEY|TOKEN|SECRET|PASSWORD/i.test(k) && String(v || '').length >= 8).map(([, v]) => v);
+  for (const secret of [...privateText, ...envSecrets].filter(Boolean).sort((a,b) => b.length-a.length)) {
     if (secret) text = text.split(secret).join('[redacted]');
   }
   return text.replace(/Bearer\s+[^\s"',;]+/gi, 'Bearer [redacted]')
