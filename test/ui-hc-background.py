@@ -38,11 +38,11 @@ with sync_playwright() as p:
     assert verification["to"]==[EMAIL]
     token=re.search(r"#v=([A-Za-z0-9_-]+)",verification["text"]).group(1)
     page.goto(BASE+"/site/kiem-tra.html#v="+token)
-    expect(page.locator("#runMsg")).to_contain_text("Bạn có thể đóng trang")
+    expect(page.locator("#runInfo")).to_contain_text("Bạn có thể đóng trang"); expect(page.locator("#runInfo")).to_have_attribute("role", "status"); expect(page.locator("#runMsg")).to_have_text("")
     assert "#v=" not in page.url
     # Reload the same tab while queued, resume via session storage, no unload warning.
     page.reload()
-    expect(page.locator("#runMsg")).to_contain_text("Bạn có thể đóng trang")
+    expect(page.locator("#runInfo")).to_contain_text("Bạn có thể đóng trang"); expect(page.locator("#runInfo")).to_have_attribute("role", "status"); expect(page.locator("#runMsg")).to_have_text("")
     assert page.evaluate("sessionStorage.getItem('bai_hc_verify')!==null")
     deadline=time.monotonic()+70
     while time.monotonic()<deadline and "/site/report.html?t=" not in page.url:
