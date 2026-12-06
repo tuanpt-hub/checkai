@@ -1,5 +1,21 @@
 import assert from 'node:assert/strict';
-import {buildReport,hcCitationProvenance} from '../api/_lib/hc.js';
+import {buildReport,hcCitationProvenance,weakestCriterion,hcResultMail} from '../api/_lib/hc.js';
+{ // Email kết quả: chọn tiêu chí điểm thấp nhất, bỏ qua llms.txt và tuổi tên miền, bằng điểm thì ưu tiên chỉ số AI
+  const base = { brand: 'ACME', summary: 'S', caveat: 'C', recognition: { k: 20, n: 24, rate: 20 / 24, target: 0.75 }, accuracy: { avg: 3.8, target: 3.5 }, citation: { k: 12, n: 24, rate: 0.5 },
+    checks: [{ id: 'llms', name: 'Tệp llms.txt cho AI', score: 0, note: '' }, { id: '2.2', name: 'Dữ liệu có cấu trúc về tổ chức', score: 1, note: 'Thiếu Organization.' }, { id: 'speed', name: 'Tốc độ', score: null }],
+    identity: [{ id: 'domain', name: 'Tuổi tên miền', score: 0, note: '' }] };
+  assert.equal(weakestCriterion(base).id, '2.2');
+  assert.equal(weakestCriterion({ ...base, citation: { k: 0, n: 24, rate: 0 }, checks: [{ id: '1.1', name: 'Bot', score: 0, note: '' }] }).id, 'citation', 'bằng 0 điểm: chỉ số AI trước');
+  const rec = weakestCriterion({ ...base, recognition: { k: 3, n: 24, rate: 0.125, target: 0.75 } }); assert.equal(rec.id, 'recognition'); assert.match(rec.value, /^13% câu trả lời \(mục tiêu 75%\)$/); assert.match(rec.note, /3\/24/);
+  assert.equal(weakestCriterion({ ...base, checks: [{ id: '2.2', name: 'x', score: 3.5, note: '' }] }), null, 'mọi tiêu chí ≥ 75%: không nêu điểm yếu');
+  assert.equal(weakestCriterion(null), null); assert.equal(weakestCriterion({ brand: 'X', checks: [] }), null);
+  const m = hcResultMail({ brand: 'ACME' }, base, 'https://brand.ai.vn/r/abc', 30);
+  assert.equal(m.subject, 'Điểm thấp nhất của ACME: Dữ liệu có cấu trúc về tổ chức – AI Health Check');
+  assert.match(m.text, /Tiêu chí điểm thấp nhất: Dữ liệu có cấu trúc về tổ chức\n1\/4 điểm\nThiếu Organization\./); assert.match(m.text, /Xem báo cáo đầy đủ: https:\/\/brand\.ai\.vn\/r\/abc/); assert.match(m.text, /hiệu lực 30 ngày/);
+  assert.ok(m.text.indexOf('Xem báo cáo đầy đủ') < m.text.indexOf('hiệu lực 30 ngày'), 'nút trước chữ nhỏ');
+  const ok = hcResultMail({ brand: 'ACME' }, { ...base, checks: [] }, 'https://brand.ai.vn/r/abc', null); assert.equal(ok.subject, 'Kết quả AI Health Check: ACME'); assert.ok(!ok.html.includes('#FDEEF6')); assert.match(ok.text, /Đường dẫn có thời hạn/);
+  const xss = hcResultMail({ brand: '<b>' }, { ...base, checks: [{ id: '2.2', name: '<img src=x>', score: 0, note: '<script>' }] }, 'https://brand.ai.vn/r/abc', 30); assert.ok(!/<img src=x>|<script>/.test(xss.html), 'nội dung được thoát ký tự HTML');
+}
 // Citation v2 counts only flagged official sources, not retrieval or lookalike domains.
 const citationFixture={brand:'Fixture',website:'https://fixture.example',domain:'fixture.example',engines:['openai']};
 const fixtureRows=[{qid:'B1',url:'https://fixture.example',cited:false},{qid:'B2',url:'https://fixture.example'},{qid:'B3',url:'https://fixture.example.evil.example',cited:true},{qid:'B4',url:'https://docs.fixture.example/page',cited:true}].map(({qid,url,cited})=>({engine:'openai',qid,text:'fixture',sources:[{url,cited}]}));
@@ -135,6 +151,10 @@ try {
     assert.ok(hc.report.sources && hc.report.sources.answered === 18 && hc.report.sources.top.length >= 1, JSON.stringify(hc.report.sources));
     assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /AI Health Check xong: NetSpace/); assert.equal(nt.sent.telegram.at(-1).chat_id, '-100123');
     const mails = nt.sent.emails.slice(em0); assert.ok(mails.some((m) => m.to[0] === 'khach@congty.vn' && /brand\.ai\.vn\/r\//.test(m.text))); assert.ok(mails.some((m) => m.to[0] === 'sales@netspace.vn'));
+    // Email khách nêu tiêu chí điểm thấp nhất (hoặc tiêu đề thường khi mọi tiêu chí đã đạt)
+    const cm = mails.find((m) => m.to[0] === 'khach@congty.vn'), weak = weakestCriterion(hc.report);
+    if (weak) { assert.equal(cm.subject, `Điểm thấp nhất của NetSpace: ${weak.name} – AI Health Check`); assert.ok(cm.text.includes('Tiêu chí điểm thấp nhất: ' + weak.name) && cm.html.includes('#FDEEF6'), cm.text); }
+    else assert.equal(cm.subject, 'Kết quả AI Health Check: NetSpace');
     assert.equal([...f.db.leads.values()][0].status, 'health_check');
     assert.equal((await call('/api/hc?op=probe', { qid: 'B1', engine: 'claude' }, H())).status, 401, 'session closed after finish');
   });
