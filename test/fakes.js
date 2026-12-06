@@ -425,7 +425,9 @@ export async function startFakes() {
     if (req.headers.authorization !== 'Bearer test-openai') return send(res, 401, { error: { message: 'Incorrect API key' } });
     const b = await readBody(req);
     if (!b.tools) { const p = String(b.input); const t = p.includes('JSON') ? judgeJSON(p) : 'Văn bản do ChatGPT viết (giả lập).'; return send(res, 200, { status: 'completed', usage: { input_tokens: 5, output_tokens: 9 }, output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: t, annotations: [] }] }] }); }
-    if (b.tools?.[0]?.type !== 'web_search' || b.tools[0].user_location?.country !== 'VN') return send(res, 400, { error: { message: 'bad tools' } });
+    // Phạm vi mặc định (hoặc Việt Nam) phải tìm kiếm từ Việt Nam; khu vực khác theo câu lệnh phạm vi của máy chủ.
+    const scope = (/Phạm vi kiểm tra: ([^.]+)\./.exec(String(b.instructions || '')) || [])[1];
+    if (b.tools?.[0]?.type !== 'web_search' || ((!scope || scope === 'Việt Nam') && b.tools[0].user_location?.country !== 'VN')) return send(res, 400, { error: { message: 'bad tools' } });
     send(res, 200, { status: 'completed', usage: { input_tokens: 5, output_tokens: 9 }, output: [
       { type: 'web_search_call', id: 'w1', status: 'completed', action: { type: 'search', query: 'NetSpace', sources: [{ type: 'url', url: 'https://kol.gov.vn/x' }] } },
       { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: answerFor(String(b.input)), annotations: [{ type: 'url_citation', url: 'https://vnexpress.net/y', title: 'VnExpress' }] }] }] });
