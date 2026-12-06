@@ -31,13 +31,8 @@
  .ds-theme-toggle svg{grid-area:1/1;width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
  .ds-theme-toggle .i-moon{opacity:0;transform:rotate(-70deg) scale(.5)}
  .ds-theme-toggle .i-moon path{fill:currentColor;fill-opacity:.16}
- [data-theme=light] .ds-theme-toggle{color:#1E3A8A;background:#fff;border-color:rgba(30,90,220,.28);box-shadow:0 2px 8px -2px rgba(20,50,120,.18)}
- [data-theme=light] .ds-theme-toggle:hover{border-color:#1E6BFF;box-shadow:0 4px 14px -4px rgba(30,107,255,.45)}
  [data-theme=light] .ds-theme-toggle .i-sun{opacity:0;transform:rotate(90deg) scale(.5)}
  [data-theme=light] .ds-theme-toggle .i-moon{opacity:1;transform:none}
- .logo-d{display:none!important}
- [data-theme=light] .logo-w{display:none!important}
- [data-theme=light] .logo-d{display:block!important}
  html.theme-anim,html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:background-color .4s ease,color .4s ease,border-color .4s ease,fill .4s ease,stroke .4s ease,box-shadow .4s ease!important}
 }
 @media(prefers-reduced-motion:reduce){.ds-theme-toggle svg,html.theme-anim *{transition:none!important}}
