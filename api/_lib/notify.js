@@ -56,13 +56,19 @@ export async function email({ to, subject, html, text, replyTo }) {
   } catch (e) { console.error('[notify]', p.name, e?.name || 'Error'); return { sent: false, provider: p.name }; }
 }
 
-/** Khung email đơn giản, chữ rõ, có bản text thuần. */
-export function mailBody(title, paragraphs, cta) {
+/** Khung email đơn giản, chữ rõ, có bản text thuần.
+ *  opts.highlight = { label, value, score, note }: hộp nổi bật (viền hồng) ngay sau đoạn đầu; opts.after: các đoạn sau hộp; opts.small: dòng chữ nhỏ cuối thư. */
+export function mailBody(title, paragraphs, cta, opts = {}) {
+  const hl = opts.highlight, after = opts.after || [], small = (opts.small || []).filter(Boolean);
+  const box = hl ? `<div style="border-left:4px solid #E0569A;background:#FDEEF6;border-radius:8px;padding:14px 16px;margin:4px 0 16px">
+<p style="margin:0;font-size:12px;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;color:#B8326F">${esc(hl.label)}</p>
+<p style="margin:4px 0 0;font-size:17px;font-weight:bold;color:#0b1528">${esc(hl.value)}</p>${hl.score ? `<p style="margin:2px 0 0;font-size:15px;font-weight:bold;color:#B8326F">${esc(hl.score)}</p>` : ''}${hl.note ? `<p style="margin:6px 0 0;color:#36435c">${esc(hl.note)}</p>` : ''}</div>` : '';
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#0b1528;line-height:1.6">
-<p style="font-size:20px;font-weight:bold;margin:0 0 12px">${esc(title)}</p>${paragraphs.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join('')}
+<p style="font-size:20px;font-weight:bold;margin:0 0 12px">${esc(title)}</p>${paragraphs.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join('')}${box}${after.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join('')}
 ${cta ? `<p style="margin:20px 0"><a href="${esc(cta.href)}" style="background:#0A5CF5;color:#ffffff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:bold">${esc(cta.label)}</a></p><p style="font-size:12px;color:#5d6b85">Nếu nút không bấm được, chép đường dẫn: ${esc(cta.href)}</p>` : ''}
+${small.map((p) => `<p style="font-size:12px;color:#5d6b85;margin:0 0 8px">${esc(p)}</p>`).join('')}
 <p style="font-size:12px;color:#5d6b85;margin-top:24px">brand.ai.vn – dịch vụ AI Brand Readiness của Công ty Cổ phần Công nghệ &amp; Truyền thông Không Gian Số (NetSpace).</p></div>`;
-  const text = [title, '', ...paragraphs, ...(cta ? ['', `${cta.label}: ${cta.href}`] : [])].join('\n');
+  const text = [title, '', ...paragraphs, ...(hl ? ['', `>> ${hl.label}: ${hl.value}`, ...(hl.score ? [hl.score] : []), ...(hl.note ? [hl.note] : []), ''] : []), ...after, ...(cta ? ['', `${cta.label}: ${cta.href}`] : []), ...(small.length ? ['', ...small] : [])].join('\n');
   return { html, text };
 }
 

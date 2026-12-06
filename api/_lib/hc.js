@@ -7,6 +7,7 @@ import '../../public/sov.js';
 import '../../public/evidence.js';
 import { DEFAULT_MARKET } from './market.js';
 import { scoreSignals, sourceSummary } from './hc-signals.js';
+import { mailBody } from './notify.js';
 
 /* ---------- cấu hình ---------- */
 // Cùng bộ câu hỏi nhóm B của công cụ audit (hỏi thẳng về thương hiệu).
@@ -220,6 +221,48 @@ export function buildReport(hc, answers, judged) {
     summary: n ? `${pct(k / n)}% câu trả lời cho thấy AI biết đúng về ${hc.brand} (${k}/${n} câu, ${per.filter((p) => p.judged).length} AI).` : 'Chưa đủ câu trả lời để đánh giá.',
     caveat: 'Kết quả tự động, chưa qua chuyên gia NetSpace rà soát. Câu trả lời của AI thay đổi theo thời điểm và cách hỏi; đây là ảnh chụp nhanh với 6 câu hỏi về chính thương hiệu, chưa đo việc AI đề xuất bạn khi khách hỏi mua.',
   };
+}
+
+/* ---------- email báo kết quả ---------- */
+const vn1 = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+// Không đưa vào email: llms.txt (chỉ khuyến nghị) và tuổi tên miền (không sửa được).
+const MAIL_SKIP = new Set(['llms', 'domain']);
+const clip = (x, n) => { const t = String(x || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+
+/** Tiêu chí điểm thấp nhất của báo cáo (quy về thang 0–1). Bằng điểm thì ưu tiên chỉ số về AI, rồi tới kỹ thuật theo thứ tự báo cáo.
+ *  Trả null khi mọi tiêu chí đã đạt (≥ 75%) hoặc không có dữ liệu. */
+export function weakestCriterion(report) {
+  if (!report) return null;
+  const list = [], rec = report.recognition, acc = report.accuracy, cit = report.citation;
+  if (rec && rec.n > 0 && Number.isFinite(rec.rate)) list.push({ id: 'recognition', name: 'AI nhận biết đúng thương hiệu', ratio: rec.rate / (rec.target || 0.75),
+    value: `${Math.round(rec.rate * 100)}% câu trả lời (mục tiêu ${Math.round((rec.target || 0.75) * 100)}%)`, note: `AI chỉ biết đúng về ${report.brand} trong ${rec.k}/${rec.n} câu trả lời.` });
+  if (acc && Number.isFinite(acc.avg)) list.push({ id: 'accuracy', name: 'Mức AI mô tả đúng thương hiệu', ratio: acc.avg / (acc.target || 3.5),
+    value: `${vn1(acc.avg)}/4 điểm (mục tiêu ${vn1(acc.target || 3.5)})`, note: 'AI đang mô tả thương hiệu thiếu hoặc sai so với thông tin chính thức.' });
+  if (cit && cit.n > 0 && Number.isFinite(cit.rate)) list.push({ id: 'citation', name: 'Website được AI trích dẫn', ratio: cit.rate / 0.3,
+    value: `${Math.round(cit.rate * 100)}% câu trả lời (mục tiêu 30%)`, note: cit.k ? `Chỉ ${cit.k}/${cit.n} câu trả lời dẫn nguồn về website của bạn.` : 'Chưa câu trả lời nào dẫn nguồn về website của bạn.' });
+  for (const c of [...(report.checks || []), ...(report.identity || [])]) {
+    if (!c || MAIL_SKIP.has(c.id) || !Number.isFinite(c.score)) continue;
+    list.push({ id: c.id, name: c.name, ratio: c.score / 4, value: `${vn1(c.score)}/4 điểm`, note: clip(c.note, 220) });
+  }
+  if (!list.length) return null;
+  const low = list.reduce((m, x) => (x.ratio < m.ratio ? x : m));
+  return low.ratio >= 0.75 ? null : low;
+}
+
+/** Nội dung email gửi khách khi báo cáo xong: nêu tiêu chí điểm thấp nhất để khách mở báo cáo. */
+export function hcResultMail(hc, report, url, days) {
+  const w = weakestCriterion(report);
+  const subject = w ? `Điểm thấp nhất của ${hc.brand}: ${w.name} – AI Health Check` : `Kết quả AI Health Check: ${hc.brand}`;
+  const intro = [report.summary];
+  const after = w
+    ? ['Báo cáo giải thích vì sao tiêu chí này bị điểm thấp, AI đang nói gì về thương hiệu và 3 việc nên làm trước để cải thiện.']
+    : ['Các tiêu chí chính đều đạt. Báo cáo cho biết AI đang nói gì về thương hiệu, nguồn AI hay dùng và bước tiếp theo nên làm.'];
+  const mail = mailBody(`Kết quả AI Health Check của ${hc.brand}`, intro, { href: url, label: 'Xem báo cáo đầy đủ' }, {
+    highlight: w ? { label: 'Tiêu chí điểm thấp nhất', value: w.name, score: w.value, note: w.note } : null,
+    after,
+    small: [days ? `Đường dẫn có hiệu lực ${days} ngày; trên trang báo cáo có nút tải PDF để lưu lại.` : 'Đường dẫn có thời hạn; trên trang báo cáo có nút tải PDF để lưu lại.', report.caveat],
+  });
+  return { subject, ...mail };
 }
 
 /** Lấy ra phần công khai của báo cáo. */

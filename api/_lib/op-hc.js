@@ -31,7 +31,7 @@ import { normalizeTarget } from './safe-fetch.js';
 import { runScan } from './op-scan.js';
 import { collectSignals, startPageSpeed } from './hc-signals.js';
 import { QUESTIONS, QIDS, ENGINE_LABEL, hcEngines, hcModel, hcJudgeModel, dailyCap, cooldownDays, CONSENT_TEXT, CONSENT_FORM,
-  hashT, newT, ipHash, vnDay, cleanLeadForm, cleanHcForm, domainOf, attribution, hcFromSession, takeCall, judgePrompt, buildReport, publicReport } from './hc.js';
+  hashT, newT, ipHash, vnDay, cleanLeadForm, cleanHcForm, domainOf, attribution, hcFromSession, takeCall, judgePrompt, buildReport, publicReport, hcResultMail } from './hc.js';
 
 const REPORT_DAYS = () => envInt('HC_REPORT_DAYS', 30);
 const PROBE_TOKENS = { claude: 1500, openai: 4000, gemini: 4096, grok: 3000, deepseek: 4000 };
@@ -277,9 +277,9 @@ async function finishCore(hc,lease=null) {
   }
   const url = `${siteUrl()}/r/${token}`;
   if (hc.lead_id) await rest('PATCH', `leads?id=eq.${hc.lead_id}&status=eq.new`, { body: { status: 'health_check', updated_at: new Date().toISOString() } });
-  const mail = mailBody(`Kết quả AI Health Check của ${hc.brand}`, [report.summary, 'Báo cáo gồm: AI nói gì về thương hiệu, mức AI hiểu đúng, website có được trích dẫn không, các kiểm tra kỹ thuật và 3 việc nên làm trước.', `Đường dẫn có hiệu lực ${REPORT_DAYS()} ngày; trên trang báo cáo có nút tải PDF để lưu lại.`, report.caveat], { href: url, label: 'Xem báo cáo' });
+  const mail = hcResultMail(hc, report, url, REPORT_DAYS());
   await Promise.all([
-    ...(lease?[]:[email({ to: hc.email, subject: `Kết quả AI Health Check: ${hc.brand}`, ...mail })]),
+    ...(lease?[]:[email({ to: hc.email, ...mail })]),
     notifySales(`AI Health Check xong: ${hc.brand}`, [report.summary, `Website: ${hc.website}`, `Email: ${hc.email}`, `Việc nên làm đầu tiên: ${report.actions[0]}`, `Báo cáo: ${url}`], hc.lead_id ? `${appUrl()}/?lead=${hc.lead_id}` : appUrl()),
   ]);
   return { reportUrl: `/r/${token}` };
@@ -507,9 +507,9 @@ async function runMailWorker(){
  const hc=must(await rest('GET','health_checks?id=eq.'+job.hc_id+'&select=*'))[0];
  if(!hc||hc.status!=='done'||!isLive(hc)){await patch({status:'failed'});return;}
  const report=hc.report,url=siteUrl()+'/r/'+hc.report_token;
- const mail=mailBody('Kết quả AI Health Check của '+hc.brand,[report.summary,'Báo cáo gồm: AI nói gì về thương hiệu, mức AI hiểu đúng, website có được trích dẫn không, các kiểm tra kỹ thuật và 3 việc nên làm trước.','Đường dẫn có thời hạn; trên trang báo cáo có nút tải PDF để lưu lại.',report.caveat],{href:url,label:'Xem báo cáo'});
+ const mail=hcResultMail(hc,report,url,null);
  if(Date.parse(job.lock_until)<=Date.now())throw new HttpError(409,'lease_lost','Mail lease expired');
- const result=await email({to:hc.email,subject:'Kết quả AI Health Check: '+hc.brand,...mail});
+ const result=await email({to:hc.email,...mail});
  await patch(result.sent?{status:'sent',sent_at:new Date().toISOString()}:{status:job.attempts>=5?'failed':'queued',next_run:new Date(Date.now()+retryDelay(job.attempts)).toISOString()});
 }
 
