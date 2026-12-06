@@ -12,7 +12,7 @@ def check(name, cond, extra=""):
 STATE = """() => { const r = document.documentElement, b = document.querySelector('[data-theme-toggle]');
   const vis = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none').length;
   return { theme: r.dataset.theme, meta: (document.querySelector('meta[name="theme-color"]') || {}).content,
-    label: b && b.getAttribute('aria-label'), logoW: vis('header .logo-w'), logoD: vis('header .logo-d'),
+    label: b && b.getAttribute('aria-label'), logoW: vis('header .logo-w'), footBg: (()=>{const f=document.querySelector('footer');return f?getComputedStyle(f).backgroundColor:''})(), headBg: getComputedStyle(document.querySelector('header')).backgroundColor,
     bg: (()=>{const b=getComputedStyle(document.body).backgroundColor;return /rgba\(0, 0, 0, 0\)|transparent/.test(b)?getComputedStyle(document.documentElement).backgroundColor:b})(), overflow: document.documentElement.scrollWidth > innerWidth + 1 }; }"""
 
 def lum(rgb):
@@ -20,6 +20,10 @@ def lum(rgb):
     v = [int(x) / 255 for x in re.findall(r"\d+", rgb)[:3]]
     v = [c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4 for c in v]
     return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+
+def dark(css):
+    """Nền header/footer phải tối (độ sáng tương đối < 0,05) kể cả ở giao diện sáng."""
+    return bool(css) and 'rgba(0, 0, 0, 0)' not in css and lum(css) < 0.05
 
 async def main():
     async with async_playwright() as p:
@@ -31,8 +35,8 @@ async def main():
                 pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
                 await pg.goto(BASE + path); await pg.wait_for_selector('[data-theme-toggle]')
                 s = await pg.evaluate(STATE)
-                check(f"{path} máy để {scheme}: trang mở giao diện {scheme}, logo và màu thanh trình duyệt khớp",
-                      s['theme'] == scheme and s['meta'] == ('#F4F7FC' if scheme == 'light' else '#02040C') and (s['logoD'] if scheme == 'light' else s['logoW']) == 1 and (s['logoW'] if scheme == 'light' else s['logoD']) == 0, s)
+                check(f"{path} máy để {scheme}: trang mở giao diện {scheme}, logo trắng, màu thanh trình duyệt khớp, header/footer luôn tối",
+                      s['theme'] == scheme and s['meta'] == ('#F4F7FC' if scheme == 'light' else '#02040C') and s['logoW'] == 1 and (scheme == 'dark' or (dark(s['headBg']) and dark(s['footBg']))), s)
                 await pg.close()
             await ctx.close()
 
