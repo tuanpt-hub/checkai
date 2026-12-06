@@ -28,7 +28,7 @@ export function ogSvg({ brand, rate, engines } = {}) {
   const pct = has ? Math.round(rate * 100) : null, ok = has && rate >= 0.75;
   // Ảnh chung: ngắt dòng cố định cho cân, không để một chữ rơi xuống dòng riêng
   const { size, lines } = has ? wrapBrand(brand, 600) : { size: 72, lines: ['AI đang nói gì về', 'thương hiệu của bạn?'] };
-  const onAis = 'Trên ' + ((Array.isArray(engines) && engines.length ? engines : ['ChatGPT', 'Gemini', 'Claude', 'Grok', 'DeepSeek']).slice(0, 6).join(', '));
+  const onAis = 'Trên ' + ((Array.isArray(engines) && engines.length ? engines : ['ChatGPT', 'Gemini', 'Claude', 'DeepSeek']).slice(0, 6).join(', '));
   const title = lines.map((l, i) => `<text x="80" y="${250 + i * size * 1.1}" font-family="Nunito" font-weight="800" font-size="${size}" fill="#FFFFFF">${esc(l)}</text>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><radialGradient id="g" cx="80%" cy="30%" r="70%"><stop offset="0" stop-color="#0A5CF5" stop-opacity=".55"/><stop offset="1" stop-color="#030B1C" stop-opacity="0"/></radialGradient>

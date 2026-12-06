@@ -78,4 +78,14 @@ assert.ok(old.web.some(c => c.id === 'meta') && !old.web.some(c => c.id === 'lin
   try { assert.deepEqual(await startPageSpeed('https://netspace.vn/', { timeoutMs: 50 }), { error: 'pagespeed_timeout_0s' }); }
   finally { clearTimeout(keepAlive); globalThis.fetch = old; if (k) process.env.PAGESPEED_API_KEY = k; else delete process.env.PAGESPEED_API_KEY; delete process.env.PAGESPEED_API; }
 }
+// Health Check miễn phí mặc định không hỏi Grok (chi phí cao); vẫn bật lại được bằng HC_ENGINES
+{
+  const { hcEngines } = await import('../api/_lib/hc.js');
+  const keep = { g: process.env.AI_GATEWAY_API_KEY, e: process.env.HC_ENGINES };
+  process.env.AI_GATEWAY_API_KEY = 'test-gateway'; delete process.env.HC_ENGINES;
+  try {
+    assert.deepEqual(hcEngines(), ['claude', 'openai', 'gemini', 'deepseek']);
+    process.env.HC_ENGINES = 'claude,openai,gemini,grok,deepseek'; assert.ok(hcEngines().includes('grok'));
+  } finally { if (keep.g) process.env.AI_GATEWAY_API_KEY = keep.g; else delete process.env.AI_GATEWAY_API_KEY; if (keep.e) process.env.HC_ENGINES = keep.e; else delete process.env.HC_ENGINES; }
+}
 console.log('HC signals: contacts/meta/NAP/links/speed/Wikidata/domain/Knowledge Graph scoring and AI source summary passed.');

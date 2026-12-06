@@ -26,7 +26,9 @@ const HC_GATEWAY_MODELS = { claude: 'anthropic/claude-haiku-5.5', openai: 'opena
 export const hcModel = (engine) => process.env[`HC_MODEL_${engine.toUpperCase()}`] || (gatewayEnabled() ? HC_GATEWAY_MODELS[engine] : undefined);
 export const hcJudgeModel = () => process.env.HC_JUDGE_MODEL || (gatewayEnabled() ? 'anthropic/claude-haiku-5.5' : undefined);
 export const hcEngines = () => {
-  const wanted = String(process.env.HC_ENGINES || 'claude,openai,gemini,grok,deepseek').split(',').map((s) => s.trim());
+  // Health Check miễn phí mặc định 4 AI: bỏ Grok (chiếm khoảng 45% chi phí mỗi lượt); Grok vẫn dùng trong Audit.
+  // Muốn bật lại: đặt HC_ENGINES=claude,openai,gemini,grok,deepseek.
+  const wanted = String(process.env.HC_ENGINES || 'claude,openai,gemini,deepseek').split(',').map((s) => s.trim());
   const ok = configured();
   return [...new Set(wanted.filter((e) => Object.hasOwn(ENGINE_LABEL, e) && ok[e]))];
 };
