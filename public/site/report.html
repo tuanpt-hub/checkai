@@ -11,8 +11,8 @@
 <link rel="icon" type="image/png" href="/site/assets/favicon.png">
 <meta name="theme-color" content="#02040C">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional">
-<link rel="stylesheet" href="/design-system.css">
-<link rel="stylesheet" href="/site/site.css">
+<link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
+<link rel="stylesheet" href="/site/site.css?v=072682874d">
 </head>
 <body class="hc-layout hc-report-layout">
 <a class="ds-skip" href="#root">Chuyển đến nội dung chính</a>
@@ -23,7 +23,7 @@
   <div class="addr"><small>Dịch vụ AI Brand Readiness của NetSpace – Công ty Cổ phần Công nghệ &amp; Truyền thông Không Gian Số</small>Tầng 3, Tòa nhà Mipec, 229 Tây Sơn, Phường Kim Liên, Hà Nội<br>DD1 - DD1A Bạch Mã, Phường Hòa Hưng, Quận 10, TP. Hồ Chí Minh</div>
   <nav aria-label="Liên kết chân trang"><a href="/#goi">Dịch vụ</a><a href="/#hoi-dap">Hỏi đáp</a><a href="/#dat-lich">Liên hệ</a></nav>
 </div></footer>
-<script src="/site/site.js"></script>
+<script src="/site/site.js?v=f6cb5a6ad8"></script>
 <script>
 (function () {
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
@@ -76,6 +76,25 @@
       '<text x="110" y="112" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="' + ((valueText || '').length > 4 ? 42 : 48) + '" font-weight="800" fill="#fff">' + (valueText || pc(rate)) + '</text>' +
       '<text x="110" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" fill="#93A8CF">MỤC TIÊU ' + (targetText || pc(target)) + '</text></svg>';
   }
+  /* Nguồn AI đang dùng: tỷ lệ câu trả lời có dùng từng nhóm nguồn và các tên miền được dùng nhiều nhất */
+  var SRC_T = { official: 'Website chính thức', news: 'Báo chí', gov: 'Cơ quan nhà nước', social: 'Mạng xã hội', wiki: 'Wikipedia/Wikidata', directory: 'Danh bạ, hồ sơ doanh nghiệp', other: 'Trang khác' };
+  function sourcesSection(src, tag) {
+    if (!src || !src.answered) return '';
+    var head = '<section class="r-sec" data-sec="sources">' + tag('Nguồn AI') + '<h2 class="r-h2">AI đang lấy thông tin từ đâu</h2>';
+    if (!src.withSources) return head + '<div class="card r-src"><p class="r-src-lead">Các AI không trả về nguồn tham khảo cho câu trả lời về thương hiệu. Khi AI không dẫn nguồn, câu trả lời thường dựa trên trí nhớ của mô hình và dễ sai lệch hơn.</p></div></section>';
+    var n = src.withSources, order = ['official', 'news', 'gov', 'wiki', 'directory', 'social', 'other'];
+    var share = function (k) { return Math.round((src.byType[k] || 0) / n * 100); };
+    var topOther = (src.top || []).filter(function (d) { return d.type !== 'official'; })[0];
+    var lead = 'Website chính thức có mặt trong <b>' + share('official') + '%</b> câu trả lời có dẫn nguồn (' + (src.byType.official || 0) + '/' + n + ')' + (topOther ? '; nguồn bên ngoài được dùng nhiều nhất là <b>' + esc(topOther.domain) + '</b> (' + esc(SRC_T[topOther.type] || '') + ').' : '.');
+    var rows = order.filter(function (k) { return src.byType[k]; }).map(function (k) {
+      return '<div class="r-src-row"><span class="r-src-k"><i class="t-' + k + '"></i>' + esc(SRC_T[k]) + '</span><span class="r-src-bar"><i class="t-' + k + '" style="width:' + share(k) + '%"></i></span><span class="r-src-v">' + share(k) + '%</span></div>';
+    }).join('');
+    var list = (src.top || []).slice(0, 8).map(function (d) {
+      return '<li><span class="r-src-d"><i class="t-' + esc(d.type) + '"></i>' + esc(d.domain) + '</span><small>' + esc(SRC_T[d.type] || '') + '</small><b>' + d.answers + '/' + n + '</b></li>';
+    }).join('');
+    return head + '<p class="r-sub">Tổng hợp nguồn mà các AI dẫn ra trong ' + n + '/' + src.answered + ' câu trả lời. Đây là những nơi nên có thông tin đúng và đầy đủ về thương hiệu.</p>' +
+      '<div class="card r-src"><p class="r-src-lead">' + lead + '</p><div class="r-src-grid"><div class="r-src-types">' + rows + '</div><ol class="r-src-top">' + list + '</ol></div></div></section>';
+  }
   function scoreDots(sc) { var s = ''; for (var i = 0; i < 4; i++) s += '<span class="' + (sc != null && i < sc ? 'on' : '') + '"></span>'; return '<div class="bar4" aria-hidden="true">' + s + '</div>'; }
 
   function render(r) {
@@ -102,6 +121,12 @@
       : recOk && accOk ? 'AI nhận ra và mô tả đúng ' + r.brand + '. Bước tiếp theo là đo việc AI có đề xuất bạn khi khách hỏi mua.'
       : recOk ? 'AI nhận ra ' + r.brand + ' nhưng mô tả chưa chính xác: cần chuẩn hóa dữ kiện thương hiệu.'
       : 'AI chưa nhận ra ổn định ' + r.brand + (conf.length ? ' và còn nhầm với tổ chức trùng tên.' : '.');
+    var secN = 0, secTag = function (label, cls) { secN++; return '<span class="tag' + (cls ? ' ' + cls : '') + '">' + (secN < 10 ? '0' : '') + secN + ' · ' + label + '</span>'; };
+    var idn = r.identity || [], src = r.sources || null;
+    var checkCard = function (c) {
+      var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2, s);
+      return '<div class="card r-check" data-check="' + esc(c.id) + '"><div class="r-kpi-top"><b>' + esc(c.name) + (/^\d/.test(c.id) ? ' <small>' + esc(c.id) + '</small>' : '') + '</b>' + st + '</div>' + (s == null ? '' : scoreDots(s)) + '<p>' + esc(c.note) + '</p></div>';
+    };
     var tags = function (a) { var mm = a.match(/\(tiêu chí ([^)]+)\)/); return { text: a.replace(/\s*\(tiêu chí [^)]+\)\.?$/, '.'), crit: mm ? mm[1].split(/,\s*/) : [] }; };
     root.innerHTML =
       /* 1. Đầu trang */
@@ -121,12 +146,12 @@
       '</section>' +
 
       /* 2. Ba chỉ số */
-      '<section class="r-sec"><span class="tag">01 · Chỉ số chính</span><h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
+      '<section class="r-sec">' + secTag('Chỉ số chính') + '<h2 class="r-h2">3 chỉ số so với mục tiêu</h2><div class="r-kpis">' +
         order.map(function (m) { return ({ rec: '<div class="card r-kpi" data-metric="rec"><div class="r-kpi-top"><b>AI nhận ra đúng</b>' + status(recOk, rec.rate >= 0.5, rec.rate) + '</div><div class="big">' + pc(rec.rate) + '</div>' + bullet(rec.rate, 1, rec.target, recOk ? '#3FD0FF' : '#FF5FB8') + '<p>Tỷ lệ câu trả lời thể hiện hiểu biết thật về đúng thương hiệu này. Mục tiêu từ 75% (tiêu chí 1.6).</p></div>', acc: '<div class="card r-kpi" data-metric="acc"><div class="r-kpi-top"><b>Mô tả đúng</b>' + status(accOk, acc.avg >= 2.5, acc.avg) + '</div><div class="big">' + dec(acc.avg) + '<small>/4</small></div>' + bullet(acc.avg, 4, acc.target, accOk ? '#3FD0FF' : '#FF5FB8') + '<p>Mức khớp giữa điều AI nói và dữ kiện trên website chính thức. Mục tiêu từ 3,5/4 (tiêu chí 3.5).</p></div>', cit: '<div class="card r-kpi" data-metric="cit"><div class="r-kpi-top"><b>Trích dẫn website</b>' + (cit.rate == null ? '<span class="r-st warn">Chưa đủ dữ liệu</span>' : citOk ? '<span class="r-st ok">Tốt</span>' : '<span class="r-st warn">Thấp</span>') + '</div><div class="big">' + pc(cit.rate) + '</div>' + bullet(cit.rate, 1, null, '#3FA0FF') + '<p>' + (cit.k || 0) + '/' + (cit.n || 0) + ' câu trả lời dẫn nguồn tới ' + esc(r.domain) + '. ' + (cit.method==='source_marked_cited' ? 'Chỉ tính nguồn được hệ thống đánh dấu trích dẫn; tìm thấy nguồn: '+(cit.found||0)+'/'+(cit.n||0)+'. '+provenanceNote : 'Phương pháp cũ có thể gồm nguồn tìm thấy nhưng chưa được trích dẫn.') + '</p></div>' })[m.key]; }).join('') +
       '</div></section>' +
 
       /* 3. So sánh nền tảng */
-      '<section class="r-sec"><span class="tag">02 · So sánh nền tảng</span><h2 class="r-h2">Từng AI nhìn ' + esc(r.brand) + ' thế nào</h2>' +
+      '<section class="r-sec">' + secTag('So sánh nền tảng') + '<h2 class="r-h2">Từng AI nhìn ' + esc(r.brand) + ' thế nào</h2>' +
       '<div class="card r-table" role="table" aria-label="So sánh các nền tảng AI">' +
         '<div class="r-row r-head" role="row"><span role="columnheader">Nền tảng</span><span role="columnheader">Nhận ra đúng</span><span role="columnheader">Mô tả đúng</span><span role="columnheader">Trích dẫn website</span><span role="columnheader">Nhầm lẫn</span></div>' +
         eng.map(function (e) {
@@ -140,26 +165,29 @@
       '</div></section>' +
 
       /* 4. Nhầm lẫn thực thể */
-      (conf.length ? '<section class="r-sec"><span class="tag" style="color:#FF5FB8">03 · Rủi ro nhầm lẫn</span><h2 class="r-h2">AI đang nhầm bạn với ' + conf.length + ' tổ chức khác</h2>' +
+      (conf.length ? '<section class="r-sec">' + secTag('Rủi ro nhầm lẫn', 'tag-alert') + '<h2 class="r-h2">AI đang nhầm bạn với ' + conf.length + ' tổ chức khác</h2>' +
         '<div class="card r-confuse"><p>Khi có nhiều thực thể trùng tên, AI dễ trộn thông tin của tổ chức khác vào câu trả lời về bạn. Đây là nguyên nhân thường gặp khiến điểm "mô tả đúng" thấp (tiêu chí 2.1, 2.5).</p><div class="r-cchips">' +
         conf.slice(0, 12).map(function (c) { return '<span class="r-cchip"><b>' + esc(c.name) + '</b><small>' + c.ais.length + ' AI · ' + esc(c.ais.join(', ')) + '</small></span>'; }).join('') + '</div></div></section>' : '') +
 
+      /* 4b. Nguồn AI đang dùng (tổng hợp từ câu trả lời đã có) */
+      sourcesSection(src, secTag) +
+
       /* 5. AI đang nói gì */
-      '<section class="r-sec"><span class="tag">04 · Trích đoạn</span><h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Trích đoạn câu trả lời về thương hiệu. Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
+      '<section class="r-sec">' + secTag('Trích đoạn') + '<h2 class="r-h2">AI đang nói gì về bạn</h2><p class="r-sub">Trích đoạn câu trả lời về thương hiệu. Bấm để mở từng nền tảng.</p><div class="r-quotes">' +
         eng.filter(function (e) { return e.excerpt; }).map(function (e, i) {
           return '<details class="card r-quote"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(e.label) + '</b><span>biết đúng ' + e.known + '/' + e.judged + ' · mô tả ' + dec(e.accuracy) + '/4</span><i aria-hidden="true">+</i></summary>' + (e.excerptQuestion ? '<p class="r-sub">' + esc(e.excerptQuestion) + '</p>' : '') + '<blockquote>' + clean(e.excerpt) + '</blockquote>' +
             ((e.confused || []).length ? '<p class="r-qconf">Có lúc nhầm với: ' + esc(e.confused.join(' · ')) + '</p>' : '') + '</details>';
         }).join('') + '</div></section>' +
 
       /* 6. Kỹ thuật */
-      '<section class="r-sec"><span class="tag">05 · Kỹ thuật</span><h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
-        checks.map(function (c) {
-          var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2, s);
-          return '<div class="card r-check"><div class="r-kpi-top"><b>' + esc(c.name) + (/^\d/.test(c.id) ? ' <small>' + esc(c.id) + '</small>' : '') + '</b>' + st + '</div>' + (s == null ? '' : scoreDots(s)) + '<p>' + esc(c.note) + '</p></div>';
-        }).join('') + '</div></section>' +
+      '<section class="r-sec">' + secTag('Kỹ thuật') + '<h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
+        checks.map(checkCard).join('') + '</div></section>' +
+
+      /* 6b. Nhận diện ngoài website (không tốn token) */
+      (idn.length ? '<section class="r-sec" data-sec="identity">' + secTag('Nhận diện') + '<h2 class="r-h2">Nhận diện ngoài website <small class="r-count">' + idn.filter(function (c) { return c.score != null && c.score >= 3; }).length + '/' + idn.length + ' đạt</small></h2><p class="r-sub">Thương hiệu có được các nguồn dữ liệu mà AI và Google dựa vào nhận ra hay không.</p><div class="r-checks">' + idn.map(checkCard).join('') + '</div></section>' : '') +
 
       /* 7. Việc nên làm */
-      '<section class="r-sec"><span class="tag" style="color:#7FE6FF">06 · Hành động</span><h2 class="r-h2">' + (r.actions || []).length + ' việc nên làm trước</h2><div class="r-todo">' +
+      '<section class="r-sec">' + secTag('Hành động') + '<h2 class="r-h2">' + (r.actions || []).length + ' việc nên làm trước</h2><div class="r-todo">' +
         (r.actions || []).map(function (a, i) { var t = tags(a); return '<div class="card r-todo-i"><span class="r-n">0' + (i + 1) + '</span><div><b>' + esc(t.text) + '</b>' + (t.crit.length ? '<div class="r-crit">' + t.crit.map(function (c) { return '<span>Tiêu chí ' + esc(c) + '</span>'; }).join('') + '</div>' : '') + '</div></div>'; }).join('') +
       '</div></section>' +
 
@@ -169,7 +197,8 @@
           '<li>6 câu hỏi về chính thương hiệu, gửi tới ' + nAI + ' nền tảng AI có bật tìm kiếm web' + (r.scope ? ', chỉ xét trong phạm vi ' + esc(r.scope) : '') + '.</li>' +
           '<li>Mỗi câu trả lời được AI giám khảo chấm theo dữ kiện trên website chính thức (nhận ra đúng, mô tả đúng 0–4, nhầm lẫn).</li>' +
           '<li>Khoảng tin cậy 95% Wilson trên ' + (rec.n || 0) + ' câu trả lời chỉ mang tính mô tả; các câu hỏi và nền tảng có thể tương quan, không phải mẫu ngẫu nhiên độc lập.</li>' +
-          '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li></ul>' +
+          '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li>' +
+          ((src || idn.length) ? '<li>Nguồn AI đang dùng, nhận diện ngoài website (Wikidata, Google, tên miền) và các mục kỹ thuật bổ sung lấy từ dữ liệu công khai, không dùng thêm lượt hỏi AI.</li>' : '') + '</ul>' +
           (r.coverage ? '<p>Độ phủ dữ liệu: ' + esc(r.coverage.answered) + '/' + esc(r.coverage.expected) + ' câu trả lời; đã chấm ' + esc(r.coverage.judged) + ' câu. ' + (r.coverage.judged < r.coverage.expected ? 'Kết quả chưa đầy đủ, cần thận trọng khi diễn giải.' : '') + '</p>' : '') + '<p>' + esc(r.caveat) + '</p></div>' +
         '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.625rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
       '</section>' +
