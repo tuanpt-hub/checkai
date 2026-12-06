@@ -61,6 +61,8 @@ async def main():
             }""")
             check(f"320px {theme}: all six labels fit the artwork", len(labels)==6 and all(x['visible'] and x['inside'] and x['size']>=10 for x in labels),labels)
             await narrow.close()
+        share = await pg.evaluate("""(async()=>{const m=n=>document.querySelector('meta[property="'+n+'"],meta[name="'+n+'"]')?.content;const src=m('og:image');const i=new Image();i.src=src.replace('https://brand.ai.vn','');await i.decode().catch(()=>{});return {src,w:i.naturalWidth,h:i.naturalHeight,card:m('twitter:card'),alt:m('og:image:alt'),locale:m('og:locale')}})()""")
+        check("ảnh chia sẻ landing 1200×630, có alt, thẻ lớn và vi_VN", share['src'].endswith('/site/assets/og-home.jpg') and share['w'] == 1200 and share['h'] == 630 and share['card'] == 'summary_large_image' and share['alt'] and share['locale'] == 'vi_VN', share)
         check("trang chủ không bị chặn lập chỉ mục", not await pg.evaluate("!!document.querySelector('meta[name=robots]')"))
         check("tiêu đề giữ nguyên văn cho bot AI; 'hỏi AI,' đi liền nhau", await pg.evaluate("document.querySelector('h1').textContent.replace(/\\s+/g,' ').trim()==='Khi khách hàng hỏi AI, thương hiệu của bạn có được nhắc tên?'&&document.querySelector('.ask-wrap').getClientRects().length===1"))
         check("ít nhất 4 liên kết tới /kiem-tra", await pg.evaluate("document.querySelectorAll('a[href=\"/kiem-tra\"]').length") >= 4)

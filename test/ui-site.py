@@ -56,6 +56,8 @@ async def main():
         check("link trong email bị xóa khỏi thanh địa chỉ", "#v=" not in pg.url)
         await pg.wait_for_url(re.compile(r".*/site/report\.html\?t=.*"), timeout=90000)
         await pg.wait_for_selector('h2', timeout=10000); body = await pg.inner_text('main')
+        qa = await pg.evaluate("(()=>{const q=document.querySelector('.r-quote>.r-sub'),b=document.querySelector('.r-quote blockquote');return q&&b?Math.round(q.getBoundingClientRect().left-b.getBoundingClientRect().left):null})()")
+        check("câu hỏi trong thẻ trích đoạn thẳng lề với nội dung thẻ", qa is not None and abs(qa) <= 1, qa)
         check("báo cáo ghi phạm vi kiểm tra Việt Nam (đầu báo cáo và phần phương pháp)", "Phạm vi: Việt Nam" in body and "chỉ xét trong phạm vi Việt Nam" in body)
         check("báo cáo hiện tỷ lệ AI nhận ra, trích đoạn từng AI, kiểm tra kỹ thuật, 3 việc nên làm", all(x in body for x in ["AI nhận ra đúng", "AI đang nói gì về bạn", "Kiểm tra kỹ thuật website", "việc nên làm trước", "Claude", "ChatGPT"]), body[:300])
         # Vòng điểm hiển thị chỉ số có mức đạt thấp nhất (giá trị / mục tiêu); 3 thẻ xếp từ kém nhất; nút báo cáo Audit mẫu

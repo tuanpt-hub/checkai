@@ -146,7 +146,7 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 .r-quote{padding:0}.r-quote summary{display:flex;align-items:center;gap:0.75rem;padding:1rem 1.25rem;cursor:pointer;list-style:none}.r-quote summary::-webkit-details-marker{display:none}
 .r-quote summary b{font-family:'Plus Jakarta Sans',sans-serif;font-size:1.25rem}.r-quote summary span{color:var(--muted);font-size:0.8125rem;font-family:'JetBrains Mono',monospace}
 .r-quote summary i{margin-left:auto;font-style:normal;color:var(--cyan);font-size:1.375rem;transition:transform .2s}.r-quote[open] summary i{transform:rotate(45deg)}
-.r-quote blockquote{margin:0 1.25rem 1rem;line-height:1.65}.r-quote blockquote strong{color:#fff}.r-qconf{margin:0 1.25rem 1.125rem;color:#FFB3C1;font-size:0.875rem}
+.r-quote blockquote{margin:0 1.25rem 1rem;line-height:1.65}.r-quote>.r-sub{margin:0 1.25rem .75rem;font-size:.9375rem}.r-quote blockquote strong{color:#fff}.r-qconf{margin:0 1.25rem 1.125rem;color:#FFB3C1;font-size:0.875rem}
 .r-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:0.875rem}.r-check .bar4{margin-top:0.75rem}
 .r-todo{display:grid;gap:0.75rem}.r-todo-i{display:flex;gap:1rem;align-items:flex-start;border-left:0.1875rem solid var(--lime)}
 .r-n{flex:none;font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:2.125rem;line-height:1;color:var(--lime);text-shadow:0 0 0.875rem rgba(182,243,90,.45)}
