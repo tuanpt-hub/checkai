@@ -30,7 +30,7 @@ async def main():
         for theme in ("dark","light"):
             for w in (390,820,1440):
                 demo=await b.new_page(viewport={"width":w,"height":844},color_scheme=theme)
-                await demo.route("**/site/home.js",lambda route: route.abort())
+                await demo.route("**/site/home.js*",lambda route: route.abort())
                 await demo.goto(BASE+"/site/home.html")
                 check(f"no JS {theme} {w}: complete passive illustration visible",await demo.locator('#aichat .ac-question').is_visible() and await demo.locator('#aichat .ac-results li').count()==3 and await demo.locator('#aichat .ac-absence').is_visible() and await demo.locator('#aichat a,#aichat button,#aichat input').count()==0)
                 check(f"no JS {theme} {w}: removed metrics absent and journey intact",await demo.locator('#vi-sao .stats,#vi-sao [data-count]').count()==0 and await demo.locator('#vi-sao + .section .journey .step').count()==4)
@@ -80,7 +80,7 @@ async def main():
         r = await pg.goto(BASE + "/site/bao-cao-audit-mau.html"); await pg.wait_for_timeout(800)
         check("báo cáo mẫu có thẻ noindex", await pg.evaluate("(document.querySelector('meta[name=robots]')||{}).content||''") == "noindex, nofollow")
         html = await pg.content()
-        check("báo cáo mẫu không gọi Tailwind CDN, dùng CSS cố định", "cdn.tailwindcss.com" not in html and await pg.evaluate("[...document.styleSheets].some(s=>(s.href||'').endsWith('/site/bao-cao-audit-mau.css'))"))
+        check("báo cáo mẫu không gọi Tailwind CDN, dùng CSS cố định", "cdn.tailwindcss.com" not in html and await pg.evaluate("[...document.styleSheets].some(s=>(s.href||'').split('?')[0].endsWith('/site/bao-cao-audit-mau.css'))"))
         check("báo cáo mẫu được định dạng (phông và màu theo cấu hình riêng)", await pg.evaluate("getComputedStyle(document.body).fontFamily.startsWith('Inter')"))
         for w in (390, 820):
             m = await b.new_page(viewport={"width": w, "height": 844}); await m.goto(BASE + "/site/home.html"); await m.wait_for_timeout(800)

@@ -91,6 +91,10 @@ export function startFakeSite(port = 0, host = '127.0.0.1') {
 export function startFakeWiki() {
   const s = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x'); res.writeHead(200, { 'Content-Type': 'application/json' });
+    // Tra cứu bổ sung của AI Health Check (giả lập): tuổi tên miền (RDAP), PageSpeed, Google Knowledge Graph
+    if (u.pathname.startsWith('/rdap/domain/')) return res.end(JSON.stringify({ ldhName: u.pathname.split('/').pop(), events: [{ eventAction: 'registration', eventDate: '2015-03-10T00:00:00Z' }, { eventAction: 'expiration', eventDate: '2027-03-10T00:00:00Z' }] }));
+    if (u.pathname === '/psi') return res.end(JSON.stringify({ lighthouseResult: { categories: { performance: { score: 0.62 } }, audits: { 'largest-contentful-paint': { numericValue: 3400 }, 'cumulative-layout-shift': { numericValue: 0.04 } } } }));
+    if (u.pathname === '/kg') return res.end(JSON.stringify({ itemListElement: [{ resultScore: 120, result: { name: 'NetSpace', description: 'Công ty truyền thông', url: 'https://netspace.vn' } }] }));
     if (u.searchParams.get('action') === 'wbsearchentities') return res.end(JSON.stringify({ search: [{ id: 'Q900' }, { id: 'Q901' }] }));
     res.end(JSON.stringify({ entities: { Q900: { id: 'Q900', labels: { vi: { value: 'NetSpace' } }, descriptions: { vi: { value: 'công ty truyền thông Việt Nam' } }, claims: { P856: [{ mainsnak: { datavalue: { value: 'https://netspace.vn' } } }] }, sitelinks: {} },
       Q901: { id: 'Q901', labels: { en: { value: 'Netspace' } }, descriptions: { en: { value: 'telecommunications company in Angola' } }, claims: {}, sitelinks: {} } } }));
@@ -467,4 +471,10 @@ export async function startFakeNotify() {
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${s.address().port}`;
   return { server: s, sent, env: { TURNSTILE_VERIFY_URL: base + '/turnstile', RESEND_API_URL: base + '/emails', RESEND_API_KEY: 'test-resend', TELEGRAM_API_BASE: base, TELEGRAM_BOT_TOKEN: 'test-bot', TELEGRAM_CHAT_ID: '-100123', SALES_EMAILS: 'sales@netspace.vn' }, base };
+}
+
+/** Biến môi trường trỏ các tra cứu bổ sung của AI Health Check tới máy chủ giả (không ra Internet khi chạy thử). */
+export function signalEnv(wiki) {
+  const b = `http://127.0.0.1:${wiki.address().port}`;
+  return { WIKIDATA_API: `${b}/w/api.php`, RDAP_API: `${b}/rdap`, PAGESPEED_API: `${b}/psi`, PAGESPEED_API_KEY: 'test-psi', GOOGLE_KG_API: `${b}/kg`, GOOGLE_KG_API_KEY: 'test-kg', HC_LINK_TIMEOUT_MS: '1500' };
 }

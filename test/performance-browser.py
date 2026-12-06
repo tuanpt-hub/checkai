@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.route("https://fonts.googleapis.com/**",lambda route:route.abort())
     page.route("https://fonts.gstatic.com/**",lambda route:route.abort())
     # Snapshot HTML before scripts run, then check the same headline after late execution.
-    page.route("**/site/home.js",lambda route:(time.sleep(1.5),route.continue_()))
+    page.route("**/site/home.js*",lambda route:(time.sleep(1.5),route.continue_()))
     page.goto("http://localhost:3100/site/home.html",wait_until="load")
     page.wait_for_timeout(5600)
     data=page.evaluate("""()=>{let max=0,sum=0,first=-1,last=-1;for(const s of heroLab.shifts){if(first<0||s.t-last>1000||s.t-first>5000){first=s.t;sum=0}sum+=s.v;last=s.t;max=Math.max(max,sum)}

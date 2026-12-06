@@ -56,6 +56,15 @@ async def main():
         check("link trong email bị xóa khỏi thanh địa chỉ", "#v=" not in pg.url)
         await pg.wait_for_url(re.compile(r".*/site/report\.html\?t=.*"), timeout=90000)
         await pg.wait_for_selector('h2', timeout=10000); body = await pg.inner_text('main')
+        extra = await pg.evaluate("(()=>{const tags=[...document.querySelectorAll('.r-sec>.tag')].map(t=>t.textContent.slice(0,2));return {src:!!document.querySelector('[data-sec=sources] .r-src-top li'),idn:document.querySelectorAll('[data-sec=identity] .r-check').length,web:['meta','1.5','2.6','speed'].every(i=>document.querySelector('.r-check[data-check=\"'+i+'\"]')),seq:tags.every((t,i)=>Number(t)===i+1),tags}})()")
+        check("báo cáo có mục Nguồn AI, Nhận diện ngoài website và các mục kỹ thuật bổ sung; số mục liên tục", extra['src'] and extra['idn'] >= 2 and extra['web'] and extra['seq'], extra)
+        tbl = []
+        for w in (768, 820, 1024):
+            await pg.set_viewport_size({"width": w, "height": 1000}); await pg.wait_for_timeout(150)
+            tbl.append(await pg.evaluate("(()=>{const t=document.querySelector('.r-table');return t.scrollWidth-t.clientWidth<=1&&[...t.querySelectorAll('.r-row>span:last-child .r-st')].every(c=>c.getBoundingClientRect().right<=t.getBoundingClientRect().right)})()"))
+        check("bảng so sánh nền tảng không bị cắt cột Nhầm lẫn ở tablet (768/820/1024)", all(tbl), tbl)
+        await pg.set_viewport_size({"width": 1300, "height": 900}); await pg.wait_for_timeout(150)
+        check("nhãn mục dùng màu chung, không tô màu riêng trong mã", await pg.evaluate("![...document.querySelectorAll('.r-sec>.tag')].some(t=>t.getAttribute('style'))"))
         qa = await pg.evaluate("(()=>{const q=document.querySelector('.r-quote>.r-sub'),b=document.querySelector('.r-quote blockquote');return q&&b?Math.round(q.getBoundingClientRect().left-b.getBoundingClientRect().left):null})()")
         check("câu hỏi trong thẻ trích đoạn thẳng lề với nội dung thẻ", qa is not None and abs(qa) <= 1, qa)
         check("báo cáo ghi phạm vi kiểm tra Việt Nam (đầu báo cáo và phần phương pháp)", "Phạm vi: Việt Nam" in body and "chỉ xét trong phạm vi Việt Nam" in body)

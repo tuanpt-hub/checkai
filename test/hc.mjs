@@ -32,16 +32,16 @@ assert.equal(rawReport.recognition.n,3);
 assert.equal(buildReport(citationFixture,[],{}).recognition.rate,null);
 console.log('Report quality: valid unique questions, missing data and raw score aggregation passed.');
 
-import { startFakes, startFakeSite, startFakeNotify, USERS } from './fakes.js';
+import { startFakes, startFakeSite, startFakeNotify, startFakeWiki, signalEnv, USERS } from './fakes.js';
 import { startServer } from '../scripts/dev.js';
 
 // AI Health Check tự phục vụ + biểu mẫu tư vấn + khách tiềm năng (đợt A).
-const f = await startFakes(), site = await startFakeSite(0), nt = await startFakeNotify();
+const f = await startFakes(), site = await startFakeSite(0), nt = await startFakeNotify(), wiki = await startFakeWiki();
 const sitePort = site.address().port;
 Object.assign(process.env, { SUPABASE_URL: `http://127.0.0.1:${f.ports.supabase}`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', SUPABASE_SECRET_KEY: 'sb_secret_test', ALLOWED_EMAIL_DOMAINS: 'netspace.vn',
   ANTHROPIC_API_KEY: 'test-anthropic', OPENAI_API_KEY: 'test-openai', GEMINI_API_KEY: 'test-gemini', ANTHROPIC_BASE_URL: `http://127.0.0.1:${f.ports.anthropic}`, OPENAI_BASE_URL: `http://127.0.0.1:${f.ports.openai}`, GEMINI_BASE_URL: `http://127.0.0.1:${f.ports.gemini}`,
   COOKIE_INSECURE: '1', SCAN_ALLOW_PRIVATE: '1', DAILY_CALL_LIMIT: '500', HC_DAILY_LIMIT: '2', TURNSTILE_SECRET_KEY: 'test-turnstile-secret', TURNSTILE_SITE_KEY: '0x-site-key',
-  SITE_URL: 'https://brand.ai.vn', APP_URL: 'https://app.brand.ai.vn', ...nt.env });
+  SITE_URL: 'https://brand.ai.vn', APP_URL: 'https://app.brand.ai.vn', ...nt.env, ...signalEnv(wiki) });
 delete process.env.AI_GATEWAY_API_KEY; delete process.env.VERCEL;
 const server = await startServer(0), base = `http://127.0.0.1:${server.address().port}`;
 const call = async (path, body, headers = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
@@ -126,6 +126,13 @@ try {
     assert.equal(f.db.hcJudgments.size, 3, 'one persisted judgment per engine');
     assert.ok([...f.db.hcJudgments.values()].every(x=>Object.keys(x.result).length===6), 'complete judgments persisted');
     assert.equal(hc.report.engines.length, 3); assert.equal(hc.report.recognition.n, 18); assert.ok(hc.report.actions.length >= 1 && hc.report.actions.length <= 3); assert.ok(hc.report.checks.some((c) => c.id === '1.1'));
+    // Mục bổ sung không tốn token: thẻ trang, độ mới, liên hệ, tốc độ; Wikidata, Google, tuổi tên miền; nguồn AI đang dùng
+    const ids = hc.report.checks.map((c) => c.id), idn = Object.fromEntries((hc.report.identity || []).map((c) => [c.id, c]));
+    for (const id of ['meta', '1.5', '2.6', 'speed']) assert.ok(ids.includes(id), 'thiếu mục ' + id + ': ' + ids.join(','));
+    assert.match(hc.report.checks.find((c) => c.id === 'speed').note, /62\/100/);
+    assert.ok(idn['2.5'] && /trùng tên/.test(idn['2.5'].note), JSON.stringify(idn['2.5'])); assert.equal(idn.kg.score, 3); assert.ok(!idn.domain, 'website thử nghiệm là địa chỉ IP: không tra tuổi tên miền');
+    assert.ok(hc.scan.signals && Array.isArray(hc.scan.signals.links), 'đã lưu kết quả tra cứu bổ sung');
+    assert.ok(hc.report.sources && hc.report.sources.answered === 18 && hc.report.sources.top.length >= 1, JSON.stringify(hc.report.sources));
     assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /AI Health Check xong: NetSpace/); assert.equal(nt.sent.telegram.at(-1).chat_id, '-100123');
     const mails = nt.sent.emails.slice(em0); assert.ok(mails.some((m) => m.to[0] === 'khach@congty.vn' && /brand\.ai\.vn\/r\//.test(m.text))); assert.ok(mails.some((m) => m.to[0] === 'sales@netspace.vn'));
     assert.equal([...f.db.leads.values()][0].status, 'health_check');
@@ -281,5 +288,5 @@ try {
     const { intakeBase } = await import('../api/_lib/op-me.js'); assert.equal(intakeBase(), 'https://brand.ai.vn/ho-so');
     assert.match((await get('/r/abc', 'brand.ai.vn')).body, /noindex/); assert.match((await get('/r/' + repTok(), 'brand.ai.vn')).body, /og:title/); assert.match((await get('/kiem-tra', 'brand.ai.vn')).body, /Health Check/);
   });
-} finally { server.close(); site.close(); nt.server.close(); }
+} finally { server.close(); site.close(); nt.server.close(); wiki.close(); }
 console.log(ok ? 'AI Health Check, leads, notifications, report views/expiry/preview and host routing passed.' : 'CÓ LỖI'); process.exit(ok ? 0 : 1);

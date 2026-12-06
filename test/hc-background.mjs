@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
-import { startFakes, startFakeSite, startFakeNotify } from './fakes.js';
+import { startFakes, startFakeSite, startFakeNotify, startFakeWiki, signalEnv } from './fakes.js';
 import { startServer } from '../scripts/dev.js';
 
 // Exercise the actual background worker HTTP route with local fake providers and database contracts.
-const f = await startFakes(), site = await startFakeSite(0), nt = await startFakeNotify();
+const f = await startFakes(), site = await startFakeSite(0), nt = await startFakeNotify(), wiki = await startFakeWiki();
 const sitePort = site.address().port;
 Object.assign(process.env, { SUPABASE_URL: `http://127.0.0.1:${f.ports.supabase}`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', SUPABASE_SECRET_KEY: 'sb_secret_test', ALLOWED_EMAIL_DOMAINS: 'netspace.vn',
   ANTHROPIC_API_KEY: 'test-anthropic', OPENAI_API_KEY: 'test-openai', GEMINI_API_KEY: 'test-gemini', ANTHROPIC_BASE_URL: `http://127.0.0.1:${f.ports.anthropic}`, OPENAI_BASE_URL: `http://127.0.0.1:${f.ports.openai}`, GEMINI_BASE_URL: `http://127.0.0.1:${f.ports.gemini}`,
   COOKIE_INSECURE: '1', SCAN_ALLOW_PRIVATE: '1', DAILY_CALL_LIMIT: '500', HC_DAILY_LIMIT: '2', TURNSTILE_SECRET_KEY: 'test-turnstile-secret', TURNSTILE_SITE_KEY: '0x-site-key',
-  SITE_URL: 'https://brand.ai.vn', APP_URL: 'https://app.brand.ai.vn', ...nt.env });
+  SITE_URL: 'https://brand.ai.vn', APP_URL: 'https://app.brand.ai.vn', ...nt.env, ...signalEnv(wiki) });
 delete process.env.AI_GATEWAY_API_KEY; delete process.env.VERCEL;
 const server = await startServer(0), base = `http://127.0.0.1:${server.address().port}`;
 const call = async (path, body, headers = {}) => { const r = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }); return { status: r.status, data: await r.json() }; };
@@ -163,5 +163,5 @@ try{
  console.log('HC_SOFT_CANARY_BACKGROUND_STOP_PASS: no new calls, answers or email after threshold');
  console.log('HC_BACKGROUND_E2E_PASS: admission, scan, 18 probes, 3 judgments, report, usage, mail retry, expired lease recovery, drain and tick authorization');
 }finally{
- server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();f.close();
+ server.closeAllConnections();server.close();site.closeAllConnections();site.close();nt.server.closeAllConnections();nt.server.close();wiki.closeAllConnections();wiki.close();f.close();
 }
