@@ -12,6 +12,7 @@ import { waitUntil } from '@vercel/functions';
 import { email, mailBody, notifySales, telegram, siteUrl, appUrl } from './notify.js';
 import { ogPng } from './og.js';
 import { ask, PROBE_SYSTEM, MODELS } from './providers.js';
+import { DEFAULT_MARKET } from './market.js';
 import { judgeOrWrite } from './judge.js';
 import { strictBudgetMode, budgetRequired, budgetError, reserveBudgetedAttempt } from './hc-budget.js';
 import { softCanaryMode,softCanaryMatches,assertSoftCanarySpend } from './hc-soft-canary.js';
@@ -202,7 +203,8 @@ async function probeCore(hc, b, lease = null, workerDeadline = Infinity) {
   // Preserve enough calls for one judge attempt per engine.
   if (prev && hc.calls_used >= hc.calls_limit - hc.engines.length) return { qid, engine, ok: false, cached: true, retryExhausted: true };
   if(lease) await assertWorkerLease(hc.id,lease);
-  const options={prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web:true,
+  // Health Check luôn kiểm tra trong phạm vi Việt Nam (câu lệnh phạm vi + vị trí tìm kiếm).
+  const options={prompt: QUESTIONS[qid].replace('{brand}', hc.brand), system: PROBE_SYSTEM, web:true, market: DEFAULT_MARKET,
     maxTokens:envInt(`PROBE_MAX_TOKENS_${engine.toUpperCase()}`,PROBE_TOKENS[engine]),model:hcModel(engine),deadline:Math.min(Date.now()+100_000,workerDeadline),
     ...(lease?{retries:0,maxRetries:0,...hcSearchOptions(engine)}:{})};
   await chargeHcAttempt(hc,lease,{stage:'probe',engine,...options});

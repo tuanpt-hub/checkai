@@ -21,11 +21,14 @@ export const gatewayModels = () => ({
 // Grok và DeepSeek chỉ chạy qua AI Gateway (không có cấu hình khóa trực tiếp).
 export const GATEWAY_ONLY = ['grok', 'deepseek'];
 
-export function searchTools(engine,{searchResultCount}={}) {
+export function searchTools(engine,{searchResultCount,market}={}) {
+  // Vị trí theo khu vực kiểm tra; null (nhiều nước/toàn cầu) thì không gửi vị trí.
+  const where = searchLocation(engine, market);
   if (engine === 'claude') return { web_search: anthropic.tools.webSearch_20250305({
-    maxUses: envInt('WEB_SEARCH_MAX_USES', 3), userLocation: searchLocation(engine),
+    maxUses: envInt('WEB_SEARCH_MAX_USES', 3), ...(where ? { userLocation: where } : {}),
   }) };
-  if (engine === 'openai') return { web_search: openai.tools.webSearch({ userLocation: searchLocation(engine) }) };
+  if (engine === 'openai') return { web_search: openai.tools.webSearch(where ? { userLocation: where } : {}) };
+  // Gemini, Grok, DeepSeek: API tìm kiếm không có tham số vị trí; phạm vi do câu lệnh hệ thống quy định.
   if (engine === 'gemini') return { google_search: google.tools.googleSearch({}) };
   // Grok dùng tìm kiếm web gốc của SpaceXAI, giống cách ứng dụng Grok trả lời người dùng.
   if (engine === 'grok') return { web_search: xai.tools.webSearch({}) };
@@ -77,7 +80,7 @@ export function normalizeGateway(result,{web=true}={}) {
 
 // A limit on SDK generation steps, not on native server-side search queries or dollars.
 export const gatewaySearchSteps = value => Number(value)===2?2:3;
-export async function askGateway(engine, { prompt, system, web = false, maxTokens = 1500, model, deadline, maxRetries = 1, searchSteps, searchResultCount }, generate = generateText) {
+export async function askGateway(engine, { prompt, system, web = false, maxTokens = 1500, model, deadline, maxRetries = 1, searchSteps, searchResultCount, market }, generate = generateText) {
   if (!gatewayEnabled()) throw new HttpError(503, 'not_configured', 'Chưa cấu hình AI_GATEWAY_API_KEY.');
   const started = Date.now();
   const gateway = createGateway({ apiKey: process.env.AI_GATEWAY_API_KEY });
@@ -87,14 +90,15 @@ export async function askGateway(engine, { prompt, system, web = false, maxToken
       model: gateway(modelId), prompt, ...(system ? { system } : {}),
       maxOutputTokens: maxTokens, maxRetries,
       abortSignal: AbortSignal.timeout(Math.max(1, (deadline || started + 100_000) - Date.now())),
-      ...(web ? { tools: searchTools(engine,{searchResultCount}), stopWhen: stepCountIs(gatewaySearchSteps(searchSteps)) } : {}),
+      ...(web ? { tools: searchTools(engine,{searchResultCount,market}), stopWhen: stepCountIs(gatewaySearchSteps(searchSteps)) } : {}),
       ...(engine === 'openai' ? { providerOptions: { openai: {
         store: false, reasoningEffort: process.env.OPENAI_REASONING_EFFORT || 'low',
       } } } : {}),
     });
     const out = normalizeGateway(result,{web});
     if (!out.text) throw new HttpError(502, 'empty_response', 'AI Gateway không trả về nội dung.');
-    return { engine, model: modelId, ms: Date.now() - started, ...out, gatewayGenerationIds:gatewayGenerationIds(result) };
+    const where = web && ['claude', 'openai'].includes(engine) ? searchLocation(engine, market) : null;
+    return { engine, model: modelId, ms: Date.now() - started, ...out, ...(web ? { searchLocation: where } : {}), gatewayGenerationIds:gatewayGenerationIds(result) };
   } catch (e) {
     if (e instanceof HttpError) throw e;
     throw gatewayFailure(e, { engine, model: modelId, prompt, system });

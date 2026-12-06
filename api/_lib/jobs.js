@@ -4,6 +4,7 @@ import { route, ok, allowMethods, readJson, HttpError, envInt } from './util.js'
 import { requireUser } from './auth.js';
 import { rest, rpc } from './supabase.js';
 import { ask, configured, PROBE_SYSTEM, MODELS } from './providers.js';
+import { marketLabel } from './market.js';
 import { selectedModel } from './model-options.js';
 import { bump, dailyLimit, getUsage } from './usage.js';
 import { judgeOrWrite } from './judge.js';
@@ -66,6 +67,8 @@ export const create = route(async (req, res) => {
     const models = {};
     for (const e of ENGINES) if (j.models && j.models[e]) models[e] = selectedModel('judge', j.models[e], MODELS());
     params.judge = { truth, brand: s(j.brand, 200), models, base: selectedModel('judge', j.base, MODELS()) };
+    // Khu vực kiểm tra theo hồ sơ (ô Thị trường); trống thì Việt Nam.
+    params.market = marketLabel(b.params && b.params.market);
   }
   // Ước lượng trước: không giao việc vượt hạn mức hôm nay
   const used = await getUsage(user.email).catch(() => 0), lim = dailyLimit();
@@ -86,7 +89,7 @@ export const create = route(async (req, res) => {
 });
 
 const publicJob = (j) => ({ id: j.id, auditId: j.audit_id, kind: j.kind, status: j.status, stage: j.stage, createdBy: j.created_by, createdAt: j.created_at, startedAt: j.started_at, finishedAt: j.finished_at,
-  heartbeatAt: j.heartbeat_at, total: j.total, done: j.done, summary: j.summary || {}, error: j.error, appliedAt: j.applied_at, label: j.params && j.params.label || '', feature: j.params && j.params.feature || '', meta: j.params && j.params.meta || null });
+  heartbeatAt: j.heartbeat_at, total: j.total, done: j.done, summary: j.summary || {}, error: j.error, appliedAt: j.applied_at, label: j.params && j.params.label || '', feature: j.params && j.params.feature || '', meta: j.params && j.params.meta || null, market: j.params && j.params.market || null });
 
 /* ---------- xem, dừng, nhận kết quả ---------- */
 export const get = route(async (req, res) => {
@@ -276,8 +279,9 @@ async function processJob(job, deadline) {
 async function runAsk(job, p) {
   await bump(job.created_by, 1);
   const maxTokens = envInt(`PROBE_MAX_TOKENS_${p.engine.toUpperCase()}`, PROBE_MAX_TOKENS[p.engine]);
-  const r = await ask(p.engine, { prompt: p.prompt, system: PROBE_SYSTEM, web: p.web, maxTokens, model: p.model, deadline: Date.now() + 100_000 });
-  return { text: String(r.text || '').slice(0, 8000), sources: (r.sources || []).slice(0, 20), queries: (r.queries || []).slice(0, 10), model: r.model || p.model, searchLocation: r.searchLocation || null, truncated: !!r.truncated };
+  // Việc tạo trước bản này không có market: dùng mặc định Việt Nam.
+  const r = await ask(p.engine, { prompt: p.prompt, system: PROBE_SYSTEM, web: p.web, maxTokens, model: p.model, deadline: Date.now() + 100_000, market: marketLabel(job.params && job.params.market) });
+  return { text: String(r.text || '').slice(0, 8000), sources: (r.sources || []).slice(0, 20), queries: (r.queries || []).slice(0, 10), model: r.model || p.model, searchLocation: r.searchLocation || null, market: r.market || null, truncated: !!r.truncated };
 }
 async function runGen(job, p, stage) {
   const prompt = stage === 'judge' ? globalThis.CheckAIProbe.judgePrompt(job.params.judge, p.g, p.items) : p.prompt;
