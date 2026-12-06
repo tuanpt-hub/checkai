@@ -3,6 +3,8 @@ import { RetryError } from 'ai';
 import { gatewayFailure } from '../api/_lib/gateway-errors.js';
 
 process.env.AI_GATEWAY_API_KEY = 'test-private-gateway-key';
+// Biến trùng mẫu tên nhưng giá trị ngắn (giống môi trường CI/sandbox) không được làm hỏng log.
+process.env.MAX_OUTPUT_TOKENS = '1'; process.env.TEST_KEYS_COUNT = '12';
 const context = { engine: 'openai', model: 'openai/test', prompt: 'private user prompt', system: 'private system prompt' };
 for (const [status, code] of [[400, 'bad_request'], [401, 'auth_failed'], [402, 'insufficient_credit'], [404, 'model_not_found'], [424, 'provider_unavailable'], [429, 'rate_limited'], [500, 'provider_error'], [408, 'timeout']]) {
   const inner = Object.assign(new Error('Unsupported argument; test-private-gateway-key; private user prompt; Bearer abc.def.ghi'), {
