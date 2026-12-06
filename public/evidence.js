@@ -48,11 +48,11 @@
     }
     // 2.4 Kênh chính thức và liên kết chéo
     const social = [...new Set(pages.flatMap(p => p.social || []))], sameAs = org ? org.sameAs : 0;
-    s['2.4'] = [social.length >= 3 && sameAs >= 2 ? 4 : social.length >= 2 ? 3 : social.length === 1 ? 2 : 1, `Website liên kết tới ${social.length} kênh (${social.join(', ') || 'không có'}); sameAs ${sameAs}. Chưa kiểm tra liên kết ngược và tích xác minh.`];
+    s['2.4'] = [social.length >= 3 && sameAs >= 2 ? 4 : social.length >= 2 ? 3 : social.length === 1 ? 2 : 1, `${social.length ? `Website liên kết tới ${social.length} kênh (${social.join(', ')})` : 'Website chưa liên kết tới kênh chính thức nào'}; ${sameAs ? `khai báo sameAs ${sameAs} kênh` : 'chưa khai báo sameAs'}. Chưa kiểm tra liên kết ngược và tích xác minh.`];
     // 2.6 Định danh pháp lý trên website
     const nap = [any(p => p.phones > 0 || p.tel > 0), any(p => p.emails > 0 || p.mailto > 0), any(p => p.addressHint), any(p => p.taxHint), any(p => p.legalNameFound)];
     const labels = ['điện thoại', 'email', 'địa chỉ', 'mã số thuế', 'tên pháp lý'];
-    s['2.6'] = [Math.round(nap.filter(Boolean).length / 5 * 4), `Có trên website: ${labels.filter((_, i) => nap[i]).join(', ') || 'không'}; thiếu: ${labels.filter((_, i) => !nap[i]).join(', ') || 'không'}. Chưa đối chiếu cổng đăng ký doanh nghiệp.`];
+    s['2.6'] = [Math.round(nap.filter(Boolean).length / 5 * 4), `${!nap.some(Boolean) ? `Website chưa có: ${labels.join(', ')}` : `Có trên website: ${labels.filter((_, i) => nap[i]).join(', ')}${nap.every(Boolean) ? '' : `; thiếu: ${labels.filter((_, i) => !nap[i]).join(', ')}`}`}. Chưa đối chiếu cổng đăng ký doanh nghiệp.`];
     // 3.3 Schema sản phẩm/dịch vụ/FAQ
     const types = new Set(pages.flatMap(p => p.schemaTypes || []));
     const prod = ['Product', 'Service', 'Offer', 'OfferCatalog'].some(t => types.has(t)), faq = types.has('FAQPage');
@@ -64,7 +64,7 @@
     // 6.6 Đường dẫn hành động
     const acts = [sum(p => p.tel) > 0, sum(p => p.mailto) > 0, sum(p => p.forms) > 0, any(p => p.booking)];
     const n6 = acts.filter(Boolean).length;
-    s['6.6'] = [n6 >= 4 ? 4 : n6 === 3 ? 3 : n6 === 2 ? 2 : n6 === 1 ? 1 : 0, `Có: ${['liên kết gọi điện', 'liên kết email', 'biểu mẫu', 'đặt lịch/báo giá'].filter((_, i) => acts[i]).join(', ') || 'không có đường dẫn hành động rõ'}.`];
+    s['6.6'] = [n6 >= 4 ? 4 : n6 === 3 ? 3 : n6 === 2 ? 2 : n6 === 1 ? 1 : 0, (n6 ? `Có: ${['liên kết gọi điện', 'liên kết email', 'biểu mẫu', 'đặt lịch/báo giá'].filter((_, i) => acts[i]).join(', ')}.` : 'Chưa có đường dẫn gọi điện, email, biểu mẫu hay đặt lịch.')];
     return s;
   }
   function fromEntity(ent) {
