@@ -193,10 +193,13 @@ try {
     const pg = await fetch(base + '/api/hc?op=page&t=' + repTok()); const html = await pg.text();
     assert.equal(pg.status, 200); assert.match(html, /<meta property="og:title" content="Kết quả AI Health Check: NetSpace">/); assert.match(html, /og:image" content="https:\/\/brand\.ai\.vn\/api\/hc\?op=og&amp;t=/);
     assert.match(html, /noindex/); assert.ok(!html.includes('khach@congty.vn')); assert.equal(hcRow().view_count, before);
+    // Mô tả khi chia sẻ: chỉ số chính + đúng các AI đã trả lời; khai báo vi_VN và loại ảnh
+    assert.match(html, /og:description" content="AI nhận ra đúng NetSpace trong \d+% câu trả lời trên \d+ nền tảng AI \(/); assert.match(html, /og:locale" content="vi_VN"/); assert.match(html, /og:image:type" content="image\/png"/);
     const img = await fetch(base + '/api/hc?op=og&t=' + repTok()); const buf = Buffer.from(await img.arrayBuffer());
     assert.equal(img.headers.get('content-type'), 'image/png'); assert.equal(buf.subarray(1, 4).toString(), 'PNG'); assert.equal(buf.readUInt32BE(16), 1200); assert.equal(buf.readUInt32BE(20), 630);
     { const g = await fetch(base + '/api/hc?op=og'); assert.equal(g.status, 200); assert.equal(g.headers.get('content-type'), 'image/png'); }
-    const bad = await fetch(base + '/api/hc?op=page&t=' + 'z'.repeat(43)); assert.equal(bad.status, 200); assert.match(await bad.text(), /og:title" content="Kết quả AI Health Check – brand\.ai\.vn"/);
+    const bad = await fetch(base + '/api/hc?op=page&t=' + 'z'.repeat(43)); assert.equal(bad.status, 200); const badHtml = await bad.text(); assert.match(badHtml, /og:title" content="Kết quả AI Health Check – brand\.ai\.vn"/);
+    assert.match(badHtml, /og:image" content="https:\/\/brand\.ai\.vn\/site\/assets\/og-kiem-tra\.jpg"/);
   });
   await t('hết hạn, thu hồi, gia hạn, mở lại (nội bộ)', async () => {
     const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'X-ABR': '1' }, body: JSON.stringify({ email: 'staff@netspace.vn', password: USERS['staff@netspace.vn'] }) });
