@@ -68,7 +68,7 @@ async def main():
         await pg.wait_for_timeout(8000)
         check("hàng tên AI luôn một dòng khi có kết quả", await pg.evaluate("new Set([...document.querySelectorAll('.hero .engines span')].map(x=>Math.round(x.getBoundingClientRect().top))).size===1 && document.querySelectorAll('.hero .engines span.hit,.hero .engines span.miss').length>0"))
         samples = await pg.evaluate("[...document.querySelectorAll('a[href=\"/bao-cao-audit-mau\"]')].map(a=>a.target)")
-        check("cả 3 nút báo cáo mẫu (đầu trang, dưới lịch 10 ngày, gói AI Brand Audit) mở /bao-cao-audit-mau ở tab mới", len(samples) == 3 and all(t == '_blank' for t in samples), samples)
+        check("cả 4 nút báo cáo mẫu (đầu trang, dưới lịch 10 ngày, dưới \"Doanh nghiệp nhận được\", gói AI Brand Audit) mở /bao-cao-audit-mau ở tab mới", len(samples) == 4 and all(t == '_blank' for t in samples), samples)
         await pg.evaluate("document.documentElement.style.scrollBehavior='auto'")
         await pg.locator('[data-package="AI Brand Care"]').scroll_into_view_if_needed(); await pg.click('[data-package="AI Brand Care"]'); await pg.wait_for_timeout(900)
         check("'Nhận báo giá' chọn sẵn đúng gói và đặt con trỏ vào Họ tên", await pg.evaluate("document.querySelector('#leadForm [name=package]').value==='AI Brand Care'&&document.activeElement.name==='name'"))
