@@ -150,6 +150,14 @@ try {
     assert.ok(hc.scan.signals && Array.isArray(hc.scan.signals.links), 'đã lưu kết quả tra cứu bổ sung');
     assert.ok(hc.report.sources && hc.report.sources.answered === 18 && hc.report.sources.top.length >= 1, JSON.stringify(hc.report.sources));
     assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /AI Health Check xong: NetSpace/); assert.equal(nt.sent.telegram.at(-1).chat_id, '-100123');
+    { // Tin Telegram: đủ tên, công ty, website, điện thoại, email; đường dẫn thành nút bấm, không nằm trong nội dung
+      const m = nt.sent.telegram.at(-1), kb = m.reply_markup.inline_keyboard.flat();
+      for (const re of [/<b>Khách:<\/b> Chị Lan/, /<b>Công ty:<\/b> NetSpace/, /<b>Website:<\/b> 127\.0\.0\.1:\d+/, /<b>Điện thoại:<\/b> 0912 345 678/, /<b>Email:<\/b> khach@congty\.vn/, /<b>Kết quả:<\/b>/]) assert.match(m.text, re);
+      assert.ok(!/https?:\/\//.test(m.text), 'không còn đường dẫn trong nội dung: ' + m.text);
+      assert.deepEqual(kb.map((b) => b.text), ['📄 Xem báo cáo', '🗂 Mở trong công cụ', '🌐 Website']); assert.match(kb[0].url, /^https:\/\/brand\.ai\.vn\/r\/[\w-]+\?nv=1$/); assert.match(kb[1].url, /^https:\/\/app\.brand\.ai\.vn\/\?lead=/);
+      assert.equal(m.reply_markup.inline_keyboard[0].length, 2, '2 nút một hàng');
+      const sm = nt.sent.emails.slice(em0).find((x) => x.to[0] === 'sales@netspace.vn'); assert.equal(sm.subject, 'AI Health Check xong: NetSpace', 'email sales không có biểu tượng ở tiêu đề'); assert.match(sm.text, /Xem báo cáo: https:\/\/brand\.ai\.vn\/r\//); assert.match(sm.text, /Mở trong công cụ: https:\/\/app\.brand\.ai\.vn/);
+    }
     const mails = nt.sent.emails.slice(em0); assert.ok(mails.some((m) => m.to[0] === 'khach@congty.vn' && /brand\.ai\.vn\/r\//.test(m.text))); assert.ok(mails.some((m) => m.to[0] === 'sales@netspace.vn'));
     // Email khách nêu tiêu chí điểm thấp nhất (hoặc tiêu đề thường khi mọi tiêu chí đã đạt)
     const cm = mails.find((m) => m.to[0] === 'khach@congty.vn'), weak = weakestCriterion(hc.report);
@@ -182,7 +190,9 @@ try {
     const bad = await call('/api/hc?op=lead', { name: 'Anh Minh', email: 'minh@abc.vn', consent: true, turnstile: 'ok-token', phone: 'abc' }); assert.equal(bad.data.error.code, 'bad_phone');
     const r = await call('/api/hc?op=lead', { name: 'Anh Minh', title: 'CMO', company: 'Công ty ABC', email: 'minh@abc.vn', phone: '0912 345 678', package: 'AI Brand Audit', note: 'Cần audit trước Tết', consent: true, turnstile: 'ok-token' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /Công ty ABC/);
-    assert.ok(/<b>Lead mới/.test(nt.sent.telegram.at(-1).text) && !/<script/.test(nt.sent.telegram.at(-1).text));
+    assert.ok(/<b>🆕 Lead mới/.test(nt.sent.telegram.at(-1).text) && !/<script/.test(nt.sent.telegram.at(-1).text));
+    { const m = nt.sent.telegram.at(-1); for (const re of [/<b>Khách:<\/b> Anh Minh – CMO/, /<b>Công ty:<\/b> Công ty ABC/, /<b>Website:<\/b> —/, /<b>Điện thoại:<\/b> 0912 345 678/, /<b>Email:<\/b> minh@abc\.vn/, /<b>Gói quan tâm:<\/b> AI Brand Audit/]) assert.match(m.text, re);
+      assert.deepEqual(m.reply_markup.inline_keyboard.flat().map((b) => b.text), ['🗂 Mở trong công cụ'], 'không có website thì không có nút website'); assert.ok(!/<b>Nguồn:/.test(m.text), 'không có nguồn thì bỏ dòng'); }
   });
   await t('khách tiềm năng (nội bộ): cần đăng nhập; danh sách kèm Health Check; đổi trạng thái, gắn audit', async () => {
     assert.equal((await call('/api/leads', null, { 'X-ABR': '1' })).status, 401);
@@ -203,7 +213,7 @@ try {
     const tg0 = nt.sent.telegram.length; hcRow().view_count = 0; f.db.report_views = []; hcRow().first_viewed_at = null;
     const ua = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile', 'X-Forwarded-For': '10.1.1.1' };
     const r1 = await call('/api/hc?op=report&t=' + repTok(), null, ua); assert.equal(r1.status, 200); assert.ok(r1.data.expiresAt);
-    assert.equal(hcRow().view_count, 1); assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /mở báo cáo lần đầu: NetSpace/); assert.match(nt.sent.telegram.at(-1).text, /điện thoại/);
+    assert.equal(hcRow().view_count, 1); assert.equal(nt.sent.telegram.length, tg0 + 1); assert.match(nt.sent.telegram.at(-1).text, /mở báo cáo lần đầu: NetSpace/); assert.match(nt.sent.telegram.at(-1).text, /điện thoại/); assert.match(nt.sent.telegram.at(-1).text, /<b>Khách:<\/b> Chị Lan/); assert.match(nt.sent.telegram.at(-1).text, /<b>Điện thoại:<\/b> 0912 345 678/); assert.ok(nt.sent.telegram.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.text === '📄 Xem báo cáo'));
     await call('/api/hc?op=report&t=' + repTok(), null, ua); assert.equal(hcRow().view_count, 1, 'reload within 30 min not counted');
     await call('/api/hc?op=report&t=' + repTok(), null, { 'X-Forwarded-For': '10.1.1.2' }); assert.equal(hcRow().view_count, 2); assert.equal(nt.sent.telegram.length, tg0 + 1, 'only first view alerts');
     const login = await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json', 'X-ABR': '1' }, body: JSON.stringify({ email: 'staff@netspace.vn', password: USERS['staff@netspace.vn'] }) });
