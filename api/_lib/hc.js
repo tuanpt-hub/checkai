@@ -5,6 +5,7 @@ import { configured } from './providers.js';
 import { gatewayEnabled } from './gateway.js';
 import '../../public/sov.js';
 import '../../public/evidence.js';
+import { DEFAULT_MARKET } from './market.js';
 
 /* ---------- cấu hình ---------- */
 // Cùng bộ câu hỏi nhóm B của công cụ audit (hỏi thẳng về thương hiệu).
@@ -199,6 +200,7 @@ export function buildReport(hc, answers, judged) {
   if (!actions.length) actions.push('Nền tảng đã tốt. Bước tiếp theo là đo AI có đề xuất bạn khi khách hỏi mua trong ngành (AI Brand Audit đầy đủ).');
   return {
     v: 2, brand: hc.brand, website: hc.website, domain: hc.domain, date: new Date().toISOString(),
+    scope: DEFAULT_MARKET,
     engines: per,
     coverage: { expected: engines.length * QIDS.length, answered, judged: n },
     recognition: { k, n, rate: n ? k / n : null, lo: ci ? ci.lo : null, hi: ci ? ci.hi : null, target: 0.75 },

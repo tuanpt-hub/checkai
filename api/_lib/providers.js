@@ -2,6 +2,7 @@ import { HttpError, httpJSON, envInt } from './util.js';
 import { gatewayEnabled, gatewayModels, askGateway, GATEWAY_ONLY } from './gateway.js';
 import { gatewayFailure } from './gateway-errors.js';
 import { searchLocation } from './search-location.js';
+import { marketLabel, withScope } from './market.js';
 import { claudeThinking, claudeOutputError } from './claude-output.js';
 
 /* ---------- cấu hình ---------- */
@@ -20,12 +21,6 @@ export const configured = () => ({
 });
 
 const baseUrl = (envName, def) => (process.env[envName] || def).replace(/\/$/, '');
-const loc = () => ({
-  country: process.env.SEARCH_COUNTRY || 'VN',
-  city: process.env.SEARCH_CITY || 'Hanoi',
-  region: process.env.SEARCH_REGION || 'Hanoi',
-  timezone: process.env.SEARCH_TIMEZONE || 'Asia/Ho_Chi_Minh',
-});
 export const PROBE_SYSTEM =
   process.env.PROBE_SYSTEM || 'Trả lời bằng tiếng Việt, ngắn gọn (tối đa khoảng 220 từ).';
 
@@ -70,7 +65,7 @@ export function parseAnthropic(blocks, sources = new Map(), queries = []) {
   return { text: use.map((b) => b.text).join('').trim(), sources, queries };
 }
 
-export async function askClaude({ prompt, system, web = false, maxTokens = 1500, model, deadline, retries, maxRetries }) {
+export async function askClaude({ prompt, system, web = false, maxTokens = 1500, model, deadline, retries, maxRetries, market }) {
   const viaGateway = gatewayEnabled();
   const key = needKey(viaGateway ? 'AI_GATEWAY_API_KEY' : 'ANTHROPIC_API_KEY', 'Claude');
   // Native Messages preserves Anthropic search blocks, citations and pause_turn.
@@ -82,8 +77,9 @@ export async function askClaude({ prompt, system, web = false, maxTokens = 1500,
     type: process.env.ANTHROPIC_WEB_SEARCH_TOOL || 'web_search_20250305',
     name: 'web_search',
     max_uses: envInt('WEB_SEARCH_MAX_USES', 3),
-    user_location: searchLocation('claude'),
   };
+  const where = searchLocation('claude', market);
+  if (where) tool.user_location = where;
   let messages = [{ role: 'user', content: prompt }];
   let all = [], lastMessage = null;
   let usage = { in: 0, out: 0, searches: 0 };
@@ -120,12 +116,12 @@ export async function askClaude({ prompt, system, web = false, maxTokens = 1500,
       queries: p.queries,
       truncated: j.stop_reason === 'max_tokens',
       usage,
-      ...(web ? { searchLocation: searchLocation('claude') } : {}),
+      ...(web ? { searchLocation: where } : {}),
     });
   }
   const p = parseAnthropic(all);
   if (!p.text) throw claudeOutputError(lastMessage, all, model);
-  return finish('claude', model, t0, { text: p.text, sources: [...p.sources.values()], queries: p.queries, truncated: true, usage, ...(web ? { searchLocation: searchLocation('claude') } : {}) });
+  return finish('claude', model, t0, { text: p.text, sources: [...p.sources.values()], queries: p.queries, truncated: true, usage, ...(web ? { searchLocation: where } : {}) });
 }
 
 /* ---------- ChatGPT (OpenAI Responses API) ---------- */
@@ -153,8 +149,8 @@ export function parseOpenAI(output) {
   return { text: text.trim(), sources, queries };
 }
 
-export async function askOpenAI({ prompt, system, web = false, maxTokens = 4000, model, deadline, retries, maxRetries }) {
-  if (gatewayEnabled()) return askGateway('openai', { prompt, system, web, maxTokens, model, deadline, maxRetries });
+export async function askOpenAI({ prompt, system, web = false, maxTokens = 4000, model, deadline, retries, maxRetries, market }) {
+  if (gatewayEnabled()) return askGateway('openai', { prompt, system, web, maxTokens, model, deadline, maxRetries, market });
   const key = needKey('OPENAI_API_KEY', 'ChatGPT');
   const url = baseUrl('OPENAI_BASE_URL', 'https://api.openai.com') + '/v1/responses';
   const t0 = Date.now();
@@ -168,7 +164,8 @@ export async function askOpenAI({ prompt, system, web = false, maxTokens = 4000,
     ...(effort ? { reasoning: { effort } } : {}),
   };
   if (web) {
-    body.tools = [{ type: 'web_search', user_location: { type: 'approximate', ...loc() } }];
+    const where = searchLocation('openai', market);
+    body.tools = [{ type: 'web_search', ...(where ? { user_location: where } : {}) }];
     body.tool_choice = process.env.OPENAI_TOOL_CHOICE || 'auto';
     body.include = ['web_search_call.action.sources'];
   }
@@ -182,6 +179,7 @@ export async function askOpenAI({ prompt, system, web = false, maxTokens = 4000,
     queries: p.queries,
     truncated: r.json.status === 'incomplete',
     usage: { in: u.input_tokens || 0, out: u.output_tokens || 0, searches: p.queries.length },
+    ...(web ? { searchLocation: searchLocation('openai', market) } : {}),
   });
 }
 
@@ -196,8 +194,8 @@ export function parseGemini(json) {
   return { text, sources, queries: (gm.webSearchQueries || []).map((q) => String(q).slice(0, 200)), finish: cand.finishReason };
 }
 
-export async function askGemini({ prompt, system, web = false, maxTokens = 4096, model, deadline, retries, maxRetries }) {
-  if (gatewayEnabled()) return askGateway('gemini', { prompt, system, web, maxTokens, model, deadline, maxRetries });
+export async function askGemini({ prompt, system, web = false, maxTokens = 4096, model, deadline, retries, maxRetries, market }) {
+  if (gatewayEnabled()) return askGateway('gemini', { prompt, system, web, maxTokens, model, deadline, maxRetries, market });
   const key = needKey('GEMINI_API_KEY', 'Gemini');
   const url = `${baseUrl('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com')}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const t0 = Date.now();
@@ -226,15 +224,27 @@ export async function askGemini({ prompt, system, web = false, maxTokens = 4096,
   });
 }
 
+/**
+ * opts.market (tùy chọn): khu vực kiểm tra. Khi có, câu lệnh hệ thống được gắn yêu cầu chỉ xét trong khu vực
+ * (áp dụng cho mọi AI) và vị trí tìm kiếm web theo khu vực (AI có hỗ trợ). Kết quả kèm market đã áp dụng.
+ */
 export async function ask(engine, opts) {
+  if (opts && opts.market !== undefined) {
+    const market = marketLabel(opts.market);
+    const r = await askEngine(engine, { ...opts, market, system: withScope(opts.system, market) });
+    return { ...r, market };
+  }
+  return askEngine(engine, opts);
+}
+async function askEngine(engine, opts) {
   const m = MODELS();
   if (engine === 'claude') return askClaude({ ...opts, model: opts.model || m.claude });
   if (engine === 'openai') return askOpenAI({ ...opts, model: opts.model || m.openai });
   if (engine === 'gemini') return askGemini({ ...opts, model: opts.model || m.gemini });
   if (GATEWAY_ONLY.includes(engine)) {
     if (!gatewayEnabled()) throw new HttpError(503, 'not_configured', 'Grok và DeepSeek chạy qua AI Gateway: cần cấu hình AI_GATEWAY_API_KEY.');
-    const { prompt, system, web, maxTokens, deadline, maxRetries, searchSteps, searchResultCount } = opts;
-    return askGateway(engine, { prompt, system, web, maxTokens, model: opts.model || m[engine], deadline, maxRetries, searchSteps, searchResultCount });
+    const { prompt, system, web, maxTokens, deadline, maxRetries, searchSteps, searchResultCount, market } = opts;
+    return askGateway(engine, { prompt, system, web, maxTokens, model: opts.model || m[engine], deadline, maxRetries, searchSteps, searchResultCount, market });
   }
   throw new HttpError(400, 'bad_engine', 'AI không được hỗ trợ.');
 }
