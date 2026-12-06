@@ -46,6 +46,12 @@ assert.deepEqual(rawReport.coverage,{expected:12,answered:3,judged:3});
 assert.equal(rawReport.accuracy.avg,1.3,'round raw judgments only once');
 assert.equal(rawReport.recognition.n,3);
 assert.equal(buildReport(citationFixture,[],{}).recognition.rate,null);
+// Trang dựng bằng JavaScript (HTML gốc < 50 từ): báo cáo gắn cờ để trang kết quả hiện khung giải thích
+{ const shell={home:{status:200,words:4,url:'https://fixture.example/'},about:null,robots:{found:false},sitemap:{found:false},https:true,at:new Date().toISOString()};
+  assert.deepEqual(buildReport({...citationFixture,scan:shell},[],{}).jsShell,{words:4});
+  assert.equal(buildReport({...citationFixture,scan:{...shell,home:{...shell.home,words:120}}},[],{}).jsShell,undefined,'trang ít chữ nhưng không phải trang trống');
+  assert.equal(buildReport({...citationFixture,scan:{error:'blocked'}},[],{}).jsShell,undefined); assert.equal(buildReport(citationFixture,[],{}).jsShell,undefined); }
+{ const w=weakestCriterion({brand:'X',citation:{k:6,n:24,rate:0.25},checks:[]}); assert.equal(w.id,'citation'); assert.match(w.value,/mục tiêu 50%/,'mục tiêu trích dẫn khớp trang báo cáo'); }
 console.log('Report quality: valid unique questions, missing data and raw score aggregation passed.');
 
 import { startFakes, startFakeSite, startFakeNotify, startFakeWiki, signalEnv, USERS } from './fakes.js';

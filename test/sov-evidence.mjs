@@ -48,6 +48,13 @@ assert.equal(sc['2.6'][0], 2); assert.equal(sc['3.3'][0], 1); assert.equal(sc['6
 assert.equal(E.fromScan({ ...scan, wafTest: { base: 200, bots: { GPTBot: 403 } } })['1.1'][0], 1, 'WAF block');
 assert.equal(E.fromScan({ ...scan, home: { ...page, words: 40 }, sitemap: { found: false } })['1.2'][0], 1, 'JS shell + no sitemap');
 assert.equal(E.fromScan({ ...scan, home: { ...page, robotsMeta: 'noindex' } })['1.2'][0], 0);
+{ // Ghi chú khi website gần như trống: câu tự nhiên, không ra "Có: không có…", "0 kênh (không có)", "Có trên website: không"
+  const e = E.fromScan({ home: { status: 200, words: 4, url: 'https://x.vn/' }, about: null, robots: { found: false }, sitemap: { found: false }, https: true });
+  assert.equal(e['6.6'][1], 'Chưa có đường dẫn gọi điện, email, biểu mẫu hay đặt lịch.');
+  assert.match(e['2.4'][1], /^Website chưa liên kết tới kênh chính thức nào; chưa khai báo sameAs\./);
+  assert.match(e['2.6'][1], /^Website chưa có: điện thoại, email, địa chỉ, mã số thuế, tên pháp lý\./);
+  assert.match(sc['6.6'][1], /^Có: /); assert.match(sc['2.4'][1], /^Website liên kết tới \d+ kênh \(/); assert.match(sc['2.6'][1], /^Có trên website: .+; thiếu: /);
+}
 // Thực thể & claim
 assert.equal(E.fromEntity({ entities: [{ id: 'Q1', matched: true }, { id: 'Q2' }] })['2.5'][0], 3);
 assert.equal(E.fromEntity({ entities: [{ id: 'Q2' }] })['2.5'][0], 1);

@@ -33,7 +33,7 @@ assert.equal(linksCheck([{ url: 'https://facebook.com/a', state: 'ok' }, { url: 
 assert.equal(linksCheck([{ url: 'https://facebook.com/a', state: 'ok' }, { url: 'https://youtube.com/@b', state: 'dead' }]).score, 0);
 
 // Tốc độ, Wikidata, tuổi tên miền, Knowledge Graph
-assert.equal(speedCheck({ performance: 92, lcpMs: 1800, cls: 0.01 }).score, 4); assert.equal(speedCheck(null), null); assert.equal(speedCheck({ error: 'x' }), null);
+assert.equal(speedCheck({ performance: 92, lcpMs: 1800, cls: 0.01 }).score, 4); assert.match(speedCheck({ performance: 62, lcpMs: 163300, cls: 0 }).note, /hiện sau hơn 60 giây/); assert.match(speedCheck({ performance: 62, lcpMs: 12400 }).note, /hiện sau 12,4 giây/); assert.equal(speedCheck(null), null); assert.equal(speedCheck({ error: 'x' }), null);
 assert.equal(entityCheck({ entities: [{ id: 'Q1', matched: true }], matchedId: 'Q1', wikipedia: { vi: 'NetSpace' } }).score, 4);
 assert.match(entityCheck({ entities: [{ id: 'Q1', matched: true }], matchedId: 'Q1', wikipedia: {} }).note, /Chưa có bài Wikipedia/);
 assert.equal(entityCheck({ entities: [{ id: 'Q2', matched: false }], matchedId: null }).score, 1);

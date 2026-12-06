@@ -93,6 +93,17 @@ async def main():
         await pg.set_viewport_size({"width": 1440, "height": 900})
         mr = await ctx.new_page(); await mr.set_viewport_size({"width": 390, "height": 800}); await mr.goto(pg.url); await mr.wait_for_selector('h2', timeout=10000)
         check("báo cáo trên điện thoại không tràn ngang", not await overflow(mr)); await mr.screenshot(path='/tmp/site_report_m.png', full_page=True)
+        check("website có nội dung trong HTML: không hiện khung JavaScript", await pg.locator('.r-jsnote').count() == 0)
+        # Báo cáo cũ của website dựng bằng JavaScript (nhận ra từ ghi chú 1.2): hiện khung giải thích trên phần kỹ thuật
+        js = await ctx.new_page(); await js.set_viewport_size({"width": 390, "height": 800})
+        async def _shell(route):
+            resp = await route.fetch(); d = await resp.json()
+            d['checks'] = [dict(c, note='HTML gốc chỉ có 4 từ (nội dung phụ thuộc JavaScript); không tìm thấy sitemap.') if c['id'] == '1.2' else c for c in d['checks']]; d.pop('jsShell', None)
+            await route.fulfill(response=resp, json=d)
+        await js.route('**/api/hc?op=report*', _shell); await js.goto(pg.url); await js.wait_for_selector('h2', timeout=10000)
+        jt = await js.locator('.r-jsnote').inner_text() if await js.locator('.r-jsnote').count() else ''
+        check("website dựng bằng JavaScript: khung giải thích nằm trên thẻ kỹ thuật, ghi 4 từ", 'bot AI' in jt and '4 từ' in jt and await js.evaluate("(()=>{const n=document.querySelector('.r-jsnote');return !!n&&n.nextElementSibling&&n.nextElementSibling.classList.contains('r-checks')})()") and not await overflow(js), jt[:80])
+        await js.close()
         await pg.screenshot(path='/tmp/site_report.png', full_page=True)
         print("Đợt B: PDF, hạn dùng")
         check("trang báo cáo có nút Tải PDF và dòng hạn dùng", await pg.is_visible('#pdf') and "hiệu lực đến" in body)

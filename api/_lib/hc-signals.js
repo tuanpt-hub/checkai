@@ -186,7 +186,7 @@ export function linksCheck(rows) {
 export function speedCheck(sp) {
   if (!sp || sp.error || !Number.isFinite(sp.performance)) return null;
   const p = sp.performance, score = p >= 90 ? 4 : p >= 75 ? 3 : p >= 50 ? 2 : p >= 30 ? 1 : 0;
-  return { score, note: `Điểm hiệu năng di động (Google PageSpeed): ${p}/100${sp.lcpMs ? `; nội dung chính hiện sau ${(sp.lcpMs / 1000).toFixed(1).replace('.', ',')} giây` : ''}${sp.cls != null ? `; độ xê dịch bố cục ${String(sp.cls).replace('.', ',')}` : ''}.` };
+  return { score, note: `Điểm hiệu năng di động (Google PageSpeed): ${p}/100${sp.lcpMs ? (sp.lcpMs > 60000 ? '; nội dung chính hiện sau hơn 60 giây' : `; nội dung chính hiện sau ${(sp.lcpMs / 1000).toFixed(1).replace('.', ',')} giây`) : ''}${sp.cls != null ? `; độ xê dịch bố cục ${String(sp.cls).replace('.', ',')}` : ''}.` };
 }
 
 export function entityCheck(ent) {

@@ -445,3 +445,11 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 }
 @media screen{[data-theme=light] .cell.ok,[data-theme=light] .cell.fail,[data-theme=light] .cell.run{font-size:.8125rem;font-weight:700}}
 @media (max-width:560px){.matrix .mrow b{font-size:.8125rem!important;overflow:hidden;text-overflow:ellipsis}}
+
+/* Báo cáo: khung giải thích khi website dựng bằng JavaScript */
+.r-jsnote{margin:0 0 1.125rem;padding:1rem 1.125rem;border-radius:1rem;border:1px solid rgba(255,95,184,.45);border-left:4px solid #FF5FB8;background:rgba(255,95,184,.07)}
+.r-jsnote-t{display:block;font-size:1.0625rem;color:#fff;margin-bottom:.375rem}.r-jsnote p{margin:0 0 .875rem;color:var(--body);line-height:1.6}
+.r-jsnote-cmp{display:grid;grid-template-columns:1fr 1fr;gap:.625rem}.r-jsnote-cmp div{padding:.625rem .75rem;border-radius:.75rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);min-width:0}
+.r-jsnote-cmp span{display:block;font-size:.8125rem;color:var(--muted)}.r-jsnote-cmp b{display:block;font-size:1.125rem;color:#fff}.r-jsnote-cmp .ai b{color:#FF5FB8}
+@media screen{[data-theme=light] .r-jsnote{background:#FFF4FA;border-color:rgba(194,51,126,.3);border-left-color:#E0569A}[data-theme=light] .r-jsnote-t,[data-theme=light] .r-jsnote-cmp b{color:#0B1528}[data-theme=light] .r-jsnote-cmp div{background:#fff;border-color:rgba(28,60,140,.12)}[data-theme=light] .r-jsnote-cmp .ai b{color:#C2337E}}
+@media print{.r-jsnote{break-inside:avoid;background:#FFF4FA;border-color:#E9A3C6;border-left-color:#E0569A;-webkit-print-color-adjust:exact;print-color-adjust:exact}.r-jsnote-t,.r-jsnote-cmp b{color:#0B1528}.r-jsnote-cmp div{background:#fff;border-color:#dde3ee}.r-jsnote-cmp .ai b{color:#C2337E}}
