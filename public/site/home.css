@@ -860,6 +860,10 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 .nav-in .ds-theme-toggle{grid-column:3;justify-self:end}
 .nav-in{grid-template-columns:auto 1fr auto auto!important}
 .nav .cta,.nav-in .menu{grid-column:4!important}
+/* Nút giao diện và nút menu cùng cỡ, cùng tâm: bỏ lề dưới/viền mặc định của thẻ details để nút menu không bị đẩy lên */
+.nav-in .menu{margin:0!important;padding:0!important;border:0!important;background:none!important;align-self:center}
+.nav-in .menu summary{display:block;line-height:0}
+.nav-in .menu summary span{width:var(--ds-target)!important;height:var(--ds-target)!important;box-sizing:border-box}
 /* Điện thoại: nút giao diện và nút menu gọn lại để dòng "AI Brand Readiness by NetSpace" không bị che */
 @media (max-width:600px){
   .nav-in{column-gap:.5rem!important}
@@ -871,7 +875,7 @@ main > :is(#vi-sao,#framework,#sau-lop,#quy-trinh,#ban-giao,#hoi-dap)::after{
 @media (max-width:430px){
   .nav-in{column-gap:.375rem!important}
   .nav-in .ds-theme-toggle{width:2.25rem;height:2.25rem}
-  .nav-in .menu summary span{width:2.375rem!important;height:2.375rem!important}
+  .nav-in .menu summary span{width:2.25rem!important;height:2.25rem!important}
   .tagline{letter-spacing:.02em!important;margin-left:.45rem!important;padding-left:.45rem!important}
 }
 @media (max-width:379px){
