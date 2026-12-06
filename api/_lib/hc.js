@@ -148,6 +148,7 @@ export function hcCitationProvenance(sources,brandDomain){
  return {direct,inferredOnly:!direct&&inferred,found};
 }
 
+export const JS_SHELL_WORDS = 50;
 export function buildReport(hc, answers, judged) {
   const W = globalThis.CheckAISov.wilson, engines = hc.engines || [];
   const brandDomain = hc.domain;
@@ -217,6 +218,8 @@ export function buildReport(hc, answers, judged) {
     citation: { k: cited, n: answered, rate: answered ? cited / answered : null, found, method: 'source_marked_cited', directCited:per.reduce((t,p)=>t+p.directCited,0), inferredOnlyCited:per.reduce((t,p)=>t+p.inferredOnlyCited,0), provenanceVersion:1 },
     checks, actions,
     // Nhận diện ngoài website và nguồn AI đang dùng (không tốn token)
+    // Trang chủ gần như không có chữ trong HTML gốc: nội dung dựng bằng JavaScript, bot AI không chạy JavaScript nên thấy trang trống
+    ...(hc.scan && !hc.scan.error && hc.scan.home && hc.scan.home.status === 200 && Number.isFinite(hc.scan.home.words) && hc.scan.home.words < JS_SHELL_WORDS ? { jsShell: { words: hc.scan.home.words } } : {}),
     identity: sig.identity, sources: sourceSummary(answers.filter((a) => engines.includes(a.engine) && QIDS.includes(a.qid)), brandDomain),
     summary: n ? `${pct(k / n)}% câu trả lời cho thấy AI biết đúng về ${hc.brand} (${k}/${n} câu, ${per.filter((p) => p.judged).length} AI).` : 'Chưa đủ câu trả lời để đánh giá.',
     caveat: 'Kết quả tự động, chưa qua chuyên gia NetSpace rà soát. Câu trả lời của AI thay đổi theo thời điểm và cách hỏi; đây là ảnh chụp nhanh với 6 câu hỏi về chính thương hiệu, chưa đo việc AI đề xuất bạn khi khách hỏi mua.',
@@ -238,8 +241,8 @@ export function weakestCriterion(report) {
     value: `${Math.round(rec.rate * 100)}% câu trả lời (mục tiêu ${Math.round((rec.target || 0.75) * 100)}%)`, note: `AI chỉ biết đúng về ${report.brand} trong ${rec.k}/${rec.n} câu trả lời.` });
   if (acc && Number.isFinite(acc.avg)) list.push({ id: 'accuracy', name: 'Mức AI mô tả đúng thương hiệu', ratio: acc.avg / (acc.target || 3.5),
     value: `${vn1(acc.avg)}/4 điểm (mục tiêu ${vn1(acc.target || 3.5)})`, note: 'AI đang mô tả thương hiệu thiếu hoặc sai so với thông tin chính thức.' });
-  if (cit && cit.n > 0 && Number.isFinite(cit.rate)) list.push({ id: 'citation', name: 'Website được AI trích dẫn', ratio: cit.rate / 0.3,
-    value: `${Math.round(cit.rate * 100)}% câu trả lời (mục tiêu 30%)`, note: cit.k ? `Chỉ ${cit.k}/${cit.n} câu trả lời dẫn nguồn về website của bạn.` : 'Chưa câu trả lời nào dẫn nguồn về website của bạn.' });
+  if (cit && cit.n > 0 && Number.isFinite(cit.rate)) list.push({ id: 'citation', name: 'Website được AI trích dẫn', ratio: cit.rate / 0.5,
+    value: `${Math.round(cit.rate * 100)}% câu trả lời (mục tiêu 50%)`, note: cit.k ? `Chỉ ${cit.k}/${cit.n} câu trả lời dẫn nguồn về website của bạn.` : 'Chưa câu trả lời nào dẫn nguồn về website của bạn.' });
   for (const c of [...(report.checks || []), ...(report.identity || [])]) {
     if (!c || MAIL_SKIP.has(c.id) || !Number.isFinite(c.score)) continue;
     list.push({ id: c.id, name: c.name, ratio: c.score / 4, value: `${vn1(c.score)}/4 điểm`, note: clip(c.note, 220) });
