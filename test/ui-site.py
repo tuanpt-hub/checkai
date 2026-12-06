@@ -43,6 +43,8 @@ async def main():
             await d.close()
         check("Health Check typography and content width do not grow beyond 1440px", all(s == desktop_sizes[0] for s in desktop_sizes), desktop_sizes)
         await pg.goto(BASE + "/site/kiem-tra.html"); await pg.wait_for_selector('#engines .chip')
+        run_ui = await pg.evaluate("(()=>{const t=document.documentElement.dataset.theme,f=getComputedStyle(document.getElementById('ringPct')).fill,info=document.getElementById('runInfo');return {t,f,info:!!info&&info.getAttribute('role')==='status'&&!info.classList.contains('err')}})()")
+        check("bước kiểm tra: số % trong vòng tròn đọc được ở bản sáng; thông báo chạy nền là thông tin, không phải lỗi", run_ui['info'] and (run_ui['t'] != 'light' or run_ui['f'] not in ('rgb(255, 255, 255)', '#fff')), run_ui)
         check("hiện các AI sẽ được hỏi", await pg.evaluate("document.querySelectorAll('#engines .chip').length") >= 3)
         await pg.fill('#hcForm [name=brand]', 'NetSpace'); await pg.fill('#hcForm [name=website]', 'http://127.0.0.1:3199'); await pg.fill('#hcForm [name=email]', 'khach@congty.vn'); await pg.fill('#hcForm [name=phone]', '0987 654 321')
         await pg.click('#hcForm button[type=submit]'); await pg.wait_for_timeout(200)

@@ -414,3 +414,34 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
   [data-theme=light] .t-official{background:#0A78B8}[data-theme=light] .t-news{background:#6D3FE0}[data-theme=light] .t-gov{background:#0E7C86}[data-theme=light] .t-wiki{background:#0F8A5F}[data-theme=light] .t-directory{background:#B7791F}[data-theme=light] .t-social{background:#C2337E}[data-theme=light] .t-other{background:#8494B5}
 }
 @media print{.r-src-bar,.r-src-bar i,.r-src-k i,.r-src-d i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.r-src-bar{background:#e3e9f3}.r-src-top li{background:#f3f6fb}.r-src{break-inside:avoid}}
+/* Bước "Kiểm tra & báo cáo": thông báo chạy nền dạng thông tin trung tính (không phải lỗi) */
+.k-info{display:flex;gap:.625rem;align-items:flex-start;margin:0;padding:.75rem .875rem;border-radius:.75rem;font-size:.9375rem;line-height:1.5;color:#D7E3F7;background:rgba(63,208,255,.08);border:1px solid rgba(63,208,255,.3)}
+.k-info::before{content:"";flex:none;width:.5rem;height:.5rem;margin-top:.45rem;border-radius:50%;background:var(--cyan);box-shadow:0 0 .5rem var(--cyan);animation:kblink 2.4s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){.k-info::before{animation:none}}
+/* Bản sáng của bước kiểm tra: nền trắng có khung, vòng tiến độ và ma trận rõ nét hơn */
+@media screen{
+  [data-theme=light] #ringPct{fill:#0B1528}
+  [data-theme=light] .k-ring [stroke="#132C5C"]{stroke:#E1E9F7}
+  [data-theme=light] .k-ring [stroke="#3FD0FF"]{stroke:#1E6BFF;stroke-opacity:.35}
+  [data-theme=light] #ringArc{filter:drop-shadow(0 .25rem .5rem rgba(30,107,255,.35))!important}
+  [data-theme=light] .k-ringbox{position:relative;isolation:isolate;padding:clamp(1.25rem,3vw,1.75rem);border-radius:1rem;background:radial-gradient(18rem 14rem at 50% 38%,rgba(30,107,255,.08),transparent 70%),linear-gradient(180deg,#FFFFFF,#F7FAFF);box-shadow:0 1px 2px rgba(15,35,80,.05),0 1.5rem 3rem -1.75rem rgba(20,50,120,.35)}
+  [data-theme=light] .k-ringbox::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:-1;background:linear-gradient(140deg,rgba(30,107,255,.45),rgba(30,107,255,.12) 35%,rgba(30,107,255,.08) 65%,rgba(124,77,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  [data-theme=light] .k-ringbox .steps{padding-top:1rem;border-top:1px solid rgba(28,60,140,.1)}
+  [data-theme=light] .steps li{color:#3B4A69;font-weight:500}
+  [data-theme=light] .steps li.on{color:#0B1528;font-weight:700}
+  [data-theme=light] .steps li.on b{background:rgba(30,107,255,.1);box-shadow:0 0 0 .25rem rgba(30,107,255,.12)}
+  [data-theme=light] .steps li.done{color:#0B1528}
+  [data-theme=light] .k-live .k-bar{background:linear-gradient(90deg,rgba(30,107,255,.07),rgba(124,77,255,.04))!important}
+  [data-theme=light] .pbar{height:.75rem;background:#E1E9F7;box-shadow:inset 0 1px 2px rgba(15,35,80,.08)}
+  [data-theme=light] .matrix .mrow b{color:#0B1528}
+  [data-theme=light] .matrix .mrow:first-child .cell{color:#1D4ED8;font-weight:700;background:rgba(30,107,255,.06)!important;border-color:rgba(30,107,255,.22)}
+  [data-theme=light] .cell{height:2rem;color:#7A88A8;background:#F3F6FC;border-color:rgba(28,60,140,.2)}
+  [data-theme=light] .cell.run{color:#fff;background:linear-gradient(135deg,#5B9BFF,#1E6BFF);border-color:#1E6BFF}
+  [data-theme=light] .cell.ok{border-color:#1E6BFF}
+  [data-theme=light] .cell.fail{color:#fff;background:linear-gradient(135deg,#E0569A,#C2337E);border-color:#C2337E}
+  [data-theme=light] .k-note{color:#3B4A69}
+  [data-theme=light] .k-info{color:#1E3A8A;background:rgba(30,107,255,.07);border-color:rgba(30,107,255,.3)}
+  [data-theme=light] .k-info::before{background:#1E6BFF;box-shadow:0 0 .4rem rgba(30,107,255,.6)}
+}
+@media screen{[data-theme=light] .cell.ok,[data-theme=light] .cell.fail,[data-theme=light] .cell.run{font-size:.8125rem;font-weight:700}}
+@media (max-width:560px){.matrix .mrow b{font-size:.8125rem!important;overflow:hidden;text-overflow:ellipsis}}

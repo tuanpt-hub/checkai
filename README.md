@@ -131,7 +131,7 @@ Vercel luôn ưu tiên tệp có thật trước rewrite, vì vậy công cụ n
 - *Kỹ thuật website:* thẻ trang và lập chỉ mục (noindex, title, mô tả, canonical, ngôn ngữ, thẻ chia sẻ); độ mới nội dung (1.5); thông tin liên hệ và định danh thống nhất giữa nội dung trang và dữ liệu có cấu trúc (2.6); kênh chính thức còn mở được (403/429 của mạng xã hội không tính là hỏng); tốc độ trang di động qua Google PageSpeed (khi có `PAGESPEED_API_KEY`).
 - *Nhận diện ngoài website:* Wikidata/Wikipedia và số thực thể trùng tên (2.5, dùng chung với công cụ Audit); Google Knowledge Graph (khi có `GOOGLE_KG_API_KEY`); tuổi tên miền qua RDAP (đuôi chưa hỗ trợ RDAP thì ẩn mục).
 - *Nguồn AI đang dùng:* tổng hợp từ nguồn mà các AI đã dẫn trong câu trả lời: tỷ lệ theo nhóm (website chính thức, báo chí, cơ quan nhà nước, Wikipedia, danh bạ, mạng xã hội) và các tên miền dùng nhiều nhất.
-- Phát hiện noindex, liên hệ lệch nhau hoặc đường dẫn kênh hỏng được ưu tiên vào "việc nên làm trước". Mục không có dữ liệu (thiếu khóa API, tra cứu lỗi) được ẩn, không chấm 0.
+- Phát hiện noindex, liên hệ lệch nhau hoặc đường dẫn kênh hỏng được ưu tiên vào "việc nên làm trước". Mục không có dữ liệu (thiếu khóa API, tra cứu lỗi) được ẩn, không chấm 0. Lỗi tra cứu được ghi log `[hc-signals]` trên Vercel kèm lý do Google trả về (không ghi khóa).
 
 **Khách tiềm năng:** tab mới trong công cụ (`/api/leads`): danh sách, nguồn truy cập (UTM, đến từ ChatGPT/Perplexity…), tóm tắt Health Check, đổi trạng thái, ghi chú, "Tạo audit" điền sẵn thương hiệu và website. Link `app.brand.ai.vn/?lead=<id>` trong thông báo mở thẳng lead.
 
@@ -307,7 +307,8 @@ Kiểm thử trên trình duyệt cho quy trình này: `npm run dev:fake` rồi 
 | `SCAN_ALLOW_PRIVATE` | Chỉ để chạy thử cục bộ với website giả; **luôn bị bỏ qua trên Vercel** |
 | `PAGESPEED_API_KEY` | Tuỳ chọn. Khóa Google PageSpeed Insights (miễn phí) để Health Check chấm tốc độ trang di động |
 | `GOOGLE_KG_API_KEY` | Tuỳ chọn. Khóa Google Knowledge Graph Search API (miễn phí) để Health Check kiểm tra thực thể trên Google |
-| `RDAP_API` | Mặc định `https://rdap.org` (tra tuổi tên miền) |
+| `RDAP_API` | Tuỳ chọn, chỉ để chạy thử. Mặc định tra máy chủ RDAP của đúng đuôi tên miền theo danh bạ IANA (`RDAP_BOOTSTRAP`) |
+| `HC_PAGESPEED_TIMEOUT_MS` | Mặc định 60000. PageSpeed chạy song song với bước quét website ngay từ đầu |
 | `HC_SIGNALS` | Đặt `0` để tắt các kiểm tra bổ sung; `HC_SIGNALS_BUDGET_MS` (mặc định 25000), `HC_LINK_TIMEOUT_MS` (mặc định 6000) |
 
 **Giới hạn cần biết**

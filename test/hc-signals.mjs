@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { analyzeHtml, normPhone } from '../api/_lib/scan.js';
-import { metaCheck, napCheck, linksCheck, linkState, speedCheck, entityCheck, domainCheck, kgCheck, registrableDomain, sourceHost, sourceType, sourceSummary, scoreSignals } from '../api/_lib/hc-signals.js';
+import { rdapServer, startPageSpeed, metaCheck, napCheck, linksCheck, linkState, speedCheck, entityCheck, domainCheck, kgCheck, registrableDomain, sourceHost, sourceType, sourceSummary, scoreSignals } from '../api/_lib/hc-signals.js';
 
 // Trích giá trị liên hệ, thẻ chia sẻ và đường dẫn kênh từ HTML
 assert.equal(normPhone('+84 24 3838 1234'), '02438381234'); assert.equal(normPhone('2026'), '');
@@ -60,4 +60,22 @@ assert.deepEqual(sum.top[0], { domain: 'vnexpress.net', type: 'news', answers: 2
 // Báo cáo cũ (chưa có dữ liệu tra cứu): vẫn chấm được các mục suy ra từ dữ liệu quét, bỏ các mục cần tra cứu
 const old = scoreSignals({ brand: 'NetSpace', domain: 'netspace.vn' }, scan);
 assert.ok(old.web.some(c => c.id === 'meta') && !old.web.some(c => c.id === 'links' || c.id === 'speed')); assert.equal(old.identity.length, 0);
+// Tuổi tên miền: lấy máy chủ RDAP của đúng đuôi tên miền từ danh bạ IANA (không qua rdap.org)
+{
+  let calls = 0; const fakeFetch = async () => { calls++; return Response.json({ services: [[['com', 'net'], ['https://rdap.verisign.com/com/v1/']], [['org'], ['http://x/', 'https://rdap.org-registry.example/']]] }); };
+  assert.equal(await rdapServer('com', { fetchImpl: fakeFetch }), 'https://rdap.verisign.com/com/v1/');
+  assert.equal(await rdapServer('org', { fetchImpl: fakeFetch }), 'https://rdap.org-registry.example/', 'ưu tiên https');
+  assert.equal(await rdapServer('vn', { fetchImpl: fakeFetch }), null, 'đuôi chưa có RDAP: bỏ qua');
+  assert.equal(calls, 1, 'danh bạ IANA chỉ tải một lần');
+}
+// PageSpeed: không có khóa thì không gọi; hết giờ ghi rõ mã lỗi
+{
+  const k = process.env.PAGESPEED_API_KEY; delete process.env.PAGESPEED_API_KEY;
+  assert.equal(await startPageSpeed('https://netspace.vn/'), null);
+  process.env.PAGESPEED_API_KEY = 'test'; process.env.PAGESPEED_API = 'http://127.0.0.1:9/psi';
+  const old = globalThis.fetch; globalThis.fetch = (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(o.signal.reason)));
+  const keepAlive = setTimeout(() => {}, 1000); // hẹn giờ của AbortSignal.timeout không giữ tiến trình chạy
+  try { assert.deepEqual(await startPageSpeed('https://netspace.vn/', { timeoutMs: 50 }), { error: 'pagespeed_timeout_0s' }); }
+  finally { clearTimeout(keepAlive); globalThis.fetch = old; if (k) process.env.PAGESPEED_API_KEY = k; else delete process.env.PAGESPEED_API_KEY; delete process.env.PAGESPEED_API; }
+}
 console.log('HC signals: contacts/meta/NAP/links/speed/Wikidata/domain/Knowledge Graph scoring and AI source summary passed.');

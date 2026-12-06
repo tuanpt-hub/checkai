@@ -39,50 +39,87 @@ export function registrableDomain(host) {
   const SECOND = /^(com|net|org|edu|gov|ac|info|biz|name|pro|health|int|co|or|ne|go|id)\.[a-z]{2}$/;
   return SECOND.test(two) ? parts.slice(-3).join('.') : two;
 }
+/** Mã lỗi gọn kèm lý do Google trả về (không bao giờ chứa khóa API) – lưu vào kết quả và ghi log để chẩn đoán. */
+async function apiError(prefix, r) {
+  let why = '';
+  try { const j = await r.json(); const e = j && j.error; why = e ? [e.status, e.message].filter(Boolean).join(': ') : ''; } catch { /* không phải JSON */ }
+  return `${prefix}_${r.status}${why ? ' ' + cut(why.replace(/key=[^&\s]+/gi, 'key=***'), 140) : ''}`;
+}
+const UA_SIG = 'NetSpace-BrandAI/1.0 (+https://brand.ai.vn)';
+
+/* Tuổi tên miền: tra thẳng máy chủ RDAP của nhà quản lý đuôi tên miền theo danh bạ của IANA (rdap.org từ chối máy chủ đám mây). */
+let rdapBootstrap = null;
+export async function rdapServer(tld, { fetchImpl = fetch } = {}) {
+  if (!rdapBootstrap) {
+    rdapBootstrap = (async () => {
+      const r = await fetchImpl(process.env.RDAP_BOOTSTRAP || 'https://data.iana.org/rdap/dns.json', { headers: { 'User-Agent': UA_SIG, Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw Object.assign(new Error('bootstrap'), { code: `rdap_bootstrap_${r.status}` });
+      const map = new Map();
+      for (const [tlds, urls] of (await r.json()).services || []) { const u = (urls || []).find(x => /^https:/i.test(x)) || (urls || [])[0]; if (u) tlds.forEach(t => map.set(String(t).toLowerCase(), u.replace(/\/?$/, '/'))); }
+      return map;
+    })().catch((e) => { rdapBootstrap = null; throw e; });
+  }
+  return (await rdapBootstrap).get(String(tld).toLowerCase()) || null;
+}
 async function rdapAge(domain, deadline) {
-  const base = (process.env.RDAP_API || 'https://rdap.org').replace(/\/$/, '');
-  const r = await fetch(`${base}/domain/${encodeURIComponent(domain)}`, { headers: { Accept: 'application/rdap+json, application/json' }, signal: AbortSignal.timeout(Math.max(1000, Math.min(8000, deadline - Date.now()))) });
+  const base = process.env.RDAP_API ? process.env.RDAP_API.replace(/\/$/, '') + '/' : await rdapServer(domain.split('.').pop());
+  if (!base) return { domain, error: 'rdap_unsupported' };
+  const r = await fetch(`${base}domain/${encodeURIComponent(domain)}`, { headers: { 'User-Agent': UA_SIG, Accept: 'application/rdap+json, application/json' }, signal: AbortSignal.timeout(Math.max(1000, Math.min(8000, deadline - Date.now()))) });
   if (!r.ok) return { domain, error: `rdap_${r.status}` };
   const j = await r.json();
   const ev = (j.events || []).find(e => /registration/i.test(e.eventAction || ''));
   const t = ev && Date.parse(ev.eventDate);
   return Number.isFinite(t) ? { domain, registered: new Date(t).toISOString().slice(0, 10) } : { domain, error: 'no_registration_date' };
 }
-async function pageSpeed(url, deadline) {
-  const key = process.env.PAGESPEED_API_KEY; if (!key) return null;
-  const u = new URL(process.env.PAGESPEED_API || 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
-  u.searchParams.set('url', url); u.searchParams.set('strategy', 'mobile'); u.searchParams.set('category', 'performance'); u.searchParams.set('key', key);
-  const r = await fetch(u, { signal: AbortSignal.timeout(Math.max(1000, deadline - Date.now())) });
-  if (!r.ok) return { error: `pagespeed_${r.status}` };
-  const j = await r.json(), lh = j.lighthouseResult || {}, a = lh.audits || {};
-  const perf = lh.categories && lh.categories.performance && lh.categories.performance.score;
-  return Number.isFinite(perf) ? { performance: Math.round(perf * 100), lcpMs: Math.round((a['largest-contentful-paint'] || {}).numericValue || 0) || null,
-    cls: Number.isFinite((a['cumulative-layout-shift'] || {}).numericValue) ? Math.round(a['cumulative-layout-shift'].numericValue * 1000) / 1000 : null } : { error: 'pagespeed_no_score' };
+
+/**
+ * Google PageSpeed (di động) thường mất 20–40 giây: bắt đầu NGAY khi lượt kiểm tra bắt đầu, chạy song song với bước quét website,
+ * với thời gian chờ riêng (mặc định 60 giây) – không dùng chung ngân sách của các tra cứu nhanh.
+ */
+export function startPageSpeed(url, { timeoutMs = envInt('HC_PAGESPEED_TIMEOUT_MS', 60000) } = {}) {
+  const key = process.env.PAGESPEED_API_KEY;
+  if (!key || !url || process.env.HC_SIGNALS === '0') return Promise.resolve(null);
+  return (async () => {
+    const u = new URL(process.env.PAGESPEED_API || 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
+    u.searchParams.set('url', url); u.searchParams.set('strategy', 'mobile'); u.searchParams.set('category', 'performance'); u.searchParams.set('key', key);
+    const r = await fetch(u, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!r.ok) return { error: await apiError('pagespeed', r) };
+    const j = await r.json(), lh = j.lighthouseResult || {}, a = lh.audits || {};
+    const perf = lh.categories && lh.categories.performance && lh.categories.performance.score;
+    return Number.isFinite(perf) ? { performance: Math.round(perf * 100), lcpMs: Math.round((a['largest-contentful-paint'] || {}).numericValue || 0) || null,
+      cls: Number.isFinite((a['cumulative-layout-shift'] || {}).numericValue) ? Math.round(a['cumulative-layout-shift'].numericValue * 1000) / 1000 : null } : { error: 'pagespeed_no_score' };
+  })().catch((e) => ({ error: e && e.name === 'TimeoutError' ? `pagespeed_timeout_${Math.round(timeoutMs / 1000)}s` : cut((e && (e.code || e.message)) || 'error', 80) }));
 }
 async function knowledgeGraph(brand, deadline) {
   const key = process.env.GOOGLE_KG_API_KEY; if (!key) return null;
   const u = new URL(process.env.GOOGLE_KG_API || 'https://kgsearch.googleapis.com/v1/entities:search');
-  u.searchParams.set('query', brand); u.searchParams.set('languages', 'vi,en'); u.searchParams.set('limit', '5'); u.searchParams.set('key', key);
+  // API nhận nhiều ngôn ngữ bằng tham số lặp lại (languages=vi&languages=en), không nhận chuỗi phân tách bằng dấu phẩy
+  u.searchParams.set('query', brand); u.searchParams.append('languages', 'vi'); u.searchParams.append('languages', 'en'); u.searchParams.set('limit', '5'); u.searchParams.set('key', key);
   const r = await fetch(u, { signal: AbortSignal.timeout(Math.max(1000, Math.min(8000, deadline - Date.now()))) });
-  if (!r.ok) return { error: `kg_${r.status}` };
+  if (!r.ok) return { error: await apiError('kg', r) };
   const j = await r.json();
   return { results: (j.itemListElement || []).slice(0, 5).map(x => { const e = x.result || {}; return { name: cut(e.name, 120), description: cut(e.description, 160), url: cut(e.url, 300), score: Math.round(x.resultScore || 0) }; }) };
 }
 
-/** Chạy mọi tra cứu song song trong một ngân sách thời gian; lỗi từng mục được ghi lại, không làm hỏng lượt kiểm tra. */
-export async function collectSignals(hc, scan, { budgetMs = envInt('HC_SIGNALS_BUDGET_MS', 25000) } = {}) {
+/** Chạy mọi tra cứu song song trong một ngân sách thời gian; lỗi từng mục được ghi lại (và ghi log), không làm hỏng lượt kiểm tra. */
+export async function collectSignals(hc, scan, { budgetMs = envInt('HC_SIGNALS_BUDGET_MS', 25000), speed = null } = {}) {
   if (!scan || scan.error || process.env.HC_SIGNALS === '0') return null;
-  const deadline = Date.now() + budgetMs, safe = (p) => p.catch((e) => ({ error: cut((e && (e.code || e.message)) || 'error', 80) }));
+  const deadline = Date.now() + budgetMs;
+  const safe = (p) => p.catch((e) => ({ error: e && e.name === 'TimeoutError' ? 'timeout' : cut((e && (e.code || e.message)) || 'error', 80) }));
   const links = [...new Set([...((scan.home && scan.home.socialLinks) || []), ...((scan.about && scan.about.socialLinks) || [])])];
   const host = (() => { try { return new URL(scan.finalUrl || scan.url).hostname; } catch { return hc.domain || ''; } })();
-  const [linkRows, entity, domain, speed, kg] = await Promise.all([
+  const [linkRows, entity, domain, speedR, kg] = await Promise.all([
     links.length ? safe(checkLinks(links, deadline)) : Promise.resolve([]),
     safe(entityLookup({ names: [hc.brand].filter(Boolean), website: scan.finalUrl || hc.website })),
     registrableDomain(host) ? safe(rdapAge(registrableDomain(host), deadline)) : Promise.resolve(null),
-    safe(pageSpeed(scan.finalUrl || scan.url, deadline)),
+    speed || startPageSpeed(scan.finalUrl || scan.url),
     safe(knowledgeGraph(hc.brand, deadline)),
   ]);
-  return { at: new Date().toISOString(), links: Array.isArray(linkRows) ? linkRows : [], entity, domain, speed, kg };
+  const out = { at: new Date().toISOString(), links: Array.isArray(linkRows) ? linkRows : [], entity, domain, speed: speedR, kg };
+  // Ghi log mã lỗi (không có khóa API, không có dữ liệu khách) để xem trên Vercel
+  const failed = Object.entries({ entity, domain, speed: speedR, kg }).filter(([, v]) => v && v.error).map(([k, v]) => `${k}=${v.error}`);
+  if (failed.length) console.warn('[hc-signals]', String(hc.id || '').slice(0, 8), failed.join(' | '));
+  return out;
 }
 
 /* ---------------- Chấm điểm (thuần, không gọi mạng) ---------------- */
