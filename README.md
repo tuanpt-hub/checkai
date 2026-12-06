@@ -127,6 +127,12 @@ Vercel luôn ưu tiên tệp có thật trước rewrite, vì vậy công cụ n
 
 **Luồng Health Check:** khách điền thương hiệu, website, email, đồng ý xử lý dữ liệu, qua Cloudflare Turnstile → email xác minh (Resend) → bấm link → trình duyệt chạy: quét website + 6 câu nhóm B trên từng AI (model tiết kiệm) → AI chấm → báo cáo `brand.ai.vn/r/<mã>` gửi về email khách → báo sales qua Telegram + email. Câu hỏi do máy chủ tạo, không nhận văn bản tự do; mỗi phiên có trần lượt gọi AI (hàm SQL `hc_take_call`), mỗi tên miền 1 lần/30 ngày, toàn hệ thống `HC_DAILY_LIMIT` lượt/ngày (mặc định 50).
 
+**Kiểm tra bổ sung không tốn token** (`api/_lib/hc-signals.js`, chạy ngay sau bước quét website, tối đa 25 giây, lỗi từng mục không làm hỏng lượt kiểm tra):
+- *Kỹ thuật website:* thẻ trang và lập chỉ mục (noindex, title, mô tả, canonical, ngôn ngữ, thẻ chia sẻ); độ mới nội dung (1.5); thông tin liên hệ và định danh thống nhất giữa nội dung trang và dữ liệu có cấu trúc (2.6); kênh chính thức còn mở được (403/429 của mạng xã hội không tính là hỏng); tốc độ trang di động qua Google PageSpeed (khi có `PAGESPEED_API_KEY`).
+- *Nhận diện ngoài website:* Wikidata/Wikipedia và số thực thể trùng tên (2.5, dùng chung với công cụ Audit); Google Knowledge Graph (khi có `GOOGLE_KG_API_KEY`); tuổi tên miền qua RDAP (đuôi chưa hỗ trợ RDAP thì ẩn mục).
+- *Nguồn AI đang dùng:* tổng hợp từ nguồn mà các AI đã dẫn trong câu trả lời: tỷ lệ theo nhóm (website chính thức, báo chí, cơ quan nhà nước, Wikipedia, danh bạ, mạng xã hội) và các tên miền dùng nhiều nhất.
+- Phát hiện noindex, liên hệ lệch nhau hoặc đường dẫn kênh hỏng được ưu tiên vào "việc nên làm trước". Mục không có dữ liệu (thiếu khóa API, tra cứu lỗi) được ẩn, không chấm 0.
+
 **Khách tiềm năng:** tab mới trong công cụ (`/api/leads`): danh sách, nguồn truy cập (UTM, đến từ ChatGPT/Perplexity…), tóm tắt Health Check, đổi trạng thái, ghi chú, "Tạo audit" điền sẵn thương hiệu và website. Link `app.brand.ai.vn/?lead=<id>` trong thông báo mở thẳng lead.
 
 Biến môi trường mới:
@@ -158,6 +164,7 @@ SQL: chạy `supabase/migrations/003_leads_health_checks.sql` một lần. Kiể
 - **Trang `/kiem-tra` và trang kết quả `/r/<mã>`** dùng chung `site.css`: phông Plus Jakarta Sans, lớp giao diện hologram ở cuối tệp (`@media screen`, nên bản in/PDF giữ nguyên nền trắng). Nền trang có màu gốc tối + dải chuyển màu chạy theo trang (không ghim `fixed`, vì iOS Safari không hỗ trợ và trang dài sẽ lộ nền trắng).
 - **Trang kết quả:** vòng điểm hiển thị chỉ số có mức đạt thấp nhất so với mục tiêu riêng (AI nhận ra đúng 75%, Mô tả đúng 3,5/4, Trích dẫn website 50%), kèm nhãn "Cần ưu tiên" khi chưa đạt; 3 thẻ chỉ số xếp từ kém nhất; khối đặt lịch có nút "Xem báo cáo Audit mẫu".
 - **Giao diện sáng/tối (cả 3 trang công khai):** nút mặt trời/mặt trăng trên header (`[data-theme-toggle]`, kiểu `.ds-theme-toggle` trong `design-system.css`). Mặc định theo cài đặt máy (`prefers-color-scheme`); khi khách bấm nút, lựa chọn được lưu ở `localStorage` khóa `bai-theme` (`light`/`dark`) và áp dụng cho cả landing, `/kiem-tra`, `/r/<mã>`. Một đoạn script nhỏ trong `<head>` đặt `<html data-theme>` trước khi vẽ trang nên không chớp màu; `site.js` lo nút bấm, đổi `meta theme-color`, theo dõi khi máy đổi chế độ (chỉ khi khách chưa chọn) và phát sự kiện `bai:theme`. Màu bản sáng nằm ở các khối `[data-theme=light]` cuối `home.css` và `site.css` (trong `@media screen`, nên bản in/PDF vẫn nền trắng). Header, footer (và bảng so sánh ở landing) giữ nền tối ở cả hai giao diện, nên luôn dùng logo trắng `.logo-w`; `logo-dark.webp` chỉ còn dùng cho bản in báo cáo. Turnstile tự đổi theme theo trang.
+- **Phiên bản CSS/JS:** các trang công khai gọi CSS/JS kèm `?v=<hash nội dung>` để khách thấy bản mới ngay sau deploy (trình duyệt có thể giữ bản cũ tới 1 ngày). Sửa CSS/JS xong chạy `npm run assets:version`; `test/asset-version.mjs` trong `npm test` báo lỗi nếu quên.
 - Kiểm thử: `python3 test/ui-landing.py`, `python3 test/ui-site.py`, `python3 test/ui-theme.py` (sáng/tối, lưu lựa chọn, độ tương phản, header điện thoại, bản in).
 
 ## Hồ sơ thương hiệu: AI đọc website / tệp hồ sơ và gợi ý (không bắt buộc)
@@ -298,6 +305,10 @@ Kiểm thử trên trình duyệt cho quy trình này: `npm run dev:fake` rồi 
 |---|---|
 | `WIKIDATA_API` | Mặc định `https://www.wikidata.org/w/api.php` |
 | `SCAN_ALLOW_PRIVATE` | Chỉ để chạy thử cục bộ với website giả; **luôn bị bỏ qua trên Vercel** |
+| `PAGESPEED_API_KEY` | Tuỳ chọn. Khóa Google PageSpeed Insights (miễn phí) để Health Check chấm tốc độ trang di động |
+| `GOOGLE_KG_API_KEY` | Tuỳ chọn. Khóa Google Knowledge Graph Search API (miễn phí) để Health Check kiểm tra thực thể trên Google |
+| `RDAP_API` | Mặc định `https://rdap.org` (tra tuổi tên miền) |
+| `HC_SIGNALS` | Đặt `0` để tắt các kiểm tra bổ sung; `HC_SIGNALS_BUDGET_MS` (mặc định 25000), `HC_LINK_TIMEOUT_MS` (mặc định 6000) |
 
 **Giới hạn cần biết**
 - Quét chỉ đọc trang chủ, trang giới thiệu, robots.txt, sitemap và llms.txt; chưa quét trang sản phẩm.

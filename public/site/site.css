@@ -134,7 +134,7 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 .r-bullet{position:relative;height:0.75rem;border-radius:0.4375rem;background:#132C5C;margin-top:0.625rem}.r-bullet i{position:absolute;left:0;top:0;bottom:0;border-radius:0.4375rem;box-shadow:0 0 0.75rem rgba(34,211,238,.35)}
 .r-bullet b{position:absolute;top:-5px;width:0.1875rem;height:1.375rem;background:var(--lime);border-radius:2px;margin-left:-1px}
 .r-table{padding:0.375rem 0;overflow:hidden}
-.r-row{display:grid;grid-template-columns:minmax(5.625rem,1.1fr) repeat(3,minmax(0,1.3fr)) minmax(4.375rem,.8fr);gap:0.625rem 1rem;align-items:center;padding:0.75rem 1.125rem;border-top:1px solid #18305F}
+.r-row{display:grid;grid-template-columns:minmax(5.625rem,1.1fr) repeat(3,minmax(0,1.3fr)) max-content;gap:0.625rem 1rem;align-items:center;padding:0.75rem 1.125rem;border-top:1px solid #18305F}
 .r-head{border-top:0;font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
 .r-mini{display:flex;align-items:center;gap:0.625rem;font-family:'JetBrains Mono',monospace;font-size:0.8125rem;color:#D7E3F7}
 .r-mini-bar{flex:1 1 auto;height:0.5rem;border-radius:0.3125rem;background:#132C5C;overflow:hidden;min-width:2.5rem}.r-mini-bar i{display:block;height:100%;border-radius:0.3125rem}
@@ -367,9 +367,9 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
   /* Nút giao diện trên header: nằm sát bên trái nút đặt lịch */
   .top .in>.ds-theme-toggle{margin-left:auto;margin-right:-.25rem}
 }
-/* Thanh điểm ở "Kiểm tra kỹ thuật website": dải màu chạy liền từ đỏ (0) sang xanh lá (4).
-   Mỗi vạch là một lát của cùng một dải màu, nên điểm thấp chỉ hiện phần đỏ/cam, điểm cao lộ dần tới xanh. */
-.r-check .bar4{--hc-scale:linear-gradient(90deg,#FF4D5E 0%,#FF8A3D 34%,#FFC93C 62%,#2EDB8F 100%)}
+/* Thanh điểm ở "Kiểm tra kỹ thuật website": dải màu chạy liền từ hồng cảnh báo của design system (0) sang xanh lá (4).
+   Mỗi vạch là một lát của cùng một dải màu, nên điểm thấp chỉ hiện phần hồng, điểm cao lộ dần tới xanh. */
+.r-check .bar4{--hc-scale:linear-gradient(90deg,#FF5FB8 0%,#FF9A8B 30%,#FFC93C 60%,#2EDB8F 100%)}
 .r-check .bar4 span.on{background:var(--hc-scale)!important;background-size:calc(400% + .75rem) 100%!important;box-shadow:none!important}
 .r-check .bar4 span.on:nth-child(1){background-position:0 0!important}
 .r-check .bar4 span.on:nth-child(2){background-position:33.333% 0!important}
@@ -377,12 +377,40 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 .r-check .bar4 span.on:nth-child(4){background-position:100% 0!important}
 @media screen{
   .r-check .bar4 span.on:last-child{box-shadow:0 0 .625rem rgba(46,219,143,.45)!important}
-  [data-theme=light] .r-check .bar4{--hc-scale:linear-gradient(90deg,#E5383B 0%,#F07A1A 34%,#E2A400 62%,#16A34A 100%)}
+  [data-theme=light] .r-check .bar4{--hc-scale:linear-gradient(90deg,#C2337E 0%,#E0684F 30%,#E2A400 60%,#16A34A 100%)}
   [data-theme=light] .r-check .bar4 span.on:last-child{box-shadow:none!important}
 }
-@media print{.r-check .bar4{--hc-scale:linear-gradient(90deg,#E5383B 0%,#F07A1A 34%,#E2A400 62%,#16A34A 100%)}}
+@media print{.r-check .bar4{--hc-scale:linear-gradient(90deg,#C2337E 0%,#E0684F 30%,#E2A400 60%,#16A34A 100%)}}
 /* Footer giữ màu tối ở bản sáng (header .top vốn đã tối) */
 @media screen{
   [data-theme=light] .top{--cyan:#3fd0ff;--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;background:rgba(3,9,24,.97);color-scheme:dark}
   [data-theme=light] .foot{--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;--line:#1D3667;--line2:#2A4C8C;--cyan:#3fd0ff;background:#030B1C;color:var(--muted);color-scheme:dark}
 }
+/* Nhãn mục cảnh báo (03 · Rủi ro nhầm lẫn) dùng màu hồng của design system; các nhãn khác giữ màu chung */
+.tag.tag-alert{color:var(--alert)}
+@media screen{[data-theme=light] .tag.tag-alert{color:var(--alert)}}
+/* Bảng so sánh nền tảng: cột Nhầm lẫn co theo nhãn, không bị cắt ở tablet */
+@media screen and (min-width:721px) and (max-width:1024px){.r-row{column-gap:.75rem;padding-inline:1rem}}
+/* Nguồn AI đang dùng: thanh tỷ lệ theo nhóm nguồn + danh sách tên miền dùng nhiều nhất */
+.r-src{display:grid;gap:1rem}
+.r-src-lead{margin:0;color:var(--body);font-size:1rem;line-height:1.6}.r-src-lead b{color:var(--text)}
+.r-src-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1.25rem 2rem;align-items:start}
+.r-src-types{display:grid;gap:.6rem}
+.r-src-row{display:grid;grid-template-columns:minmax(9rem,13rem) minmax(0,1fr) 2.75rem;gap:.75rem;align-items:center;font-size:.875rem}
+.r-src-k,.r-src-d{display:inline-flex;align-items:center;gap:.5rem;min-width:0}.r-src-k{color:var(--body)}
+.r-src-k i,.r-src-d i{flex:none;width:.625rem;height:.625rem;border-radius:50%}
+.r-src-bar{height:.5rem;border-radius:.3125rem;background:rgba(255,255,255,.08);overflow:hidden}.r-src-bar i{display:block;height:100%;border-radius:.3125rem;min-width:2px}
+.r-src-v{font-family:'JetBrains Mono',monospace;font-size:.8125rem;text-align:right;color:var(--text)}
+.r-src-top{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;counter-reset:src}
+.r-src-top li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.75rem;align-items:center;padding:.5rem .75rem;border-radius:.625rem;background:rgba(255,255,255,.04);font-size:.875rem}
+.r-src-d{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;color:var(--text)}
+.r-src-top small{color:var(--muted);font-size:.75rem;white-space:nowrap}.r-src-top b{font-family:'JetBrains Mono',monospace;font-size:.8125rem;font-weight:500;color:var(--body)}
+.t-official{background:#3FD0FF}.t-news{background:#9B7BFF}.t-gov{background:#4FD1C5}.t-wiki{background:#2EDB8F}.t-directory{background:#FFC93C}.t-social{background:#FF5FB8}.t-other{background:#93A3CF}
+@media (max-width:820px){.r-src-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.r-src-row{grid-template-columns:minmax(0,1fr) 2.75rem}.r-src-row .r-src-bar{grid-column:1/-1;grid-row:2}.r-src-top small{display:none}}
+@media screen{
+  [data-theme=light] .r-src-bar{background:rgba(28,60,140,.10)}
+  [data-theme=light] .r-src-top li{background:rgba(28,60,140,.04)}
+  [data-theme=light] .t-official{background:#0A78B8}[data-theme=light] .t-news{background:#6D3FE0}[data-theme=light] .t-gov{background:#0E7C86}[data-theme=light] .t-wiki{background:#0F8A5F}[data-theme=light] .t-directory{background:#B7791F}[data-theme=light] .t-social{background:#C2337E}[data-theme=light] .t-other{background:#8494B5}
+}
+@media print{.r-src-bar,.r-src-bar i,.r-src-k i,.r-src-d i{-webkit-print-color-adjust:exact;print-color-adjust:exact}.r-src-bar{background:#e3e9f3}.r-src-top li{background:#f3f6fb}.r-src{break-inside:avoid}}

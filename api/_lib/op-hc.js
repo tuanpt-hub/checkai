@@ -29,6 +29,7 @@ async function chargeHcAttempt(hc,lease,request){
 }
 import { normalizeTarget } from './safe-fetch.js';
 import { runScan } from './op-scan.js';
+import { collectSignals } from './hc-signals.js';
 import { QUESTIONS, QIDS, ENGINE_LABEL, hcEngines, hcModel, hcJudgeModel, dailyCap, cooldownDays, CONSENT_TEXT, CONSENT_FORM,
   hashT, newT, ipHash, vnDay, cleanLeadForm, cleanHcForm, domainOf, attribution, hcFromSession, takeCall, judgePrompt, buildReport, publicReport } from './hc.js';
 
@@ -179,6 +180,8 @@ async function scanCore(hc,lease=null) {
   if (hc.scan && !hc.scan.error) return { ok: true, cached: true };
   let result;
   try { result = await runScan(normalizeTarget(hc.website)); } catch (e) { result = { error: String((e && e.message) || 'Không quét được website.').slice(0, 300) }; }
+  // Tín hiệu bổ sung không tốn token (kênh chính thức, Wikidata, tuổi tên miền, PageSpeed, Knowledge Graph); lỗi không làm hỏng lượt quét
+  if (!result.error) { try { result.signals = await collectSignals(hc, result); } catch { result.signals = null; } }
   if(lease){await fencedWrite('hc_save_scan',{p_id:hc.id,p_lease:lease,p_scan:result});return {ok:!result.error};}
   const saved = await rest('PATCH', `health_checks?id=eq.${hc.id}`, { body: { scan: result } });
   if (saved.status >= 300) throw new HttpError(502, 'db_error', 'Chưa lưu được kết quả quét.');

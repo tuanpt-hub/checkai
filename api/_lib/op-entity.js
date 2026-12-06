@@ -13,15 +13,9 @@ async function wd(params) {
 }
 const host = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
 
-/** Kiểm tra thực thể trên Wikidata: có thực thể trỏ đúng website không, có bao nhiêu thực thể trùng tên. */
-export default route(async (req, res) => {
-  allowMethods(req, ['POST']);
-  const user = await requireUser(req, res);
-  const b = await readJson(req, 10_000);
-  const names = [b.name, ...String(b.aliases || '').split(/[;,\n]/)].map(s => String(s || '').trim()).filter(s => s.length >= 2).slice(0, 3);
-  if (!names.length) throw new HttpError(400, 'bad_request', 'Thiếu tên thương hiệu.');
-  const site = host(b.website || '');
-  await bump(user.email, 1);
+/** Tra thực thể trên Wikidata: thực thể nào trỏ đúng website, bao nhiêu thực thể trùng tên (dùng chung cho Audit và AI Health Check). */
+export async function entityLookup({ names, website }) {
+  const site = host(website || '');
   const ids = new Set();
   for (const n of names) for (const lang of ['vi', 'en']) {
     const r = await wd({ action: 'wbsearchentities', search: n, language: lang, uselang: lang, type: 'item', limit: '7' });
@@ -38,6 +32,17 @@ export default route(async (req, res) => {
     });
   }
   const m = entities.find(e => e.matched);
-  ok(res, { at: new Date().toISOString(), query: names, website: site || null, entities: entities.slice(0, 15), matchedId: m ? m.id : null,
-    wikipedia: m ? m.wiki : { vi: null, en: null } });
+  return { at: new Date().toISOString(), query: names, website: site || null, entities: entities.slice(0, 15), matchedId: m ? m.id : null,
+    wikipedia: m ? m.wiki : { vi: null, en: null } };
+}
+
+/** Kiểm tra thực thể trên Wikidata: có thực thể trỏ đúng website không, có bao nhiêu thực thể trùng tên. */
+export default route(async (req, res) => {
+  allowMethods(req, ['POST']);
+  const user = await requireUser(req, res);
+  const b = await readJson(req, 10_000);
+  const names = [b.name, ...String(b.aliases || '').split(/[;,\n]/)].map(s => String(s || '').trim()).filter(s => s.length >= 2).slice(0, 3);
+  if (!names.length) throw new HttpError(400, 'bad_request', 'Thiếu tên thương hiệu.');
+  await bump(user.email, 1);
+  ok(res, await entityLookup({ names, website: b.website }));
 });
