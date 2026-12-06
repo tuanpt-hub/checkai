@@ -6,6 +6,7 @@ import { gatewayEnabled } from './gateway.js';
 import '../../public/sov.js';
 import '../../public/evidence.js';
 import { DEFAULT_MARKET } from './market.js';
+import { scoreSignals, sourceSummary } from './hc-signals.js';
 
 /* ---------- cấu hình ---------- */
 // Cùng bộ câu hỏi nhóm B của công cụ audit (hỏi thẳng về thương hiệu).
@@ -179,16 +180,21 @@ export function buildReport(hc, answers, judged) {
   const CHECK_NAMES = { '1.1': 'Bot tìm kiếm AI được phép truy cập', '1.2': 'AI đọc được nội dung website', '2.2': 'Dữ liệu có cấu trúc về tổ chức', '2.4': 'Liên kết tới kênh chính thức', '3.3': 'Dữ liệu có cấu trúc về dịch vụ, hỏi–đáp', '6.6': 'Đường dẫn hành động (gọi, email, form)' };
   const checks = Object.keys(CHECK_NAMES).map((id) => ({ id, name: CHECK_NAMES[id], score: ev[id] ? ev[id][0] : null, note: ev[id] ? s(ev[id][1], 300) : 'Chưa quét được website.' }));
   if (hc.scan && !hc.scan.error) checks.push({ id: 'llms', name: 'Tệp llms.txt cho AI', score: hc.scan.llms && hc.scan.llms.found ? 4 : 0, note: hc.scan.llms && hc.scan.llms.found ? 'Có llms.txt.' : 'Chưa có llms.txt (khuyến nghị, chưa phải tiêu chuẩn bắt buộc).' });
+  // Mục bổ sung không tốn token: thẻ trang, độ mới, liên hệ thống nhất, kênh còn hoạt động, tốc độ (web); Wikidata, Google, tuổi tên miền (nhận diện)
+  const sig = scoreSignals(hc, hc.scan); checks.push(...sig.web);
   // Ba việc nên làm trước: theo thứ tự ưu tiên của framework (nền tảng trước, khuếch đại sau).
   const sc = (id) => { const c = checks.find((x) => x.id === id); return c ? c.score : null; };
   const rules = [
+    [!!sig.flags.noindex, 'Gỡ thẻ noindex trên trang chủ để Google và AI lập chỉ mục website (tiêu chí 1.2).'],
     [sc('1.1') != null && sc('1.1') < 3, 'Mở quyền cho các bot tìm kiếm AI trong robots.txt và tường lửa (tiêu chí 1.1).'],
-    [sc('1.2') != null && sc('1.2') < 3, 'Đưa nội dung chính vào HTML gốc, bổ sung sitemap và HTTPS để AI đọc được website (tiêu chí 1.2).'],
+    [!sig.flags.noindex && sc('1.2') != null && sc('1.2') < 3, 'Đưa nội dung chính vào HTML gốc, bổ sung sitemap và HTTPS để AI đọc được website (tiêu chí 1.2).'],
     [sc('2.2') != null && sc('2.2') < 3, 'Gắn dữ liệu có cấu trúc Organization: tên pháp lý, logo, địa chỉ, liên hệ, sameAs tới kênh chính thức (tiêu chí 2.2).'],
+    [!!sig.flags.napMismatch, 'Thống nhất số điện thoại, email, địa chỉ giữa nội dung website và dữ liệu có cấu trúc (tiêu chí 2.6).'],
     [n > 0 && k / n < 0.75, 'Tăng dấu vết của thương hiệu ở các nguồn AI hay dùng: báo chí, Wikidata, hồ sơ doanh nghiệp, danh bạ ngành (tiêu chí 1.4, 1.6).'],
     [accuracy != null && accuracy < 3.5, 'Chuẩn hóa một bộ mô tả thương hiệu và dùng thống nhất trên website, mạng xã hội, thông cáo (tiêu chí 2.1, 3.1).'],
     [answered > 0 && cited / answered < 0.3, 'Viết trang giới thiệu và hỏi–đáp trả lời thẳng câu hỏi về thương hiệu để AI trích dẫn website của bạn (tiêu chí 3.4).'],
     [sc('3.3') != null && sc('3.3') < 3, 'Bổ sung dữ liệu có cấu trúc Service và FAQPage cho trang dịch vụ (tiêu chí 3.3).'],
+    [!!sig.flags.deadLinks, 'Sửa hoặc gỡ các đường dẫn hỏng tới kênh chính thức trên website (tiêu chí 2.4).'],
     [sc('6.6') != null && sc('6.6') < 3, 'Thêm đường dẫn hành động rõ ràng: gọi, email, biểu mẫu, đặt lịch (tiêu chí 6.6).'],
   ];
   const actions = rules.filter((r) => r[0]).map((r) => r[1]).slice(0, 3);
@@ -207,6 +213,8 @@ export function buildReport(hc, answers, judged) {
     accuracy: { avg: accuracy, target: 3.5 },
     citation: { k: cited, n: answered, rate: answered ? cited / answered : null, found, method: 'source_marked_cited', directCited:per.reduce((t,p)=>t+p.directCited,0), inferredOnlyCited:per.reduce((t,p)=>t+p.inferredOnlyCited,0), provenanceVersion:1 },
     checks, actions,
+    // Nhận diện ngoài website và nguồn AI đang dùng (không tốn token)
+    identity: sig.identity, sources: sourceSummary(answers.filter((a) => engines.includes(a.engine) && QIDS.includes(a.qid)), brandDomain),
     summary: n ? `${pct(k / n)}% câu trả lời cho thấy AI biết đúng về ${hc.brand} (${k}/${n} câu, ${per.filter((p) => p.judged).length} AI).` : 'Chưa đủ câu trả lời để đánh giá.',
     caveat: 'Kết quả tự động, chưa qua chuyên gia NetSpace rà soát. Câu trả lời của AI thay đổi theo thời điểm và cách hỏi; đây là ảnh chụp nhanh với 6 câu hỏi về chính thương hiệu, chưa đo việc AI đề xuất bạn khi khách hỏi mua.',
   };

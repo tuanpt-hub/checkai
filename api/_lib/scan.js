@@ -45,6 +45,9 @@ const strip = s => decode(String(s || '').replace(/<[^>]+>/g, ' ')).replace(/\s+
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, ' ').trim();
 const ORG_TYPES = ['Organization', 'Corporation', 'LocalBusiness', 'NewsMediaOrganization', 'ProfessionalService', 'OnlineBusiness', 'EducationalOrganization', 'GovernmentOrganization'];
 const ORG_FIELDS = [['name'], ['url'], ['logo'], ['sameAs'], ['legalName'], ['address'], ['taxID', 'vatID'], ['founder', 'employee', 'member'], ['contactPoint', 'telephone', 'email'], ['description']];
+/** Số điện thoại về dạng chữ số trong nước (+84 → 0); bỏ chuỗi quá ngắn/dài. */
+export const normPhone = v => { let d = String(v || '').replace(/[^\d+]/g, ''); if (d.startsWith('+84')) d = '0' + d.slice(3); else if (d.startsWith('84') && d.length >= 11) d = '0' + d.slice(2); d = d.replace(/\D/g, ''); return d.length >= 8 && d.length <= 11 ? d : ''; };
+const addrText = v => !v ? '' : typeof v === 'string' ? v : Array.isArray(v) ? addrText(v[0]) : [v.streetAddress, v.addressLocality, v.addressRegion].filter(Boolean).join(', ');
 const SOCIAL = ['facebook.com', 'linkedin.com', 'youtube.com', 'tiktok.com', 'x.com', 'twitter.com', 'instagram.com', 'zalo.me'];
 
 function flattenLd(node, out) {
@@ -70,11 +73,21 @@ export function analyzeHtml(html, pageUrl, { legal } = {}) {
   const types = [...new Set(ld.flatMap(n => [].concat(n['@type'])).map(String))];
   const orgNode = ld.filter(n => [].concat(n['@type']).some(t => ORG_TYPES.includes(t)))
     .sort((a, b) => Object.keys(b).length - Object.keys(a).length)[0];
+  const cps = orgNode ? [].concat(orgNode.contactPoint || []).filter(c => c && typeof c === 'object') : [];
   const org = orgNode ? { fields: ORG_FIELDS.filter(alts => alts.some(f => orgNode[f] != null && orgNode[f] !== '')).map(alts => alts[0]),
-    sameAs: [].concat(orgNode.sameAs || []).filter(Boolean).length, name: String(orgNode.name || '').slice(0, 120) } : null;
+    sameAs: [].concat(orgNode.sameAs || []).filter(Boolean).length, name: String(orgNode.name || '').slice(0, 120),
+    // Liên hệ khai báo trong dữ liệu có cấu trúc – để đối chiếu với nội dung trang
+    telephones: [...new Set([orgNode.telephone, ...cps.map(c => c.telephone)].flat().map(normPhone).filter(Boolean))].slice(0, 5),
+    emails: [...new Set([orgNode.email, ...cps.map(c => c.email)].flat().filter(Boolean).map(e => String(e).replace(/^mailto:/i, '').trim().toLowerCase()))].slice(0, 5),
+    address: addrText(orgNode.address).replace(/\s+/g, ' ').trim().slice(0, 200) } : null;
   const hrefs = anchors.map(a => a.href);
   const hostOf = h => { try { return new URL(h, base).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
   const social = [...new Set(hrefs.map(hostOf).map(h => SOCIAL.find(s => h === s || h.endsWith('.' + s))).filter(Boolean))];
+  // Đường dẫn đầy đủ tới kênh chính thức (mỗi mạng tối đa 2) – để kiểm tra còn mở được không
+  const socialLinks = []; const perNet = {};
+  for (const h of hrefs) { let u; try { u = new URL(h, base); } catch { continue; } if (!/^https?:$/.test(u.protocol)) continue;
+    const net = SOCIAL.find(x => { const hh = u.hostname.toLowerCase().replace(/^www\./, ''); return hh === x || hh.endsWith('.' + x); });
+    if (!net || u.pathname.length < 2 || (perNet[net] || 0) >= 2 || socialLinks.includes(u.href)) continue; perNet[net] = (perNet[net] || 0) + 1; socialLinks.push(u.href); if (socialLinks.length >= 8) break; }
   const aboutLink = anchors.map(a => { try { return { u: new URL(a.href, base), t: a.text }; } catch { return null; } })
     .find(x => x && x.u.hostname === base.hostname && /^https?:$/.test(x.u.protocol) && x.u.pathname !== base.pathname && (/(gioi-thieu|ve-chung-toi|about)/i.test(x.u.pathname) || /^(giới thiệu|về chúng tôi|about( us)?)$/i.test(x.t)));
   const dateModified = ld.map(n => n.dateModified).filter(Boolean).sort().pop() || meta('article:modified_time') || meta('og:updated_time') || null;
@@ -87,6 +100,10 @@ export function analyzeHtml(html, pageUrl, { legal } = {}) {
     lang: (src.match(/<html[^>]*\blang=["']?([\w-]+)/i) || [])[1] || '',
     h1: [...src.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(m => strip(m[1]).slice(0, 160)).slice(0, 3),
     schemaTypes: types.slice(0, 30), ldErrors: ldErrors.length, org, social,
+    og: { title: meta('og:title').slice(0, 200), description: meta('og:description').slice(0, 300), image: meta('og:image').slice(0, 500) }, twitterCard: meta('twitter:card').slice(0, 40), socialLinks,
+    // Giá trị liên hệ hiển thị trên trang (đã chuẩn hóa) – để đối chiếu tính thống nhất
+    contacts: { phones: [...new Set([...hrefs.filter(h => /^tel:/i.test(h)).map(h => normPhone(h.slice(4))), ...(text.match(/(?:\+84|\b0)(?:[\s.-]?\d){8,10}\b/g) || []).map(normPhone)].filter(Boolean))].slice(0, 6),
+      emails: [...new Set([...hrefs.filter(h => /^mailto:/i.test(h)).map(h => h.slice(7).split('?')[0]), ...(text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || [])].map(e => e.trim().toLowerCase().replace(/[.,;]+$/, '')).filter(e => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e)))].slice(0, 6) },
     tel: hrefs.filter(h => /^tel:/i.test(h)).length, mailto: hrefs.filter(h => /^mailto:/i.test(h)).length, forms: (src.match(/<form\b/gi) || []).length,
     phones: (text.match(/(?:\+84|\b0)[\s.-]?\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4}\b/g) || []).length,
     emails: (text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) || []).length,
