@@ -959,3 +959,40 @@ main > #vi-sao + .section{padding-top:0!important}
 [data-theme=light] .compare .v.p::before{background:linear-gradient(90deg,#B49BFF 50%,transparent 50%);border-color:#B49BFF}
 [data-theme=light] .compare .v.n{color:#8E9CC6;background:rgba(110,127,179,.08);box-shadow:inset 0 0 0 1px rgba(110,127,179,.3)}
 [data-theme=light] .compare .v.n::before{border-color:#6E7FB3}
+
+/* ===== Bản sáng: nền hero công nghệ (lưới kỹ thuật, quầng sáng, sàn phối cảnh) ===== */
+[data-theme=light] .hero{isolation:isolate;background:linear-gradient(180deg,#EAF1FF 0%,rgba(234,241,255,.6) 55%,rgba(244,247,252,0) 100%)}
+[data-theme=light] .hero>.wrap{position:relative;z-index:1}
+[data-theme=light] .hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle at 10.5rem 7rem,#22D3EE 0 2px,rgba(34,211,238,.35) 3px,transparent 9px),
+    radial-gradient(circle at 42rem 38.5rem,#3B82F6 0 2px,rgba(59,130,246,.35) 3px,transparent 9px),
+    radial-gradient(circle at 49rem 10.5rem,#7C4DFF 0 2px,rgba(124,77,255,.3) 3px,transparent 9px),
+    radial-gradient(circle at 3.5rem 35rem,#22D3EE 0 2px,rgba(34,211,238,.35) 3px,transparent 9px),
+    linear-gradient(90deg,transparent 10.5rem,rgba(34,211,238,.55) 10.5rem,rgba(34,211,238,0) 24.5rem) 0 7rem/100% 1px no-repeat,
+    linear-gradient(180deg,transparent 31.5rem,rgba(59,130,246,.0) 31.5rem,rgba(59,130,246,.5) 38.5rem) 42rem 0/1px 100% no-repeat,
+    radial-gradient(34rem 26rem at 20% 52%,rgba(244,247,252,.92),rgba(244,247,252,.55) 45%,transparent 72%),
+    radial-gradient(40rem 32rem at 76% 46%,rgba(37,99,235,.22),transparent 66%),
+    radial-gradient(24rem 18rem at 94% 10%,rgba(6,182,212,.20),transparent 70%),
+    radial-gradient(30rem 22rem at 58% 104%,rgba(124,77,255,.14),transparent 70%),
+    radial-gradient(30rem 24rem at 4% 8%,rgba(56,189,248,.14),transparent 70%),
+    linear-gradient(rgba(29,78,216,.09) 1px,transparent 1px) 0 0/3.5rem 3.5rem,
+    linear-gradient(90deg,rgba(29,78,216,.09) 1px,transparent 1px) 0 0/3.5rem 3.5rem;
+  -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+[data-theme=light] .hero::after{content:"";position:absolute;left:-30%;right:-30%;bottom:-3rem;height:28rem;z-index:-1;pointer-events:none;
+  background:linear-gradient(rgba(37,99,235,.30) 1px,transparent 1px) 0 0/4rem 4rem,linear-gradient(90deg,rgba(37,99,235,.30) 1px,transparent 1px) 0 0/4rem 4rem;
+  transform-origin:50% 100%;transform:perspective(34rem) rotateX(60deg);
+  -webkit-mask-image:linear-gradient(0deg,transparent 0%,#000 28%,rgba(0,0,0,.6) 62%,transparent 92%);mask-image:linear-gradient(0deg,transparent 0%,#000 28%,rgba(0,0,0,.6) 62%,transparent 92%);
+  animation:hero-floor 7s linear infinite}
+@keyframes hero-floor{to{background-position:0 4rem,0 4rem}}
+@media (max-width:1024px){
+  [data-theme=light] .hero::before{background:
+    radial-gradient(30rem 22rem at 50% 24%,rgba(244,247,252,.92),rgba(244,247,252,.5) 45%,transparent 72%),
+    radial-gradient(30rem 26rem at 50% 76%,rgba(37,99,235,.22),transparent 66%),
+    radial-gradient(18rem 14rem at 96% 4%,rgba(6,182,212,.18),transparent 70%),
+    radial-gradient(18rem 14rem at 0% 52%,rgba(124,77,255,.10),transparent 70%),
+    linear-gradient(rgba(29,78,216,.08) 1px,transparent 1px) 0 0/2.75rem 2.75rem,
+    linear-gradient(90deg,rgba(29,78,216,.08) 1px,transparent 1px) 0 0/2.75rem 2.75rem}
+  [data-theme=light] .hero::after{height:16rem;bottom:-4rem;background-size:3rem 3rem,3rem 3rem}
+}
+@media (prefers-reduced-motion:reduce){[data-theme=light] .hero::after{animation:none}}
