@@ -17,9 +17,14 @@ const host = u => { try { return new URL(u).hostname.toLowerCase().replace(/^www
 export async function entityLookup({ names, website }) {
   const site = host(website || '');
   const ids = new Set();
-  for (const n of names) for (const lang of ['vi', 'en']) {
-    const r = await wd({ action: 'wbsearchentities', search: n, language: lang, uselang: lang, type: 'item', limit: '7' });
-    (r.search || []).forEach(x => ids.add(x.id));
+  for (const n of names) {
+    for (const lang of ['vi', 'en']) {
+      const r = await wd({ action: 'wbsearchentities', search: n, language: lang, uselang: lang, type: 'item', limit: '7' });
+      (r.search || []).forEach(x => ids.add(x.id));
+    }
+    // Tìm toàn văn: wbsearchentities chỉ khớp đầu nhãn, nên "Đại học Mở Hà Nội" không ra "Trường Đại học Mở Hà Nội"
+    const f = await wd({ action: 'query', list: 'search', srsearch: n, srnamespace: '0', srlimit: '7' }).catch(() => ({}));
+    ((f.query && f.query.search) || []).map(x => x.title).filter(t => /^Q\d+$/.test(t)).forEach(t => ids.add(t));
   }
   let entities = [];
   if (ids.size) {

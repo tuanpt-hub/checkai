@@ -90,6 +90,15 @@ export function startPageSpeed(url, { timeoutMs = envInt('HC_PAGESPEED_TIMEOUT_M
       cls: Number.isFinite((a['cumulative-layout-shift'] || {}).numericValue) ? Math.round(a['cumulative-layout-shift'].numericValue * 1000) / 1000 : null } : { error: 'pagespeed_no_score' };
   })().catch((e) => ({ error: e && e.name === 'TimeoutError' ? `pagespeed_timeout_${Math.round(timeoutMs / 1000)}s` : cut((e && (e.code || e.message)) || 'error', 80) }));
 }
+/** Khi hỏi nhiều ngôn ngữ, Knowledge Graph trả giá trị dạng [{"@language":"vi","@value":"…"}]: lấy tiếng Việt, rồi tiếng Anh. */
+export function kgText(v) {
+  if (v == null) return '';
+  if (typeof v === 'string') return v;
+  const list = Array.isArray(v) ? v : [v];
+  const pick = (lang) => list.find(x => x && typeof x === 'object' && x['@language'] === lang);
+  const hit = pick('vi') || pick('en') || list.find(x => typeof x === 'string' || (x && x['@value']));
+  return typeof hit === 'string' ? hit : hit && typeof hit['@value'] === 'string' ? hit['@value'] : '';
+}
 async function knowledgeGraph(brand, deadline) {
   const key = process.env.GOOGLE_KG_API_KEY; if (!key) return null;
   const u = new URL(process.env.GOOGLE_KG_API || 'https://kgsearch.googleapis.com/v1/entities:search');
@@ -98,7 +107,7 @@ async function knowledgeGraph(brand, deadline) {
   const r = await fetch(u, { signal: AbortSignal.timeout(Math.max(1000, Math.min(8000, deadline - Date.now()))) });
   if (!r.ok) return { error: await apiError('kg', r) };
   const j = await r.json();
-  return { results: (j.itemListElement || []).slice(0, 5).map(x => { const e = x.result || {}; return { name: cut(e.name, 120), description: cut(e.description, 160), url: cut(e.url, 300), score: Math.round(x.resultScore || 0) }; }) };
+  return { results: (j.itemListElement || []).slice(0, 5).map(x => { const e = x.result || {}; return { name: cut(kgText(e.name), 120), description: cut(kgText(e.description), 160), url: cut(kgText(e.url), 300), score: Math.round(x.resultScore || 0) }; }) };
 }
 
 /** Chạy mọi tra cứu song song trong một ngân sách thời gian; lỗi từng mục được ghi lại (và ghi log), không làm hỏng lượt kiểm tra. */
@@ -201,7 +210,11 @@ export function domainCheck(d, at) {
 export function kgCheck(kg, brand, domain) {
   if (!kg || kg.error || !Array.isArray(kg.results)) return null;
   const want = normName(brand), byUrl = kg.results.find(r => r.url && (host(r.url) === domain || host(r.url).endsWith('.' + domain)));
-  const byName = kg.results.find(r => normName(r.name) === want);
+  // Tên gần đúng: bỏ tiền tố/hậu tố pháp lý chung ("Trường", "Công ty cổ phần", "JSC"…) rồi so khớp nguyên tên.
+  // Không so "chứa trong" để tránh nhận nhầm thực thể khác cùng gốc tên (vd. "Netspace Angola").
+  const core = (n) => normName(n).replace(/^(truong|cong ty co phan|cong ty tnhh|cong ty|ctcp|tap doan)\s+/, '').replace(/\s+(jsc|co ltd|ltd|corporation|corp|inc|group)$/, '').trim();
+  const close = (n) => { const x = core(n); return !!x && x === core(brand); };
+  const byName = kg.results.find(r => close(r.name));
   if (byUrl) return { score: 4, note: `Google nhận diện thực thể “${byUrl.name}”${byUrl.description ? ` (${byUrl.description})` : ''} trỏ đúng website.` };
   if (byName) return { score: 3, note: `Google có thực thể cùng tên “${byName.name}”${byName.description ? ` (${byName.description})` : ''} nhưng chưa gắn website.` };
   if (kg.results.length) return { score: 1, note: `Google chưa nhận diện thương hiệu; kết quả gần nhất là thực thể khác: ${kg.results.slice(0, 2).map(r => r.name).join(', ')}.` };
