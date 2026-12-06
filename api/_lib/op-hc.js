@@ -314,6 +314,11 @@ export const report = route(async (req, res) => {
 /* Trang báo cáo kèm thẻ xem trước (Zalo, Facebook không chạy JavaScript khi đọc đường dẫn). Không tính lượt xem. */
 let pageTpl = null;
 const pageHtml = () => (pageTpl ??= fs.readFileSync(new URL('../../public/site/report.html', import.meta.url), 'utf8'));
+/** Tên các AI đã trả lời trong báo cáo (để mô tả và ảnh chia sẻ không ghi sai số nền tảng). */
+const shareEngines = (rep) => {
+  const list = ((rep && rep.engines) || []).filter((e) => e && e.answered).map((e) => e.label).filter(Boolean);
+  return list.length ? list : hcEngines().map((e) => ENGINE_LABEL[e]);
+};
 const escH = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** GET /api/hc?op=page&t=… (brand.ai.vn/r/<mã>) */
@@ -323,13 +328,18 @@ export const page = route(async (req, res) => {
   let hc = null; try { hc = await hcByReport(t); } catch { /* trang vẫn hiển thị và tự báo lỗi */ }
   const live = isLive(hc), url = `${siteUrl()}/r/${TOKEN_RE.test(t) ? t : ''}`;
   const title = live ? `Kết quả AI Health Check: ${hc.brand}` : 'Kết quả AI Health Check – brand.ai.vn';
-  const desc = live ? `AI đang nói gì về ${hc.brand} trên ChatGPT, Gemini, Claude, Grok, DeepSeek. Báo cáo của brand.ai.vn.` : 'AI Health Check miễn phí của brand.ai.vn: xem AI đang nói gì về thương hiệu của bạn.';
-  const img = live ? `${siteUrl()}/api/hc?op=og&t=${t}` : `${siteUrl()}/api/hc?op=og`;
+  // Mô tả khi chia sẻ: chỉ số chính và đúng các AI đã trả lời trong báo cáo này
+  const rep = live ? hc.report || {} : {}, rate = rep.recognition && rep.recognition.rate, ais = shareEngines(rep);
+  const desc = !live ? 'AI Health Check miễn phí của brand.ai.vn: xem AI đang nói gì về thương hiệu của bạn.'
+    : rate != null && Number.isFinite(rate) ? `AI nhận ra đúng ${hc.brand} trong ${Math.round(rate * 100)}% câu trả lời trên ${ais.length} nền tảng AI (${ais.join(', ')}). Xem chi tiết từng AI và việc nên làm trong báo cáo của brand.ai.vn.`
+    : `AI đang nói gì về ${hc.brand} trên ${ais.join(', ')}. Báo cáo AI Health Check của brand.ai.vn.`;
+  // Báo cáo hết hạn/không hợp lệ: dùng ảnh chung của AI Health Check
+  const img = live ? `${siteUrl()}/api/hc?op=og&t=${t}` : `${siteUrl()}/site/assets/og-kiem-tra.jpg`;
   const meta = `<title>${escH(title)}</title>
 <meta name="description" content="${escH(desc)}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="brand.ai.vn"><meta property="og:url" content="${escH(url)}">
+<meta property="og:type" content="website"><meta property="og:locale" content="vi_VN"><meta property="og:site_name" content="brand.ai.vn"><meta property="og:url" content="${escH(url)}">
 <meta property="og:title" content="${escH(title)}"><meta property="og:description" content="${escH(desc)}">
-<meta property="og:image" content="${escH(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escH(title)}">
+<meta property="og:image" content="${escH(img)}"><meta property="og:image:type" content="${live ? 'image/png' : 'image/jpeg'}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escH(title)}">
 <meta name="twitter:card" content="summary_large_image">`;
   const html = pageHtml().replace(/<title>[\s\S]*?<\/title>/, meta);
   res.statusCode = 200; res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -343,7 +353,7 @@ export const og = route(async (req, res) => {
   const t = String((req.query && req.query.t) || '');
   let hc = null; if (t) { try { hc = await hcByReport(t); } catch { /* ảnh chung */ } }
   const live = isLive(hc), r = live ? hc.report.recognition || {} : {};
-  const png = await ogPng(live ? { brand: hc.brand, rate: r.rate } : {});
+  const png = await ogPng(live ? { brand: hc.brand, rate: r.rate, engines: shareEngines(hc.report) } : {});
   res.statusCode = 200; res.setHeader('Content-Type', 'image/png'); res.setHeader('Cache-Control', live ? 'public, max-age=600, s-maxage=3600' : 'public, max-age=86400');
   res.end(png);
 });

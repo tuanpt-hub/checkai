@@ -23,19 +23,21 @@ export function wrapBrand(name, width = 600) {
   return { size, lines };
 }
 
-export function ogSvg({ brand, rate } = {}) {
+export function ogSvg({ brand, rate, engines } = {}) {
   const C = 2 * Math.PI * 120, has = brand && rate != null && Number.isFinite(rate);
   const pct = has ? Math.round(rate * 100) : null, ok = has && rate >= 0.75;
-  const { size, lines } = wrapBrand(has ? brand : 'AI đang nói gì về thương hiệu của bạn?', has ? 600 : 1040);
+  // Ảnh chung: ngắt dòng cố định cho cân, không để một chữ rơi xuống dòng riêng
+  const { size, lines } = has ? wrapBrand(brand, 600) : { size: 72, lines: ['AI đang nói gì về', 'thương hiệu của bạn?'] };
+  const onAis = 'Trên ' + ((Array.isArray(engines) && engines.length ? engines : ['ChatGPT', 'Gemini', 'Claude', 'Grok', 'DeepSeek']).slice(0, 6).join(', '));
   const title = lines.map((l, i) => `<text x="80" y="${250 + i * size * 1.1}" font-family="Nunito" font-weight="800" font-size="${size}" fill="#FFFFFF">${esc(l)}</text>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
 <defs><radialGradient id="g" cx="80%" cy="30%" r="70%"><stop offset="0" stop-color="#0A5CF5" stop-opacity=".55"/><stop offset="1" stop-color="#030B1C" stop-opacity="0"/></radialGradient>
 <linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#0A5CF5"/></linearGradient></defs>
 <rect width="1200" height="630" fill="#030B1C"/><rect width="1200" height="630" fill="url(#g)"/>
 <path d="M0 560H1200" stroke="#22D3EE" stroke-opacity=".25"/>
-<text x="80" y="130" font-family="Nunito" font-weight="800" font-size="26" letter-spacing="4" fill="#22D3EE">KẾT QUẢ AI HEALTH CHECK</text>
+<text x="80" y="130" font-family="Nunito" font-weight="800" font-size="26" letter-spacing="4" fill="#22D3EE">${has ? 'KẾT QUẢ AI HEALTH CHECK' : 'AI HEALTH CHECK MIỄN PHÍ'}</text>
 ${title}
-${has ? `<text x="80" y="${250 + lines.length * size * 1.1 + 24}" font-family="Nunito" font-size="32" fill="#93A8CF">Trên ChatGPT, Gemini, Claude, Grok, DeepSeek</text>` : `<text x="80" y="${250 + lines.length * size * 1.1 + 24}" font-family="Nunito" font-size="34" fill="#93A8CF">AI Health Check miễn phí · kết quả sau 2–3 phút</text>`}
+${has ? `<text x="80" y="${250 + lines.length * size * 1.1 + 24}" font-family="Nunito" font-size="32" fill="#93A8CF">${esc(onAis)}</text>` : `<text x="80" y="${250 + lines.length * size * 1.1 + 24}" font-family="Nunito" font-size="34" fill="#93A8CF">AI Health Check miễn phí · kết quả sau 2–3 phút</text>`}
 ${has ? `<circle cx="960" cy="290" r="120" fill="none" stroke="#132C5C" stroke-width="28"/>
 <circle cx="960" cy="290" r="120" fill="none" stroke="${ok ? 'url(#r)' : '#FF5C7A'}" stroke-width="28" stroke-linecap="round" stroke-dasharray="${(C * Math.max(0.01, rate)).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 960 290)"/>
 <text x="960" y="315" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="76" fill="#FFFFFF">${pct}%</text>
