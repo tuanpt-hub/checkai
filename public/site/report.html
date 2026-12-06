@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#02040C">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional">
 <link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
-<link rel="stylesheet" href="/site/site.css?v=3a2430632e">
+<link rel="stylesheet" href="/site/site.css?v=a4b2453762">
 </head>
 <body class="hc-layout hc-report-layout">
 <a class="ds-skip" href="#root">Chuyển đến nội dung chính</a>
@@ -127,6 +127,11 @@
       var s = c.score, st = s == null ? '<span class="r-st">Chưa đo</span>' : status(s >= 3, s === 2, s);
       return '<div class="card r-check" data-check="' + esc(c.id) + '"><div class="r-kpi-top"><b>' + esc(c.name) + (/^\d/.test(c.id) ? ' <small>' + esc(c.id) + '</small>' : '') + '</b>' + st + '</div>' + (s == null ? '' : scoreDots(s)) + '<p>' + esc(c.note) + '</p></div>';
     };
+    /* Trang dựng bằng JavaScript: người xem thấy bình thường nhưng bot AI thấy trang trống. Báo cáo cũ: nhận ra từ ghi chú tiêu chí 1.2. */
+    var jsWords = r.jsShell && r.jsShell.words != null ? r.jsShell.words : (function () { var c = checks.filter(function (x) { return x.id === '1.2'; })[0], mm = c && /HTML gốc chỉ có (\d+) từ \(nội dung phụ thuộc JavaScript\)/.exec(c.note || ''); return mm && +mm[1] < 50 ? +mm[1] : null; })();
+    var jsNote = jsWords == null ? '' : '<div class="r-jsnote" role="note"><b class="r-jsnote-t">Website hiển thị nội dung bằng JavaScript</b>' +
+      '<p>Bạn mở website vẫn thấy bình thường vì trình duyệt chạy JavaScript. Các bot AI như GPTBot (ChatGPT), ClaudeBot hay PerplexityBot thường không chạy JavaScript nên chỉ thấy một trang gần như trống. Các mục dưới đây chấm theo những gì bot AI thấy.</p>' +
+      '<div class="r-jsnote-cmp"><div><span>Trình duyệt của bạn</span><b>Đầy đủ</b></div><div class="ai"><span>Bot AI đọc trực tiếp</span><b>' + esc(jsWords) + ' từ</b></div></div></div>';
     var tags = function (a) { var mm = a.match(/\(tiêu chí ([^)]+)\)/); return { text: a.replace(/\s*\(tiêu chí [^)]+\)\.?$/, '.'), crit: mm ? mm[1].split(/,\s*/) : [] }; };
     root.innerHTML =
       /* 1. Đầu trang */
@@ -180,7 +185,7 @@
         }).join('') + '</div></section>' +
 
       /* 6. Kỹ thuật */
-      '<section class="r-sec">' + secTag('Kỹ thuật') + '<h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2><div class="r-checks">' +
+      '<section class="r-sec">' + secTag('Kỹ thuật') + '<h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2>' + jsNote + '<div class="r-checks">' +
         checks.map(checkCard).join('') + '</div></section>' +
 
       /* 6b. Nhận diện ngoài website (không tốn token) */
