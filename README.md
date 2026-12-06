@@ -146,7 +146,7 @@ Biến môi trường mới:
 | `SITE_URL`, `APP_URL` | Không | Mặc định `https://brand.ai.vn`, `https://app.brand.ai.vn` |
 | `MAIL_REPLY_TO` | Không | Email nhận trả lời |
 | `HC_DAILY_LIMIT` | Không | Mặc định 50 |
-| `HC_ENGINES` | Không | Mặc định `claude,openai,gemini,grok,deepseek` |
+| `HC_ENGINES` | Không | Mặc định `claude,openai,gemini,deepseek` (Health Check miễn phí bỏ Grok vì chiếm khoảng 45% chi phí mỗi lượt; Audit vẫn dùng đủ 5 AI). Đặt `claude,openai,gemini,grok,deepseek` để bật lại |
 | `HC_MODEL_<ENGINE>`, `HC_JUDGE_MODEL` | Không | Model cho Health Check; mặc định là model tiết kiệm |
 | `HC_DOMAIN_COOLDOWN_DAYS` | Không | Mặc định 30 |
 | `HC_REPORT_DAYS` | Không | Hạn dùng đường dẫn báo cáo, mặc định 30 ngày |
