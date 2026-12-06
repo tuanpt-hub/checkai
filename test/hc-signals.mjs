@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { analyzeHtml, normPhone } from '../api/_lib/scan.js';
-import { rdapServer, startPageSpeed, metaCheck, napCheck, linksCheck, linkState, speedCheck, entityCheck, domainCheck, kgCheck, registrableDomain, sourceHost, sourceType, sourceSummary, scoreSignals } from '../api/_lib/hc-signals.js';
+import { kgText, rdapServer, startPageSpeed, metaCheck, napCheck, linksCheck, linkState, speedCheck, entityCheck, domainCheck, kgCheck, registrableDomain, sourceHost, sourceType, sourceSummary, scoreSignals } from '../api/_lib/hc-signals.js';
 
 // Trích giá trị liên hệ, thẻ chia sẻ và đường dẫn kênh từ HTML
 assert.equal(normPhone('+84 24 3838 1234'), '02438381234'); assert.equal(normPhone('2026'), '');
@@ -41,6 +41,9 @@ assert.equal(domainCheck({ domain: 'netspace.vn', registered: '2015-03-10' }, '2
 assert.equal(domainCheck({ domain: 'x.vn', error: 'rdap_404' }), null);
 assert.equal(kgCheck({ results: [{ name: 'NetSpace', url: 'https://www.netspace.vn/' }] }, 'NetSpace', 'netspace.vn').score, 4);
 assert.equal(kgCheck({ results: [{ name: 'Netspace Angola' }] }, 'NetSpace', 'netspace.vn').score, 1);
+assert.equal(kgCheck({ results: [{ name: 'Trường Đại học Mở Hà Nội' }] }, 'Đại Học Mở Hà Nội', 'hou.edu.vn').score, 3, 'tên chứa trọn tên thương hiệu');
+assert.equal(kgCheck({ results: [{ name: 'Hanoi Open University', url: 'http://www.hou.edu.vn/' }] }, 'Đại Học Mở Hà Nội', 'hou.edu.vn').score, 4, 'khớp website');
+assert.equal(kgCheck({ results: [{ name: 'Mở' }] }, 'Đại Học Mở Hà Nội', 'hou.edu.vn').score, 1, 'tên quá ngắn không tính là khớp');
 assert.equal(kgCheck(null, 'NetSpace', 'netspace.vn'), null, 'không có khóa API: bỏ qua');
 assert.equal(registrableDomain('shop.abc.com.vn'), 'abc.com.vn'); assert.equal(registrableDomain('www.netspace.vn'), 'netspace.vn'); assert.equal(registrableDomain('127.0.0.1'), '');
 
@@ -88,4 +91,7 @@ assert.ok(old.web.some(c => c.id === 'meta') && !old.web.some(c => c.id === 'lin
     process.env.HC_ENGINES = 'claude,openai,gemini,grok,deepseek'; assert.ok(hcEngines().includes('grok'));
   } finally { if (keep.g) process.env.AI_GATEWAY_API_KEY = keep.g; else delete process.env.AI_GATEWAY_API_KEY; if (keep.e) process.env.HC_ENGINES = keep.e; else delete process.env.HC_ENGINES; }
 }
+// Giá trị gắn mã ngôn ngữ của Knowledge Graph: ưu tiên tiếng Việt, không bao giờ ra "[object Object]"
+assert.equal(kgText([{ '@language': 'en', '@value': 'Hanoi Open University' }, { '@language': 'vi', '@value': 'Đại học Mở Hà Nội' }]), 'Đại học Mở Hà Nội');
+assert.equal(kgText({ '@language': 'en', '@value': 'HOU' }), 'HOU'); assert.equal(kgText('NetSpace'), 'NetSpace'); assert.equal(kgText(null), '');
 console.log('HC signals: contacts/meta/NAP/links/speed/Wikidata/domain/Knowledge Graph scoring and AI source summary passed.');

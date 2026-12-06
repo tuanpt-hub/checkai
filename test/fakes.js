@@ -96,8 +96,10 @@ export function startFakeWiki() {
     if (u.pathname === '/psi') return res.end(JSON.stringify({ lighthouseResult: { categories: { performance: { score: 0.62 } }, audits: { 'largest-contentful-paint': { numericValue: 3400 }, 'cumulative-layout-shift': { numericValue: 0.04 } } } }));
     // Như Google: languages phải là tham số lặp lại; chuỗi có dấu phẩy bị từ chối 400 INVALID_ARGUMENT
     if (u.pathname === '/kg' && u.searchParams.getAll('languages').some((l) => l.includes(','))) { res.statusCode = 400; return res.end(JSON.stringify({ error: { code: 400, status: 'INVALID_ARGUMENT', message: 'Invalid value at languages' } })); }
-    if (u.pathname === '/kg') return res.end(JSON.stringify({ itemListElement: [{ resultScore: 120, result: { name: 'NetSpace', description: 'Công ty truyền thông', url: 'https://netspace.vn' } }] }));
+    // Như Google: hỏi nhiều ngôn ngữ thì tên/mô tả trả về dạng mảng gắn mã ngôn ngữ
+    if (u.pathname === '/kg') return res.end(JSON.stringify({ itemListElement: [{ resultScore: 120, result: { name: [{ '@language': 'en', '@value': 'NetSpace JSC' }, { '@language': 'vi', '@value': 'NetSpace' }], description: [{ '@language': 'vi', '@value': 'Công ty truyền thông' }], url: 'https://netspace.vn' } }] }));
     if (u.searchParams.get('action') === 'wbsearchentities') return res.end(JSON.stringify({ search: [{ id: 'Q900' }, { id: 'Q901' }] }));
+    if (u.searchParams.get('action') === 'query' && u.searchParams.get('list') === 'search') return res.end(JSON.stringify({ query: { search: [{ title: 'Q900' }] } }));
     res.end(JSON.stringify({ entities: { Q900: { id: 'Q900', labels: { vi: { value: 'NetSpace' } }, descriptions: { vi: { value: 'công ty truyền thông Việt Nam' } }, claims: { P856: [{ mainsnak: { datavalue: { value: 'https://netspace.vn' } } }] }, sitelinks: {} },
       Q901: { id: 'Q901', labels: { en: { value: 'Netspace' } }, descriptions: { en: { value: 'telecommunications company in Angola' } }, claims: {}, sitelinks: {} } } }));
   });
