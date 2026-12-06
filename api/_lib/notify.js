@@ -6,16 +6,47 @@ export const siteUrl = () => (process.env.SITE_URL || 'https://brand.ai.vn').rep
 export const appUrl = () => (process.env.APP_URL || 'https://app.brand.ai.vn').replace(/\/$/, '');
 export const salesEmails = () => String(process.env.SALES_EMAILS || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-export async function telegram(text) {
+/** Nút bấm Telegram chỉ nhận đường dẫn http(s) hợp lệ; nút sai làm cả tin bị từ chối nên lọc trước. */
+const okUrl = (u) => { try { const x = new URL(String(u)); return (x.protocol === 'https:' || x.protocol === 'http:') && !x.username && !x.password; } catch { return false; } };
+const keyboard = (buttons) => {
+  const list = (buttons || []).filter((b) => b && b.text && okUrl(b.url)).map((b) => ({ text: String(b.text).slice(0, 64), url: String(b.url) }));
+  const rows = []; for (let i = 0; i < list.length; i += 2) rows.push(list.slice(i, i + 2)); // 2 nút một hàng
+  return rows.length ? { inline_keyboard: rows } : null;
+};
+
+/** Gửi tin Telegram (HTML). buttons = [{ text, url }] hiển thị thành nút bấm dưới tin. */
+export async function telegram(text, buttons) {
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chat) return { sent: false, reason: 'not_configured' };
   const base = (process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/$/, '');
+  const kb = keyboard(buttons);
+  // Telegram chỉ đọc nội dung khi có Content-Type JSON (thiếu thì báo "message text is empty").
+  const send = (body) => httpJSON(`${base}/bot${token}/sendMessage`, { headers: { 'Content-Type': 'application/json' }, body: { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, ...body }, timeoutMs: 8000, retries: 1 });
   try {
-    // Telegram chỉ đọc nội dung khi có Content-Type JSON (thiếu thì báo "message text is empty").
-    const r = await httpJSON(`${base}/bot${token}/sendMessage`, { headers: { 'Content-Type': 'application/json' }, body: { chat_id: chat, text: text.slice(0, 4000), parse_mode: 'HTML', disable_web_page_preview: true }, timeoutMs: 8000, retries: 1 });
+    let r = await send({ text: text.slice(0, 4000), ...(kb ? { reply_markup: kb } : {}) });
+    if (r.status !== 200 && kb) {
+      // Telegram từ chối nút (vd. đường dẫn lạ): gửi lại, đưa đường dẫn vào nội dung để sales không mất tin.
+      console.error('[notify] telegram buttons', r.status);
+      const links = kb.inline_keyboard.flat().map((b) => `<a href="${esc(b.url)}">${esc(b.text)}</a>`).join(' · ');
+      r = await send({ text: (text + '\n\n' + links).slice(0, 4000) });
+    }
     if (r.status !== 200) console.error('[notify] telegram', r.status);
     return { sent: r.status === 200 };
   } catch (e) { console.error('[notify] telegram', e?.name || 'Error'); return { sent: false }; }
+}
+
+/** Website gọn để đọc: bỏ giao thức, "www." và dấu "/" cuối. */
+export const shortSite = (u) => String(u || '').trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+
+/** Khối thông tin khách cho tin báo sales: luôn đủ 5 dòng, thiếu thì ghi "—". */
+export function customerRows(c = {}) {
+  return [
+    ['👤', 'Khách', [c.name, c.title].filter(Boolean).join(' – ')],
+    ['🏢', 'Công ty', c.company],
+    ['🌐', 'Website', shortSite(c.website)],
+    ['📞', 'Điện thoại', c.phone],
+    ['✉️', 'Email', c.email],
+  ].map(([icon, label, value]) => ({ icon, label, value: value || '—' }));
 }
 
 /** Nhà cung cấp email: Brevo (BREVO_API_KEY, hoặc khóa "xkeysib-…" lỡ đặt vào RESEND_API_KEY) hoặc Resend. */
@@ -72,10 +103,18 @@ ${small.map((p) => `<p style="font-size:12px;color:#5d6b85;margin:0 0 8px">${esc
   return { html, text };
 }
 
-/** Báo sales qua mọi kênh đã cấu hình (Telegram + email). */
-export async function notifySales(title, lines, link) {
-  const tg = `<b>${esc(title)}</b>\n${lines.filter(Boolean).map(esc).join('\n')}${link ? `\n<a href="${esc(link)}">Mở trong công cụ</a>` : ''}`;
-  const body = mailBody(title, lines.filter(Boolean), link ? { href: link, label: 'Mở trong công cụ' } : null);
-  const [t, m] = await Promise.all([telegram(tg), email({ to: salesEmails(), subject: title, ...body })]);
+/** Báo sales qua mọi kênh đã cấu hình (Telegram + email).
+ *  telegramOnly: chỉ gửi Telegram (tin nhanh như khách mở báo cáo).
+ *  rows: { icon, label, value } hoặc chuỗi ('' = dòng trống ngăn nhóm); buttons: [{ text, url }] – Telegram thành nút bấm, email thành nút + dòng đường dẫn. */
+const plain = (t) => String(t).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, ''); // bỏ biểu tượng đầu nhãn nút khi đưa vào email
+export async function notifySales(title, rows, buttons = [], { telegramOnly = false } = {}) {
+  const list = (rows || []).filter((r) => r === '' || (r && (typeof r === 'string' || r.value)));
+  const tgLine = (r) => (typeof r === 'string' ? esc(r) : `${r.icon ? r.icon + ' ' : ''}<b>${esc(r.label)}:</b> ${esc(r.value)}`);
+  const tg = `<b>${esc(title)}</b>\n\n${list.map(tgLine).join('\n').replace(/\n{3,}/g, '\n\n').trim()}`;
+  const btn = (buttons || []).filter((b) => b && b.url);
+  const cta = btn.find((b) => b.url.startsWith(appUrl())) || btn[0] || null;
+  const mailLines = [...list.filter((r) => r !== '').map((r) => (typeof r === 'string' ? r : `${r.label}: ${r.value}`)), ...btn.filter((b) => b !== cta).map((b) => `${plain(b.text)}: ${b.url}`)];
+  const body = mailBody(plain(title), mailLines, cta ? { href: cta.url, label: plain(cta.text) } : null);
+  const [t, m] = await Promise.all([telegram(tg, btn), telegramOnly ? { sent: false } : email({ to: salesEmails(), subject: plain(title), ...body })]);
   return { telegram: t.sent, email: m.sent };
 }

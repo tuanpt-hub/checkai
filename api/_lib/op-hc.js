@@ -9,7 +9,7 @@ import { verifyTurnstile } from './turnstile.js';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { waitUntil } from '@vercel/functions';
-import { email, mailBody, notifySales, telegram, siteUrl, appUrl } from './notify.js';
+import { email, mailBody, notifySales, siteUrl, appUrl, customerRows } from './notify.js';
 import { ogPng } from './og.js';
 import { ask, PROBE_SYSTEM, MODELS } from './providers.js';
 import { DEFAULT_MARKET } from './market.js';
@@ -91,11 +91,11 @@ export const lead = route(async (req, res) => {
   await verifyTurnstile(req, b.turnstile);
   const f = cleanLeadForm(b), at = attribution(b);
   const row = await insert1('leads', { source: 'form', ...f, brand: f.company || null, consent_at: new Date().toISOString(), consent_text: CONSENT_FORM, ...at, ip_hash: ipHash(req) });
-  await notifySales(`Lead mới từ brand.ai.vn: ${f.company || f.name}`, [
-    `Người liên hệ: ${f.name}${f.title ? ' – ' + f.title : ''}`, f.company && `Công ty: ${f.company}`, `Email: ${f.email}`, f.phone && `Điện thoại: ${f.phone}`,
-    f.website && `Website: ${f.website}`, f.package && `Gói quan tâm: ${f.package}`, f.note && `Ghi chú: ${f.note}`,
-    (at.ai_referrer || at.utm.utm_source) && `Nguồn: ${at.ai_referrer || at.utm.utm_source}`,
-  ], `${appUrl()}/?lead=${row.id}`);
+  await notifySales(`🆕 Lead mới từ brand.ai.vn: ${f.company || f.name}`, [
+    ...customerRows(f), '',
+    { icon: '📦', label: 'Gói quan tâm', value: f.package }, { icon: '📝', label: 'Ghi chú', value: f.note },
+    { icon: '📍', label: 'Nguồn', value: at.ai_referrer || at.utm.utm_source },
+  ], [{ text: '🗂 Mở trong công cụ', url: `${appUrl()}/?lead=${row.id}` }, f.website && { text: '🌐 Website', url: f.website }]);
   ok(res, { ok: true });
 });
 
@@ -280,10 +280,27 @@ async function finishCore(hc,lease=null) {
   const mail = hcResultMail(hc, report, url, REPORT_DAYS());
   await Promise.all([
     ...(lease?[]:[email({ to: hc.email, ...mail })]),
-    notifySales(`AI Health Check xong: ${hc.brand}`, [report.summary, `Website: ${hc.website}`, `Email: ${hc.email}`, `Việc nên làm đầu tiên: ${report.actions[0]}`, `Báo cáo: ${url}`], hc.lead_id ? `${appUrl()}/?lead=${hc.lead_id}` : appUrl()),
+    notifySales(`✅ AI Health Check xong: ${hc.brand}`, [
+      ...customerRows(await customerOf(hc)), '',
+      { icon: '📊', label: 'Kết quả', value: report.summary }, { icon: '👉', label: 'Việc nên làm đầu tiên', value: report.actions[0] },
+    ], hcButtons(hc, url)),
   ]);
   return { reportUrl: `/r/${token}` };
 }
+
+/* ---------- tin báo sales ---------- */
+/** Thông tin khách cho tin Telegram: lấy từ lead (tên, chức danh, công ty, điện thoại); thiếu thì dùng dữ liệu của lượt kiểm tra. */
+async function customerOf(hc) {
+  let l = {};
+  if (hc.lead_id) { try { const r = await rest('GET', `leads?id=eq.${encodeURIComponent(hc.lead_id)}&select=name,title,company,phone,email,website`); if (r.status < 300 && Array.isArray(r.json) && r.json[0]) l = r.json[0]; } catch {} }
+  return { name: l.name, title: l.title, company: l.company || hc.brand, phone: l.phone, email: l.email || hc.email, website: hc.website || l.website };
+}
+/** Nút: xem báo cáo (nv=1 để người nội bộ đã đăng nhập không bị tính là lượt xem của khách), mở trong công cụ, website. */
+const hcButtons = (hc, reportUrl) => [
+  reportUrl && { text: '📄 Xem báo cáo', url: reportUrl + '?nv=1' },
+  { text: '🗂 Mở trong công cụ', url: hc.lead_id ? `${appUrl()}/?lead=${hc.lead_id}` : appUrl() },
+  hc.website && { text: '🌐 Website', url: hc.website },
+];
 
 /* ---------- báo cáo công khai ---------- */
 const TOKEN_RE = /^[A-Za-z0-9_-]{30,100}$/;
@@ -291,7 +308,7 @@ const expiresOf = (hc) => hc.report_expires_at || (hc.finished_at ? new Date(Dat
 const isLive = (hc) => hc && hc.status === 'done' && hc.report && !hc.report_revoked && (!expiresOf(hc) || Date.parse(expiresOf(hc)) > Date.now());
 async function hcByReport(t) {
   if (!TOKEN_RE.test(t)) return null;
-  return must(await rest('GET', `health_checks?report_token=eq.${t}&status=eq.done&select=id,lead_id,brand,status,report,report_revoked,report_expires_at,finished_at`))[0] || null;
+  return must(await rest('GET', `health_checks?report_token=eq.${t}&status=eq.done&select=id,lead_id,brand,website,email,status,report,report_revoked,report_expires_at,finished_at`))[0] || null;
 }
 const device = (ua) => (/ipad|tablet/i.test(ua) ? 'máy tính bảng' : /mobi|iphone|android/i.test(ua) ? 'điện thoại' : 'máy tính');
 
@@ -309,7 +326,10 @@ export const report = route(async (req, res) => {
       const v = await rpc('hc_report_view', { p_token: req.query.t, p_device: device(String(req.headers['user-agent'] || '')), p_ip: ipHash(req) });
       const row = v.status < 300 && Array.isArray(v.json) ? v.json[0] : null;
       if (row && row.o_counted && Number(row.o_views) === 1) {
-        await telegram(`<b>Khách vừa mở báo cáo lần đầu: ${String(hc.brand).replace(/[&<>]/g, '')}</b>\n${hc.report.summary || ''}\nThiết bị: ${device(String(req.headers['user-agent'] || ''))}${hc.lead_id ? `\n<a href="${appUrl()}/?lead=${hc.lead_id}">Mở khách tiềm năng</a>` : ''}`);
+        await notifySales(`👀 Khách vừa mở báo cáo lần đầu: ${hc.brand}`, [
+          ...customerRows(await customerOf(hc)), '',
+          { icon: '📊', label: 'Kết quả', value: hc.report.summary }, { icon: '📱', label: 'Thiết bị', value: device(String(req.headers['user-agent'] || '')) },
+        ], hcButtons(hc, `${siteUrl()}/r/${req.query.t}`), { telegramOnly: true });
       }
     } catch (e) { console.error('[report_view]', e && e.message); }
   }
