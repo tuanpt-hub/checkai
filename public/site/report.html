@@ -112,7 +112,7 @@
           '<h1 class="k-h1">' + esc(r.brand) + '</h1>' +
           '<p class="r-domain"><a href="' + esc(r.website) + '" target="_blank" rel="noopener">' + esc(r.domain) + '</a></p>' +
           '<p class="r-verdict"><span class="k-dot"></span>' + esc(verdict) + '</p>' +
-          '<div class="r-meta"><span class="chip r-auto">Tự động · chưa qua chuyên gia</span><span class="chip">' + nAI + ' nền tảng AI · ' + (rec.n || 0) + ' câu trả lời</span>' + (until ? '<span class="chip">Đường dẫn hiệu lực đến ' + esc(until) + '</span>' : '') + '</div>' +
+          '<div class="r-meta"><span class="chip r-auto">Tự động · chưa qua chuyên gia</span><span class="chip">' + nAI + ' nền tảng AI · ' + (rec.n || 0) + ' câu trả lời</span>' + (r.scope ? '<span class="chip">Phạm vi: ' + esc(r.scope) + '</span>' : '') + (until ? '<span class="chip">Đường dẫn hiệu lực đến ' + esc(until) + '</span>' : '') + '</div>' +
           '<div class="r-actions no-print"><button class="btn" type="button" id="pdf">Tải PDF</button><button class="btn ghost" type="button" id="share">Sao chép đường dẫn</button></div>' +
         '</div>' +
         '<div class="r-gauge-box" data-metric="' + worst.key + '">' + (worst.frac == null ? '<span class="r-focus warn">Chưa đủ dữ liệu</span>' : worst.ok ? '<span class="r-focus">Chỉ số thấp nhất</span>' : '<span class="r-focus warn">Cần ưu tiên</span>') + gauge(worst.frac, worst.tgt, worst.lo, worst.hi, worst.vt, worst.tt, worst.label) +
@@ -166,7 +166,7 @@
       /* 8. Phương pháp + kêu gọi */
       '<section class="r-sec r-two">' +
         '<div class="card r-method"><span class="tag">Phương pháp</span><ul>' +
-          '<li>6 câu hỏi về chính thương hiệu, gửi tới ' + nAI + ' nền tảng AI có bật tìm kiếm web.</li>' +
+          '<li>6 câu hỏi về chính thương hiệu, gửi tới ' + nAI + ' nền tảng AI có bật tìm kiếm web' + (r.scope ? ', chỉ xét trong phạm vi ' + esc(r.scope) : '') + '.</li>' +
           '<li>Mỗi câu trả lời được AI giám khảo chấm theo dữ kiện trên website chính thức (nhận ra đúng, mô tả đúng 0–4, nhầm lẫn).</li>' +
           '<li>Khoảng tin cậy 95% Wilson trên ' + (rec.n || 0) + ' câu trả lời chỉ mang tính mô tả; các câu hỏi và nền tảng có thể tương quan, không phải mẫu ngẫu nhiên độc lập.</li>' +
           '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li></ul>' +
