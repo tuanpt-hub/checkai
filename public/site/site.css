@@ -369,18 +369,15 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 }
 /* Thanh điểm ở "Kiểm tra kỹ thuật website": dải màu chạy liền từ hồng cảnh báo của design system (0) sang xanh lá (4).
    Mỗi vạch là một lát của cùng một dải màu, nên điểm thấp chỉ hiện phần hồng, điểm cao lộ dần tới xanh. */
-.r-check .bar4{--hc-scale:linear-gradient(90deg,#FF5FB8 0%,#FF9A8B 30%,#FFC93C 60%,#2EDB8F 100%)}
-.r-check .bar4 span.on{background:var(--hc-scale)!important;background-size:calc(400% + .75rem) 100%!important;box-shadow:none!important}
-.r-check .bar4 span.on:nth-child(1){background-position:0 0!important}
-.r-check .bar4 span.on:nth-child(2){background-position:33.333% 0!important}
-.r-check .bar4 span.on:nth-child(3){background-position:66.667% 0!important}
-.r-check .bar4 span.on:nth-child(4){background-position:100% 0!important}
-@media screen{
-  .r-check .bar4 span.on:last-child{box-shadow:0 0 .625rem rgba(46,219,143,.45)!important}
-  [data-theme=light] .r-check .bar4{--hc-scale:linear-gradient(90deg,#C2337E 0%,#E0684F 30%,#E2A400 60%,#16A34A 100%)}
-  [data-theme=light] .r-check .bar4 span.on:last-child{box-shadow:none!important}
-}
-@media print{.r-check .bar4{--hc-scale:linear-gradient(90deg,#C2337E 0%,#E0684F 30%,#E2A400 60%,#16A34A 100%)}}
+.r-check .bar4{--lv1:#FF5FB8;--lv2:#FF9F43;--lv4:#2EDB8F}
+.r-check .bar4 span.on{box-shadow:none!important}
+.r-check .bar4.lv1 span.on{background:var(--lv1)!important}
+.r-check .bar4.lv2 span.on,.r-check .bar4.lv3 span.on{background:var(--lv2)!important}
+.r-check .bar4.lv4 span.on{background:var(--lv4)!important}
+@media screen{.r-check .bar4.lv4 span.on{box-shadow:0 0 .5rem rgba(46,219,143,.4)!important}
+  [data-theme=light] .r-check .bar4{--lv1:#C2337E;--lv2:#E67E22;--lv4:#16A34A}[data-theme=light] .r-check .bar4.lv4 span.on{box-shadow:none!important}}
+@media print{.r-check .bar4{--lv1:#C2337E;--lv2:#E67E22;--lv4:#16A34A}}
+.r-site{margin-top:-.25rem;overflow-wrap:anywhere}.r-count{white-space:nowrap}.r-site a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:.2em;text-decoration-color:rgba(63,208,255,.55)}.r-site a:hover{color:var(--cyan)}
 /* Footer giữ màu tối ở bản sáng (header .top vốn đã tối) */
 @media screen{
   [data-theme=light] .top{--cyan:#3fd0ff;--text:#FFFFFF;--body:#C3D2EE;--muted:#93A8CF;background:rgba(3,9,24,.97);color-scheme:dark}
