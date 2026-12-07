@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#02040C">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional">
 <link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
-<link rel="stylesheet" href="/site/site.css?v=17a07cfdef">
+<link rel="stylesheet" href="/site/site.css?v=12cf455530">
 </head>
 <body class="hc-layout hc-report-layout">
 <a class="ds-skip" href="#root">Chuyển đến nội dung chính</a>
@@ -210,7 +210,7 @@
           '<li>Kiểm tra kỹ thuật quét trang chủ và trang giới thiệu; điểm 0–4 theo 36 tiêu chí của framework.</li>' +
           ((src || idn.length) ? '<li>Nguồn AI đang dùng, nhận diện ngoài website (Wikidata, Google, tên miền) và các mục kỹ thuật bổ sung lấy từ dữ liệu công khai, không dùng thêm lượt hỏi AI.</li>' : '') + '</ul>' +
           (r.coverage ? '<p>Độ phủ dữ liệu: ' + esc(r.coverage.answered) + '/' + esc(r.coverage.expected) + ' câu trả lời; đã chấm ' + esc(r.coverage.judged) + ' câu. ' + (r.coverage.judged < r.coverage.expected ? 'Kết quả chưa đầy đủ, cần thận trọng khi diễn giải.' : '') + '</p>' : '') + '<p>' + esc(r.caveat) + '</p></div>' +
-        '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.625rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p>Health Check chỉ hỏi về chính thương hiệu. AI Brand Audit đo cả việc AI đề xuất bạn trong tình huống mua, so với đối thủ, trên 36 tiêu chí, kèm kế hoạch 90 ngày.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
+        '<div class="card r-cta"><h2 class="r-h2" style="margin:0 0 0.5rem">Khi khách hỏi mua, AI có đề xuất bạn không?</h2><p class="r-cta-lead">Hãy chọn thêm gói Khám chuyên sâu: <b>AI Brand Audit</b>.</p><p>Bản báo cáo Health Check này chỉ khám cơ bản về thương hiệu. Bạn muốn khám chuyên sâu hơn, với 36 tiêu chí, trên 6 AI khác nhau, so sánh thương hiệu của bạn với đối thủ, đo việc AI có đề xuất bạn trong 20 tình huống mua hàng hay không, vui lòng mua gói khám chuyên sâu AI Brand Audit, bạn sẽ có được đầy đủ bản báo cáo dài trên 20 trang chi tiết nhất.</p><div class="r-cta-acts no-print"><a class="btn" href="/#dat-lich">Đặt lịch AI Brand Audit</a><a class="btn ghost" href="/bao-cao-audit-mau" target="_blank" rel="noopener">Xem báo cáo Audit mẫu</a></div></div>' +
       '</section>' +
       '<p class="print-only" style="font-size:10pt;color:#4f5f7d">brand.ai.vn – dịch vụ AI Brand Readiness của NetSpace. Báo cáo trực tuyến: ' + esc(location.origin + location.pathname) + '</p>';
     // Also support native Ctrl+P and restore the customer's expanded/collapsed state.

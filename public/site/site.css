@@ -450,3 +450,8 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 .r-jsnote-cmp span{display:block;font-size:.8125rem;color:var(--muted)}.r-jsnote-cmp b{display:block;font-size:1.125rem;color:#fff}.r-jsnote-cmp .ai b{color:#FF5FB8}
 @media screen{[data-theme=light] .r-jsnote{background:#FFF4FA;border-color:rgba(194,51,126,.3);border-left-color:#E0569A}[data-theme=light] .r-jsnote-t,[data-theme=light] .r-jsnote-cmp b{color:#0B1528}[data-theme=light] .r-jsnote-cmp div{background:#fff;border-color:rgba(28,60,140,.12)}[data-theme=light] .r-jsnote-cmp .ai b{color:#C2337E}}
 @media print{.r-jsnote{break-inside:avoid;background:#FFF4FA;border-color:#E9A3C6;border-left-color:#E0569A;-webkit-print-color-adjust:exact;print-color-adjust:exact}.r-jsnote-t,.r-jsnote-cmp b{color:#0B1528}.r-jsnote-cmp div{background:#fff;border-color:#dde3ee}.r-jsnote-cmp .ai b{color:#C2337E}}
+
+/* Báo cáo: dòng mời gói Khám chuyên sâu */
+.r-cta p.r-cta-lead{font-size:1.1875rem;font-weight:700;color:#fff;margin:0 0 .75rem;line-height:1.45}.r-cta-lead b{color:var(--cyan)}
+@media screen{[data-theme=light] .r-cta p.r-cta-lead{color:#0B1528}[data-theme=light] .r-cta-lead b{color:#1E6BFF}}
+@media print{.r-cta p.r-cta-lead{color:#0B1528}.r-cta-lead b{color:#1E6BFF}}
