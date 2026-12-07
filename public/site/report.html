@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#02040C">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional">
 <link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
-<link rel="stylesheet" href="/site/site.css?v=a4b2453762">
+<link rel="stylesheet" href="/site/site.css?v=17a07cfdef">
 </head>
 <body class="hc-layout hc-report-layout">
 <a class="ds-skip" href="#root">Chuyển đến nội dung chính</a>
@@ -95,7 +95,8 @@
     return head + '<p class="r-sub">Tổng hợp nguồn mà các AI dẫn ra trong ' + n + '/' + src.answered + ' câu trả lời. Đây là những nơi nên có thông tin đúng và đầy đủ về thương hiệu.</p>' +
       '<div class="card r-src"><p class="r-src-lead">' + lead + '</p><div class="r-src-grid"><div class="r-src-types">' + rows + '</div><ol class="r-src-top">' + list + '</ol></div></div></section>';
   }
-  function scoreDots(sc) { var s = ''; for (var i = 0; i < 4; i++) s += '<span class="' + (sc != null && i < sc ? 'on' : '') + '"></span>'; return '<div class="bar4" aria-hidden="true">' + s + '</div>'; }
+  /* Thang 4 vạch; lv1 = 1 vạch (hồng), lv2/lv3 = 2–3 vạch (cam), lv4 = đủ 4 vạch (xanh) */
+  function scoreDots(sc) { var on = sc == null ? 0 : Math.max(0, Math.min(4, Math.ceil(sc))), s = ''; for (var i = 0; i < 4; i++) s += '<span class="' + (i < on ? 'on' : '') + '"></span>'; return '<div class="bar4 lv' + on + '" aria-hidden="true">' + s + '</div>'; }
 
   function render(r) {
     document.title = 'AI Health Check: ' + r.brand + ' – brand.ai.vn';
@@ -132,6 +133,10 @@
     var jsNote = jsWords == null ? '' : '<div class="r-jsnote" role="note"><b class="r-jsnote-t">Website hiển thị nội dung bằng JavaScript</b>' +
       '<p>Bạn mở website vẫn thấy bình thường vì trình duyệt chạy JavaScript. Các bot AI như GPTBot (ChatGPT), ClaudeBot hay PerplexityBot thường không chạy JavaScript nên chỉ thấy một trang gần như trống. Các mục dưới đây chấm theo những gì bot AI thấy.</p>' +
       '<div class="r-jsnote-cmp"><div><span>Trình duyệt của bạn</span><b>Đầy đủ</b></div><div class="ai"><span>Bot AI đọc trực tiếp</span><b>' + esc(jsWords) + ' từ</b></div></div></div>';
+    /* Tên website đã kiểm tra, ngay dưới tiêu đề phần kỹ thuật */
+    var siteHref = /^https?:\/\//i.test(r.website || '') ? r.website : (r.domain ? 'https://' + r.domain : '');
+    var siteName = String(r.website || r.domain || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+    var siteLine = siteName ? '<p class="r-sub r-site">Website được kiểm tra: ' + (siteHref ? '<a href="' + esc(siteHref) + '" target="_blank" rel="noopener nofollow">' + esc(siteName) + '</a>' : esc(siteName)) + '</p>' : '';
     var tags = function (a) { var mm = a.match(/\(tiêu chí ([^)]+)\)/); return { text: a.replace(/\s*\(tiêu chí [^)]+\)\.?$/, '.'), crit: mm ? mm[1].split(/,\s*/) : [] }; };
     root.innerHTML =
       /* 1. Đầu trang */
@@ -185,7 +190,7 @@
         }).join('') + '</div></section>' +
 
       /* 6. Kỹ thuật */
-      '<section class="r-sec">' + secTag('Kỹ thuật') + '<h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2>' + jsNote + '<div class="r-checks">' +
+      '<section class="r-sec">' + secTag('Kỹ thuật') + '<h2 class="r-h2">Kiểm tra kỹ thuật website <small class="r-count">' + passed + '/' + checks.length + ' đạt</small></h2>' + siteLine + jsNote + '<div class="r-checks">' +
         checks.map(checkCard).join('') + '</div></section>' +
 
       /* 6b. Nhận diện ngoài website (không tốn token) */

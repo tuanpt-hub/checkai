@@ -94,6 +94,13 @@ async def main():
         mr = await ctx.new_page(); await mr.set_viewport_size({"width": 390, "height": 800}); await mr.goto(pg.url); await mr.wait_for_selector('h2', timeout=10000)
         check("báo cáo trên điện thoại không tràn ngang", not await overflow(mr)); await mr.screenshot(path='/tmp/site_report_m.png', full_page=True)
         check("website có nội dung trong HTML: không hiện khung JavaScript", await pg.locator('.r-jsnote').count() == 0)
+        site_line = await pg.locator('.r-site').inner_text() if await pg.locator('.r-site').count() else ''
+        check("tên website hiện ngay dưới tiêu đề phần kỹ thuật", site_line.startswith('Website được kiểm tra:') and await pg.evaluate("(()=>{const h=[...document.querySelectorAll('.r-h2')].find(x=>x.textContent.startsWith('Kiểm tra kỹ thuật'));return !!h&&h.nextElementSibling.classList.contains('r-site')})()"), site_line)
+        # Màu vạch theo mức: 1 vạch hồng, 2–3 vạch cam, đủ 4 vạch xanh; mọi vạch sáng trong một thẻ cùng màu
+        bars = await pg.evaluate("[...document.querySelectorAll('.r-check .bar4')].map(b=>({lv:+b.className.match(/lv(\\d)/)[1],on:b.querySelectorAll('span.on').length,cols:[...new Set([...b.querySelectorAll('span.on')].map(x=>getComputedStyle(x).backgroundColor))]}))")
+        light = await pg.evaluate("document.documentElement.dataset.theme==='light'")
+        want = {1: 'rgb(194, 51, 126)', 2: 'rgb(230, 126, 34)', 3: 'rgb(230, 126, 34)', 4: 'rgb(22, 163, 74)'} if light else {1: 'rgb(255, 95, 184)', 2: 'rgb(255, 159, 67)', 3: 'rgb(255, 159, 67)', 4: 'rgb(46, 219, 143)'}
+        check("vạch điểm: 1 hồng, 2–3 cam, 4 xanh, cùng màu trong thẻ", bool(bars) and all(b['lv'] == b['on'] and (b['on'] == 0 or b['cols'] == [want[b['on']]]) for b in bars), bars[:6])
         # Báo cáo cũ của website dựng bằng JavaScript (nhận ra từ ghi chú 1.2): hiện khung giải thích trên phần kỹ thuật
         js = await ctx.new_page(); await js.set_viewport_size({"width": 390, "height": 800})
         async def _shell(route):
