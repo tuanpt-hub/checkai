@@ -1000,3 +1000,51 @@ main > #vi-sao + .section{padding-top:0!important}
   [data-theme=light] .hero::after{height:16rem;bottom:-4rem;background-size:3rem 3rem,3rem 3rem}
 }
 @media (prefers-reduced-motion:reduce){[data-theme=light] .hero::after{animation:none}}
+
+/* ---------- Khung video nổi cạnh radar + popup YouTube ---------- */
+.vid-card{position:absolute;left:-9%;top:63%;z-index:3;width:clamp(7.5rem,22%,9rem);padding:.4rem .4rem .55rem;display:grid;gap:.45rem;text-align:left;cursor:pointer;color:#fff;font:inherit;
+  border-radius:.9rem;border:1px solid rgba(91,200,255,.45);background:linear-gradient(160deg,rgba(18,44,88,.92),rgba(6,16,38,.92));box-shadow:0 1.25rem 2.5rem -1rem rgba(0,0,0,.7),0 0 1.5rem rgba(40,160,255,.22);backdrop-filter:blur(6px);transition:border-color .2s,box-shadow .2s}
+.vid-card:hover,.vid-card:focus-visible{border-color:#6de5ff;box-shadow:0 1.25rem 2.5rem -1rem rgba(0,0,0,.7),0 0 2rem rgba(63,208,255,.45)}
+.vid-card:focus-visible{outline:2px solid #6de5ff;outline-offset:3px}
+.vid-thumb{position:relative;display:grid;place-items:center;aspect-ratio:16/9;border-radius:.6rem;overflow:hidden;
+  background:radial-gradient(circle at 50% 120%,rgba(63,208,255,.45),transparent 60%),radial-gradient(circle at 15% 10%,rgba(255,95,184,.35),transparent 45%),repeating-linear-gradient(90deg,rgba(109,229,255,.08) 0 1px,transparent 1px 14px),repeating-linear-gradient(0deg,rgba(109,229,255,.08) 0 1px,transparent 1px 14px),#071a35}
+.vid-play{position:relative;display:grid;place-items:center;width:2.3rem;height:2.3rem;border-radius:50%;color:#fff;background:linear-gradient(135deg,#1E6BFF,#FF5FB8);box-shadow:0 0 1rem rgba(255,95,184,.5)}
+.vid-play svg{width:1.05rem;height:1.05rem;margin-left:.12rem}
+.vid-play::before{content:"";position:absolute;inset:-.3rem;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);opacity:0}
+.vid-cap{display:grid;gap:.05rem;padding:0 .2rem;line-height:1.2}
+.vid-cap small{font-size:.6875rem;font-weight:600;line-height:1.2;color:#6de5ff;white-space:nowrap}
+.vid-cap b{font-size:.8125rem;font-weight:700;color:#fff}
+@media(prefers-reduced-motion:no-preference){
+  .vid-card{animation:vid-float 4.2s ease-in-out infinite}
+  .vid-card:hover{animation-play-state:paused}
+  .vid-play::before{animation:vid-pulse 2.2s ease-out infinite}
+}
+@keyframes vid-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-.55rem)}}
+@keyframes vid-pulse{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
+/* Máy tính hẹp: khung xuống thấp hơn, nhỏ lại; máy tính bảng và điện thoại (radar xếp dưới chữ): khung nằm dưới radar, dạng ngang gọn */
+@media(min-width:1025px) and (max-width:1279px){.vid-card{left:-5%;top:80%;width:7rem}.vid-cap b{font-size:.75rem}}
+@media(max-width:1024px){
+  .vid-card{position:static;width:auto;max-width:100%;grid-template-columns:5.5rem auto;align-items:center;gap:.65rem;padding:.4rem .9rem .4rem .4rem;margin-top:.5rem;justify-self:center}
+  .vid-play{width:1.9rem;height:1.9rem}.vid-play svg{width:.85rem;height:.85rem}
+  @media(prefers-reduced-motion:no-preference){.vid-card{animation-name:vid-float-sm}}
+}
+@keyframes vid-float-sm{0%,100%{transform:translateY(0)}50%{transform:translateY(-.3rem)}}
+[data-theme=light] .vid-card{color:#0B1528;background:linear-gradient(160deg,#ffffff,#eef4ff);border-color:#b9cdf0;box-shadow:0 1rem 2rem -1rem rgba(30,80,180,.45)}
+[data-theme=light] .vid-card:hover,[data-theme=light] .vid-card:focus-visible{border-color:#1E6BFF}
+[data-theme=light] .vid-cap b{color:#0B1528}[data-theme=light] .vid-cap small{color:#1E6BFF}
+/* Popup: cả trang tối nhẹ phía sau */
+.vid-lock,.vid-lock body{overflow:hidden}
+.vid-dlg{padding:0;border:0;background:transparent;width:min(56rem,calc(100vw - 2rem));max-width:none;max-height:calc(100svh - 2rem);overflow:visible;color:#fff}
+.vid-dlg::backdrop{background:rgba(2,8,23,.6);backdrop-filter:blur(2px)}
+.vid-dlg[open]{animation:vid-in .25s cubic-bezier(.2,.8,.2,1)}
+.vid-dlg[open]::backdrop{animation:vid-fade .25s ease}
+@keyframes vid-in{from{opacity:0;transform:translateY(.75rem) scale(.98)}to{opacity:1;transform:none}}
+@keyframes vid-fade{from{opacity:0}to{opacity:1}}
+.vid-box{border-radius:1rem;overflow:hidden;border:1px solid rgba(91,200,255,.35);background:#050d1f;box-shadow:0 2rem 4rem -1rem rgba(0,0,0,.8)}
+.vid-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.6rem .6rem .6rem 1rem}
+.vid-head b{font-size:.9375rem;font-weight:700;color:#fff}
+.vid-x{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+.vid-x:hover,.vid-x:focus-visible{background:rgba(255,255,255,.14);border-color:#6de5ff}.vid-x svg{width:1.1rem;height:1.1rem}
+.vid-frame{aspect-ratio:16/9;background:#000;max-height:calc(100svh - 6rem)}
+.vid-frame iframe{display:block;width:100%;height:100%;border:0}
+@media print{.vid-card,.vid-dlg{display:none!important}}

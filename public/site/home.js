@@ -68,6 +68,20 @@ const cards=$('#cards');$$('.arrow').forEach(b=>b.addEventListener('click',()=>c
 $$('[data-package]').forEach(a=>a.addEventListener('click',e=>{const f=document.getElementById('leadForm');if(!f)return;e.preventDefault();
   const sel=f.elements.package;if(sel)sel.value=a.dataset.package;f.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
   setTimeout(()=>{const n=f.elements.name;n&&n.focus({preventScroll:true})},reduce?0:700)}));
+/* Video giới thiệu: bấm khung nổi cạnh radar → trang tối nhẹ, popup YouTube (chỉ tải YouTube khi bấm; đóng là dừng video) */
+{const btn=$('#vidOpen'),dlg=$('#vidDlg'),box=$('#vidFrame'),VID='3mWc29NqxW0';
+ if(btn&&dlg&&box){
+  const stop=()=>{box.innerHTML='';document.documentElement.classList.remove('vid-lock')}; // gỡ video ngay để tiếng dừng tức thì
+  const close=()=>{stop();if(dlg.open)dlg.close()};
+  btn.addEventListener('click',()=>{
+    if(typeof dlg.showModal!=='function'){window.open('https://www.youtube.com/watch?v='+VID,'_blank','noopener');return}
+    box.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+VID+'?autoplay=1&rel=0&playsinline=1" title="Video giới thiệu giải pháp AI Brand Readiness" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    dlg.showModal();document.documentElement.classList.add('vid-lock')});
+  $('#vidClose').addEventListener('click',close);
+  dlg.addEventListener('click',e=>{if(e.target===dlg)close()});          // bấm vùng tối bên ngoài để đóng
+  dlg.addEventListener('cancel',stop);                                    // phím Esc
+  dlg.addEventListener('close',stop);
+ }}
 /* Biểu mẫu tư vấn: Turnstile + gửi về Khách tiềm năng (site.js) */
 
 })();

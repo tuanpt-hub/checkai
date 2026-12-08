@@ -1,6 +1,6 @@
 """Kiểm thử trình duyệt: landing brand.ai.vn (thiết kế hologram) và báo cáo Audit mẫu.
 Chạy:  npm run dev:fake   rồi   python3 test/ui-landing.py"""
-import asyncio, os, sys
+import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 BASE = os.environ.get("BASE", "http://localhost:3100")
 ok = True
@@ -13,6 +13,22 @@ async def main():
         ctx = await b.new_context(viewport={"width": 1440, "height": 900}); pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(BASE + "/site/home.html"); await pg.wait_for_timeout(1500)
         check("go to top is hidden on initial load", not await pg.locator('#back-to-top').is_visible())
+        # Khung video nổi cạnh radar: không chồng nút nền tảng AI hay phần chữ; bấm mở popup YouTube, Esc/nút đóng/vùng tối đều đóng và dừng video
+        vg = await pg.evaluate("""()=>{const R=e=>e.getBoundingClientRect(),c=R(document.querySelector('#vidOpen')),ov=(a,b)=>!(a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1);
+          return {nodes:[...document.querySelectorAll('.radar-node,.radar-degree')].some(n=>ov(c,R(n))),text:ov(c,R(document.querySelector('.hero-grid>div'))),inHolo:!!document.querySelector('#holo #vidOpen')}}""")
+        check("khung video nằm trong radar, không chồng nút AI, nhãn độ hay phần chữ", vg['inHolo'] and not vg['nodes'] and not vg['text'], vg)
+        check("chưa bấm thì chưa tải YouTube", await pg.locator('iframe[src*="youtube"]').count() == 0)
+        await pg.click('#vidOpen', force=True); await pg.wait_for_selector('#vidDlg[open] iframe')
+        src = await pg.get_attribute('#vidFrame iframe', 'src')
+        check("bấm khung: popup mở, phát video 3mWc29NqxW0 từ youtube-nocookie, khóa cuộn trang", src.startswith('https://www.youtube-nocookie.com/embed/3mWc29NqxW0?autoplay=1') and await pg.evaluate("document.documentElement.classList.contains('vid-lock')"), src)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
+        check("Esc đóng popup, gỡ video, trả lại tiêu điểm cho khung", not await pg.evaluate("document.querySelector('#vidDlg').open") and await pg.locator('#vidFrame iframe').count() == 0 and await pg.evaluate("document.activeElement.id") == 'vidOpen' and not await pg.evaluate("document.documentElement.classList.contains('vid-lock')"))
+        await pg.click('#vidOpen', force=True); await pg.wait_for_selector('#vidDlg[open]'); await pg.click('#vidClose'); await pg.wait_for_timeout(150)
+        closed_btn = not await pg.evaluate("document.querySelector('#vidDlg').open")
+        await pg.click('#vidOpen', force=True); await pg.wait_for_selector('#vidDlg[open]'); await pg.mouse.click(8, 8); await pg.wait_for_timeout(150)
+        check("nút đóng và bấm vùng tối bên ngoài đều đóng popup", closed_btn and not await pg.evaluate("document.querySelector('#vidDlg').open") and await pg.locator('#vidFrame iframe').count() == 0)
+        csp = [h for r in json.load(open('vercel.json'))['headers'] for h in r['headers'] if h['key'] == 'Content-Security-Policy' and any(x.get('value') == 'brand.ai.vn' for x in r.get('has', []))]
+        check("CSP của brand.ai.vn cho phép nhúng youtube-nocookie", csp and 'https://www.youtube-nocookie.com' in csp[0]['value'].split('frame-src')[1].split(';')[0], csp)
         check("removed statistics are absent, customer journey retained", await pg.locator('#vi-sao .stats,#vi-sao [data-count]').count()==0 and await pg.locator('#vi-sao + .section .journey .step').count()==4)
         check("passive chat contains question, three example results and disclaimer", await pg.locator('#aichat .ac-question').is_visible() and await pg.locator('#aichat .ac-results li').count()==3 and await pg.locator('#aichat .ac-caption').is_visible())
         check("passive chat has no interactive descendants", await pg.locator('#aichat a,#aichat button,#aichat input,#aichat textarea,#aichat select,#aichat [tabindex],#aichat [contenteditable],#aichat [role=button]').count()==0)
