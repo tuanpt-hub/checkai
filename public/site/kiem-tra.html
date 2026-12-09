@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=optional"></noscript>
 <link rel="stylesheet" href="/design-system.css?v=eaf5ec762b">
-<link rel="stylesheet" href="/site/site.css?v=12cf455530">
+<link rel="stylesheet" href="/site/site.css?v=845c4a5371">
 </head>
 <body class="hc-layout">
 <a class="ds-skip" href="#noi-dung">Chuyển đến nội dung chính</a>
@@ -45,6 +45,7 @@
   <div class="k-term">
     <div class="k-bar" aria-hidden="true"><i></i><i></i><i></i><span>Thông tin kiểm tra</span></div>
     <form class="f" id="hcForm" novalidate>
+      <p class="k-info k-cap full hidden" id="capNote" role="note"><span><b>Hôm nay đã đủ lượt kiểm tra miễn phí.</b> Bạn vẫn đăng ký được: mở đường dẫn trong email vào ngày mai (trong vòng 24 giờ) để chạy kiểm tra, hoặc <a href="/#dat-lich">đặt lịch</a> để chuyên viên NetSpace kiểm tra giúp.</span></p>
       <label>Tên thương hiệu<input type="text" name="brand" required maxlength="120" placeholder="Ví dụ: NetSpace" autocomplete="organization"></label>
       <label>Website<input type="url" name="website" required maxlength="300" placeholder="https://" autocomplete="url"></label>
       <label>Email nhận kết quả<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
@@ -70,6 +71,7 @@
   <span class="tag">Bước 2/3 · Xác nhận email</span>
   <h1 class="k-h1 k-mail-title">Kiểm tra hộp thư của bạn</h1>
   <p class="lead">Chúng tôi vừa gửi đường dẫn xác nhận tới <b id="mailTo" style="color:#3FD0FF"></b>. Bấm vào đường dẫn để bắt đầu kiểm tra.</p>
+  <p class="k-info k-cap hidden" id="capMail" role="note"><span>Hôm nay đã đủ lượt miễn phí, nên bạn hãy mở đường dẫn này vào <b>ngày mai</b>, trước khi hết hạn 24 giờ.</span></p>
   <div class="k-tips">
     <div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FD0FF" style="color:#3FD0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><div><b>Hiệu lực 24 giờ</b><span>mở trên máy nào cũng được</span></div></div>
     <div class="k-get"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3FA0FF" style="color:#3FA0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"></path><path d="m4 8 8 5 8-5"></path></svg><div><b>Không thấy email?</b><span>xem thư rác hoặc mục Quảng cáo</span></div></div>
@@ -125,7 +127,7 @@
     configured = (cfg.engines || []).length > 0 && !['paused','unavailable'].includes(cfg.admission);
     if(cfg.admission==='paused')BAI.msg($('formMsg'),'Tạm dừng tiếp nhận lượt kiểm tra mới. Các lượt đã tiếp nhận vẫn được xử lý. Vui lòng quay lại sau.','err');
     else if (!configured) BAI.msg($('formMsg'), 'Dịch vụ kiểm tra chưa sẵn sàng. Vui lòng thử lại sau.', 'err');
-    else if (cfg.admission==='daily_cap'||cfg.open === false) BAI.msg($('formMsg'), 'Hôm nay đã hết lượt kiểm tra miễn phí. Đăng ký vẫn được ghi nhận; đường dẫn trong email dùng được đến 24 giờ. Hoặc đặt lịch để chuyên viên NetSpace kiểm tra.', 'err');
+    else if (cfg.admission==='daily_cap'||cfg.open === false) { $('capNote').classList.remove('hidden'); $('capMail').classList.remove('hidden'); } // thông báo nhẹ, không phải lỗi: khách vẫn đăng ký được
   }).catch(function (e) { BAI.msg($('formMsg'), e.message, 'err'); });
   // Đăng ký
   var form = $('hcForm'), msg = $('formMsg'), ts = null;

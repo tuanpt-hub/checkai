@@ -455,3 +455,8 @@ blockquote{margin:0.625rem 0 0;padding:0.625rem 0.875rem;border-left:0.1875rem s
 .r-cta p.r-cta-lead{font-size:1.1875rem;font-weight:700;color:#fff;margin:0 0 .75rem;line-height:1.45}.r-cta-lead b{color:var(--cyan)}
 @media screen{[data-theme=light] .r-cta p.r-cta-lead{color:#0B1528}[data-theme=light] .r-cta-lead b{color:#1E6BFF}}
 @media print{.r-cta p.r-cta-lead{color:#0B1528}.r-cta-lead b{color:#1E6BFF}}
+
+/* Kiểm tra: thông báo hết lượt miễn phí trong ngày (thông tin, không phải lỗi) */
+.k-cap{text-align:left}.k-cap a{color:var(--cyan);font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.k-cap b{color:#fff}#capMail{max-width:36rem;margin:0 auto 1.25rem}
+@media screen{[data-theme=light] .k-cap a{color:#1E6BFF}[data-theme=light] .k-cap b{color:#0B1528}}
